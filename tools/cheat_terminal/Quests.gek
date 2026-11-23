@@ -1,0 +1,72 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iK
+int iObj
+int iDo
+ref rQuest
+ref rTarget
+array_var aTgt
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    let rQuest := player.AuxVarGetRef "*FCQuest"
+    let iObj := player.AuxVarGetFlt "*FCObj"
+    let iDo := fValue
+    if iOption == 1
+        AuxStringMapSetFlt "FOLMCheat" "qpage" 0
+    elseif iOption == 4
+        if iDo <= 1
+            if iObj >= 0
+                let aTgt := GetObjectiveTargets rQuest iObj
+            endif
+            if eval (Ar_Size aTgt) < 1
+                MessageEx "This objective has no map target right now."
+            else
+                let rTarget := aTgt[0]
+                if iDo == 0
+                    Call (CompileScript "FOLMCheat\Pend.gek") 1 rTarget
+                else
+                    rTarget.MoveTo player
+                    MessageEx "Target brought to you."
+                endif
+            endif
+        elseif iDo == 2
+            if iObj >= 0
+                SetObjectiveCompleted rQuest iObj 1
+            endif
+        elseif iDo == 3
+            player.AuxVarSetFlt "*FCObjN" ((player.AuxVarGetFlt "*FCObjN") + 1)
+        else
+            Call (CompileScript "FOLMCheat\QActive.gek") rQuest
+        endif
+    elseif iOption == 6 || iOption == 7
+        if eval (AuxStringMapGetFlt "FOLMCheat" "qarm") == 0
+            MessageEx "Turn on 'Allow quest changes' first (and save before you do)."
+        elseif iOption == 7
+            Call (CompileScript "FOLMCheat\QStage.gek") rQuest fValue
+        elseif iDo == 0
+            Call (CompileScript "FOLMCheat\QComplete.gek") rQuest
+        elseif iDo == 1
+            Call (CompileScript "FOLMCheat\QFail.gek") rQuest
+        elseif iDo == 2
+            Call (CompileScript "FOLMCheat\QRestart.gek") rQuest
+        elseif iDo == 3
+            Call (CompileScript "FOLMCheat\QStop.gek") rQuest
+        else
+            Call (CompileScript "FOLMCheat\QStart.gek") rQuest
+        endif
+    elseif iOption == 9
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCQ" "qpage" -1 26
+    elseif iOption == 10
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCQ" "qpage" 1 26
+    elseif iOption >= 11
+        let iK := (AuxStringMapGetFlt "FOLMCheat" "qpage") * 26 + iOption - 11
+        if iK < (player.AuxVarSize "*FCQ")
+            player.AuxVarSetRef "*FCQuest" (player.AuxVarGetRef "*FCQ" iK)
+            player.AuxVarSetFlt "*FCObjN" 0
+        endif
+    endif
+    Call (CompileScript "FOLMCheat\RefQuests.gek")
+End

@@ -1,0 +1,10 @@
+; An actor's inventory as a teammate trade; a container opens as usual.
+ref rWho
+
+Begin Function {rWho}
+    if rWho.IsActor
+        rWho.OpenTeammateContainer 1
+    else
+        rWho.Activate player 1
+    endif
+End

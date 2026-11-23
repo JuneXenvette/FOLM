@@ -1,0 +1,6 @@
+; Sections with one category (weapon mods, ammo): everything is category 0.
+ref rForm
+
+Begin Function {rForm}
+    SetFunctionValue 0
+End

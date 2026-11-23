@@ -1,0 +1,14 @@
+; Give the holotape if the player has none.
+ref rTape
+
+Begin Function {}
+    let rTape := GetFormFromMod "@ESP@" "000800"
+    if IsFormValid rTape
+        if eval (player.GetItemCount rTape) < 1
+            player.AddItem rTape 1 1
+            print "FOLM Cheat Holotape: holotape added"
+        endif
+    else
+        print "FOLM Cheat Holotape: holotape form not found"
+    endif
+End

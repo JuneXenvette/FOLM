@@ -1,0 +1,14 @@
+; Quests page.
+ref rQ
+string_var sA
+string_var sMsg
+
+Begin Function {}
+    let rQ := GetActiveQuest
+    let sA := "(none)"
+    if IsFormValid rQ
+        let sA := LNGetName rQ
+    endif
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Quests%r%rActive: %z%rCareful: quest tools can break a quest. Save first.|Active quest|Quest log (current)|Completed quests|All quests|< Back" sA
+    MessageBoxExAlt (CompileScript "FOLMCheat\QuestButton.gek") "%z" sMsg
+End

@@ -1,0 +1,14 @@
+; What's under the crosshair (*FCTgt).
+ref rT
+string_var sN
+string_var sMsg
+
+Begin Function {}
+    let rT := player.AuxVarGetRef "*FCTgt"
+    let sN := rT.GetName
+    if eval (sv_Length sN) < 1
+        let sN := GetFormIDString rT
+    endif
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Target: %z|Unlock|Resurrect|Open inventory|Kill|Bring to me|< Back" sN
+    MessageBoxExAlt (CompileScript "FOLMCheat\TargetButton.gek") "%z" sMsg
+End

@@ -1,0 +1,66 @@
+; Aid category from equip type, use sound and effects, -1 = leave out.
+ref rForm
+int iET
+int i
+int n
+int iRad
+int iHeal
+ref rS
+ref rE
+
+Begin Function {rForm}
+    SetFunctionValue -1
+    if eval rForm == (GetFormFromMod "@ESP@" "000800")
+        return
+    endif
+    let iET := GetEquipType rForm
+    let rS := GetIngestibleConsumeSound rForm
+    if eval rS == (GetFormFromMod "FalloutNV.esm" "07B73B")
+        SetFunctionValue 6
+        return
+    endif
+    if iET == 11
+        SetFunctionValue 0
+        return
+    endif
+    if iET == 13
+        SetFunctionValue 5
+        return
+    endif
+    if iET == 10
+        let iRad := 0
+        let iHeal := 0
+        let n := GetNumEffects rForm
+        let i := 0
+        while i < n
+            let rE := GetNthEffectBase rForm i
+            if eval rE == (GetFormFromMod "FalloutNV.esm" "01517A")
+                let iRad := 1
+            elseif eval rE == (GetFormFromMod "FalloutNV.esm" "015179")
+                let iRad := 1
+            elseif eval rE == (GetFormFromMod "FalloutNV.esm" "00014E")
+                let iHeal := 1
+            endif
+            let i += 1
+        loop
+        if iRad
+            SetFunctionValue 2
+        elseif iHeal
+            SetFunctionValue 0
+        else
+            SetFunctionValue 1
+        endif
+        return
+    endif
+    if eval rS == (GetFormFromMod "FalloutNV.esm" "026138")
+        SetFunctionValue 4
+    elseif eval rS == (GetFormFromMod "FalloutNV.esm" "07494B")
+        SetFunctionValue 4
+    elseif eval rS == (GetFormFromMod "FalloutNV.esm" "07D4F4")
+        SetFunctionValue 4
+    elseif eval rS == (GetFormFromMod "FalloutNV.esm" "07DD2B")
+        SetFunctionValue 4
+    else
+        SetFunctionValue 3
+    endif
+End

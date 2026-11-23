@@ -1,0 +1,36 @@
+int iButton
+int n
+int i
+ref rP
+array_var aAll
+
+Begin Function {iButton}
+    if iButton == 0
+        Call (CompileScript "FOLMCheat\PerkMenu.gek")
+        return
+    elseif iButton == 3
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+        return
+    endif
+    player.AuxVarErase "*FPL"
+    if iButton == 1
+        let aAll := GetLoadedTypeArray 86
+    else
+        let aAll := GetPlayerPerks
+    endif
+    let n := Ar_Size aAll
+    let i := 0
+    while i < n
+        let rP := aAll[i]
+        let i += 1
+        if eval (GetPerkFlag rP 0) || (GetPerkFlag rP 2) || (LNGetName rP) == ""
+            continue
+        endif
+        player.AuxVarSetRef "*FPL" rP -1
+    loop
+    if iButton == 1
+        Call (CompileScript "FOLMCheat\PickStart.gek") 1 "Add a perk"
+    else
+        Call (CompileScript "FOLMCheat\PickStart.gek") 2 "Remove a perk"
+    endif
+End

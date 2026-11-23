@@ -1,0 +1,15 @@
+; Full health, limbs, rads; hunger, thirst and sleep too (Hardcore).
+Begin Function {}
+    player.ResetHealth
+    player.RestoreAV PerceptionCondition 1000
+    player.RestoreAV EnduranceCondition 1000
+    player.RestoreAV LeftAttackCondition 1000
+    player.RestoreAV RightAttackCondition 1000
+    player.RestoreAV LeftMobilityCondition 1000
+    player.RestoreAV RightMobilityCondition 1000
+    player.RestoreAV BrainCondition 1000
+    player.RestoreAV RadiationRads 100000
+    player.RestoreAV Dehydration 100000
+    player.RestoreAV Hunger 100000
+    player.RestoreAV SleepDeprivation 100000
+End

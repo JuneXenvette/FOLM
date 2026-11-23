@@ -1,0 +1,16 @@
+; Back to the mark: outside, the worldspace; inside, the cell.
+ref rDest
+float fX
+float fY
+float fZ
+
+Begin Function {}
+    let rDest := player.AuxVarGetRef "FCMarkWs"
+    if eval (IsFormValid rDest) == 0
+        let rDest := player.AuxVarGetRef "FCMarkCell"
+    endif
+    let fX := player.AuxVarGetFlt "FCMarkX"
+    let fY := player.AuxVarGetFlt "FCMarkY"
+    let fZ := player.AuxVarGetFlt "FCMarkZ"
+    player.MoveToCell rDest fX fY fZ
+End

@@ -1,0 +1,11 @@
+; Open the quantity menu for a category, returning to iRet (1 list, 2 character).
+int iB
+int iC
+int iRet
+
+Begin Function {iB, iC, iRet}
+    player.AuxVarSetFlt "*FCQB" iB
+    player.AuxVarSetFlt "*FCQC" iC
+    player.AuxVarSetFlt "*FCQRet" iRet
+    CallAfterFrames 1 (CompileScript "FOLMCheat\QtyMenu.gek")
+End

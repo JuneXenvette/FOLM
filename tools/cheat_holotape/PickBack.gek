@@ -1,0 +1,18 @@
+; Back from a pick list's first page.
+int iKind
+
+Begin Function {iKind}
+    if iKind <= 2
+        CallAfterFrames 1 (CompileScript "FOLMCheat\PerksMenu.gek")
+    elseif iKind == 3
+        CallAfterFrames 1 (CompileScript "FOLMCheat\KarmaMenu.gek")
+    elseif iKind == 4
+        CallAfterFrames 1 (CompileScript "FOLMCheat\WeatherMenu.gek")
+    elseif iKind == 5
+        CallAfterFrames 1 (CompileScript "FOLMCheat\TeleportMenu.gek")
+    elseif iKind == 6
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestMenu.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ToolsMenu.gek")
+    endif
+End

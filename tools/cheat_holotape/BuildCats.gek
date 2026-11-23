@@ -1,0 +1,17 @@
+; The category list for the current branch.
+int iB
+int n
+int i
+array_var aN
+
+Begin Function {}
+    let iB := player.AuxVarGetFlt "*FCBranch"
+    let aN := Ar_List 13, 1, 10, 7, 8
+    let n := aN[iB]
+    player.AuxVarErase "*FCN"
+    let i := 0
+    while i < n
+        player.AuxVarSetFlt "*FCN" i -1
+        let i += 1
+    loop
+End

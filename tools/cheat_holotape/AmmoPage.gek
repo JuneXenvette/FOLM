@@ -1,0 +1,47 @@
+; An ammo's page: the weapons that take it.
+ref rAm
+ref rW
+ref rA
+int n
+int i
+int iFound
+array_var aAll
+string_var sUse
+string_var sPath
+string_var sName
+string_var sMsg
+float fQ
+
+Begin Function {}
+    let rAm := player.AuxVarGetRef "*FCItem"
+    let sUse := ""
+    let iFound := 0
+    let aAll := GetLoadedTypeArray 40
+    let n := Ar_Size aAll
+    let i := 0
+    while i < n && iFound < 8
+        let rW := aAll[i]
+        let i += 1
+        let rA := GetWeaponAmmo rW
+        if eval (IsFormValid rA) == 0
+            continue
+        endif
+        if eval rA == rAm || ((GetType rA) == 85 && (ListGetFormIndex rA rAm) > -1)
+            if eval (IsPlayable rW) && (LNGetName rW) != ""
+                if iFound > 0
+                    let sUse := sUse + ", "
+                endif
+                let sUse := sUse + (LNGetName rW)
+                let iFound += 1
+            endif
+        endif
+    loop
+    if iFound == 0
+        let sUse := "no weapon found"
+    endif
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") 1 0
+    let sPath := Call (CompileScript "FOLMCheat\Path.gek")
+    let sName := LNGetName rAm
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^%z%r%r%z%rUsed by: %z|Take ammo (x%g)|< Back" sPath sName sUse fQ
+    MessageBoxExAlt (CompileScript "FOLMCheat\AmmoButton.gek") "%z" sMsg
+End

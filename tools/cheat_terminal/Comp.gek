@@ -1,0 +1,61 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iDo
+int iK
+ref rWho
+float fHP
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    let iDo := fValue
+    if iOption == 2
+        let rWho := player.AuxVarGetRef "*FCTgt"
+        if eval (IsFormValid rWho) == 0
+            MessageEx "Nothing was under the crosshair. Aim at something, then open the menu."
+            return
+        endif
+    elseif iOption >= 4
+        let iK := iOption - 4
+        if iK >= (player.AuxVarSize "*FCC")
+            return
+        endif
+        let rWho := player.AuxVarGetRef "*FCC" iK
+        if iDo == 2
+            Call (CompileScript "FOLMCheat\Essential.gek") rWho 1
+            return
+        elseif iDo == 3
+            Call (CompileScript "FOLMCheat\Essential.gek") rWho 0
+            return
+        elseif iDo == 4
+            let iDo := 9
+        endif
+    else
+        return
+    endif
+    if iDo == 0
+        if iOption == 2
+            rWho.Unlock
+            MessageEx "Unlocked."
+        else
+            let fHP := rWho.GetBaseAV Health
+            rWho.RestoreAV Health fHP
+            MessageEx "Healed."
+        endif
+    elseif iDo == 1
+        if iOption == 2
+            rWho.Resurrect 1
+            MessageEx "Back on their feet."
+        else
+            rWho.MoveTo player
+            MessageEx "Right behind you."
+        endif
+    elseif iDo == 2
+        rWho.Kill
+    elseif iDo == 3
+        rWho.MoveTo player
+    else
+        Call (CompileScript "FOLMCheat\Pend.gek") 2 rWho
+    endif
+End

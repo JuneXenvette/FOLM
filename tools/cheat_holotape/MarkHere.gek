@@ -1,0 +1,21 @@
+; Remember where the player stands (saved with the game).
+ref rC
+ref rW
+string_var sN
+
+Begin Function {}
+    let rC := player.GetParentCell
+    player.AuxVarSetRef "FCMarkCell" rC
+    let rW := player.GetParentWorldspace
+    player.AuxVarSetRef "FCMarkWs" rW
+    player.AuxVarSetFlt "FCMarkX" (player.GetPos X)
+    player.AuxVarSetFlt "FCMarkY" (player.GetPos Y)
+    player.AuxVarSetFlt "FCMarkZ" (player.GetPos Z)
+    player.AuxVarSetFlt "FCMarkSet" 1
+    let sN := LNGetName rC
+    if eval (sv_Length sN) < 1
+        let sN := "the wasteland"
+    endif
+    player.AuxVarSetStr "FCMarkName" sN
+    MessageEx "Marked: %z." sN
+End

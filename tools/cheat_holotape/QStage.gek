@@ -1,0 +1,10 @@
+; Set *FCQuest to stage f.
+float f
+int i
+ref rQ
+
+Begin Function {f}
+    let rQ := player.AuxVarGetRef "*FCQuest"
+    let i := Floor f
+    SetStage rQ i
+End

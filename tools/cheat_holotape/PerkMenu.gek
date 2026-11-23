@@ -1,0 +1,4 @@
+; The game's perk picker (ShowOff). Its own file, so if it fails only this button breaks.
+Begin Function {}
+    ShowPerkMenu
+End

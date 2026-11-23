@@ -1,0 +1,24 @@
+int iButton
+ref rT
+
+Begin Function {iButton}
+    let rT := player.AuxVarGetRef "*FCTgt"
+    if iButton == 0
+        rT.Unlock
+        MessageEx "Unlocked."
+    elseif iButton == 1
+        rT.Resurrect 1
+        MessageEx "Back on their feet."
+    elseif iButton == 2
+        CallAfterFrames 2 (CompileScript "FOLMCheat\TargetInv.gek")
+        return
+    elseif iButton == 3
+        rT.Kill
+    elseif iButton == 4
+        rT.MoveTo player
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ToolsMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\TargetPage.gek")
+End

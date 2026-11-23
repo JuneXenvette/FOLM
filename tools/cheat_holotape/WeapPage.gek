@@ -1,0 +1,50 @@
+; A weapon's page: its ammo, and what to take.
+ref rW
+ref rA
+int n
+int i
+int iC
+float fQW
+float fQA
+string_var sAm
+string_var sPath
+string_var sName
+string_var sMsg
+
+Begin Function {}
+    let rW := player.AuxVarGetRef "*FCItem"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    player.AuxVarErase "*FCAm"
+    let rA := GetWeaponAmmo rW
+    if IsFormValid rA
+        if eval (GetType rA) == 85
+            let n := ListGetCount rA
+            let i := 0
+            while i < n
+                player.AuxVarSetRef "*FCAm" (ListGetNthForm rA i) -1
+                let i += 1
+            loop
+        else
+            player.AuxVarSetRef "*FCAm" rA -1
+        endif
+    endif
+    let n := player.AuxVarSize "*FCAm"
+    let sAm := ""
+    let i := 0
+    while i < n
+        if i > 0
+            let sAm := sAm + ", "
+        endif
+        let sAm := sAm + (LNGetName (player.AuxVarGetRef "*FCAm" i))
+        let i += 1
+    loop
+    if n == 0
+        let sAm := "no ammo"
+    endif
+    let fQW := Call (CompileScript "FOLMCheat\QtyGet.gek") 0 iC
+    let fQA := Call (CompileScript "FOLMCheat\QtyGet.gek") 1 0
+    let sPath := Call (CompileScript "FOLMCheat\Path.gek")
+    let sName := LNGetName rW
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^%z%r%r%z%rUses: %z|Take weapon (x%g)|Weapon + ammo (x%g each)|Ammo only (x%g each)|Weapon mods|< Back" sPath sName sAm fQW fQA fQA
+    MessageBoxExAlt (CompileScript "FOLMCheat\WeapButton.gek") "%z" sMsg
+End

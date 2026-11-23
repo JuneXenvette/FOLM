@@ -1,0 +1,10 @@
+; Items > source: what kind of item?
+string_var sPath
+string_var sMsg
+
+Begin Function {}
+    player.AuxVarSetFlt "*FCKind" 0
+    let sPath := Call (CompileScript "FOLMCheat\Path.gek")
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^%z%r%rWhat kind of item?|Weapons|Ammo|Armor & Clothing|Aid|Misc|< Back" sPath
+    MessageBoxExAlt (CompileScript "FOLMCheat\BranchButton.gek") "%z" sMsg
+End

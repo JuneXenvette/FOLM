@@ -1,0 +1,14 @@
+; Character, more: heal, addictions, Hardcore needs, quantity.
+float fQ
+string_var sMsg
+string_var sHc
+
+Begin Function {}
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") 5 0
+    let sHc := "on"
+    if GetHardcoreTracking
+        let sHc := "paused"
+    endif
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Character > More|Heal & repair|Remove addictions|Hardcore needs: %z|Quantity: x%g|< Back" sHc fQ
+    MessageBoxExAlt (CompileScript "FOLMCheat\CharMoreButton.gek") "%z" sMsg
+End

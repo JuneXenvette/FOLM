@@ -1,0 +1,17 @@
+int iButton
+int iPage
+int n
+
+Begin Function {iButton}
+    let iPage := player.AuxVarGetFlt "*FCSkPage"
+    let n := 7 - iPage
+    if iButton < n
+        player.AuxVarSetFlt "*FCStat" (7 + iPage * 7 + iButton)
+        CallAfterFrames 1 (CompileScript "FOLMCheat\StatPage.gek")
+    elseif iButton == n
+        player.AuxVarSetFlt "*FCSkPage" (1 - iPage)
+        CallAfterFrames 1 (CompileScript "FOLMCheat\SkillMenu.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+    endif
+End

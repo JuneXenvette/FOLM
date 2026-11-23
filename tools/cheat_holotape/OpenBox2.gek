@@ -1,0 +1,8 @@
+ref rBox
+
+Begin Function {}
+    let rBox := player.AuxVarGetRef "*FCBox"
+    if IsFormValid rBox
+        rBox.Activate player
+    endif
+End

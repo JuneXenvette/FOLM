@@ -1,0 +1,21 @@
+; What a list shows for one entry. iKind: 4 weather, 5 map marker, 3 reputation, else the name.
+int iKind
+ref rItem
+string_var sName
+
+Begin Function {iKind, rItem}
+    let sName := ""
+    if iKind == 5
+        let sName := rItem.GetMapMarkerName
+    elseif iKind == 4
+        let sName := Call (CompileScript "FOLMCheat\WeatherName.gek") rItem
+    elseif iKind == 3
+        let sName := Call (CompileScript "FOLMCheat\RepName.gek") rItem
+    else
+        let sName := LNGetName rItem
+    endif
+    if eval (sv_Length sName) < 1
+        let sName := "(no name) " + (GetFormIDString rItem)
+    endif
+    SetFunctionValue sName
+End

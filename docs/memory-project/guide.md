@@ -1,10 +1,11 @@
 # The 4 GB project: step-by-step guide
 
-Why each step is here: [report.md](report.md). Tick a box when the step is done, and move the
+Why each step is here: [report.md](report.md). Second Wind's road map, requirements, NVHR parity,
+stress tests and data holes: [second-wind-roadmap.md](second-wind-roadmap.md). Tick a box when the step is done, and move the
 **▶ We are here** marker. Each stage ends with a check; we only start the next stage when the check says
 it's worth it. Every change can be switched back.
 
-**▶ We are here: Stage 4, step 13 (v4 built: true largest gap, lighter map, quit line, optional dheap give-back; ready to test)**
+**▶ We are here: Stage 4, step 13 (v4: test GiveBackHeap=1) and step 11b (layer 1 plugin built, ready to test)**
 
 **Tomorrow (2026-11-22): test the measuring NVHR**
 1. **Install:** drag `~/Downloads/Second Wind - Measuring NVHR.zip` onto FOLM. It must sit **below**
@@ -95,6 +96,25 @@ Findings, 2026-11-21 (scan of the deployed game, 39,737 textures):
 
 An open xNVSE plugin (GPL-3.0, like FOLM) that works without FOLM, on Windows and Linux.
 
+- [ ] 11b. **Layer 1: the plugin itself (built 2026-11-23, not yet tried in game).** `SecondWind.dll`,
+      an xNVSE plugin, the base Distance, the low-memory save and the commands build on. It changes
+      nothing in the game; it writes `secondwind.log` in the game folder (the last session's is kept as
+      `secondwind-previous.log`):
+      - every minute: FPS, worst frame, hitches (frames over 100 ms), room (the largest piece the game
+        can still get, found by asking as v4 does) and committed memory;
+      - loads (with how long they took), saves, new game, main menu, quitting (heard through xNVSE, so
+        NVTF's fast exit can't hide it, unlike v4's line), and NVSE script errors while playing.
+
+      FOLM's crash report shows it as evidence, and counts its "game exited" line as a clean quit.
+      Source `secondwind/plugin/` (`nvse_min.h`: the few xNVSE structures used, from xNVSE's
+      PluginAPI.h). `secondwind/plugin/build.sh test` builds it and runs a fake-xNVSE session in Wine:
+      it refuses the GECK and wrong game versions, and logs load, frames with a hitch, save, a script
+      error and the quit. All checks pass.
+
+      *To try it:* drag `secondwind/dist/Second Wind (plugin) layer 1.zip` onto FOLM, deploy, play as
+      usual. Check: `nvse.log` lists SecondWind as loaded; `secondwind.log` has a line a minute; the
+      FPS it reports matches what you see; quitting from the menu writes "game exited". Watch whether
+      the minute line causes a tiny stutter (its room probe took about 1 ms in v4).
 - [ ] 12. **Second Wind: Distance.** Out of combat, full draw distances; when a fight starts, clutter
       and props (`fLODFadeOutMultItems`/`Objects`) pull in; a few seconds after it ends, they open up
       again. People stay at full distance (a sniper must stay visible). First test: does the engine
@@ -156,6 +176,9 @@ in only the part it needs right now, the way DXVK already does for textures.
 - [ ] 23. A prototype for one kind of data, then measure.
 
 ## Stage 7: FOLM, Windows edition
+
+Not before Second Wind is stable on Linux (Linux first: one platform's bug reports at a time). Everything
+learned meanwhile that matters for Windows: [../windows-edition-notes.md](../windows-edition-notes.md).
 
 - [ ] 24. Port the manager: finding Steam and starting the game without Proton; deploy works the same.
 - [ ] 25. Windows testers, then a release beside the Linux one.

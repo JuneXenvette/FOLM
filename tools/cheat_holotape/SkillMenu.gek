@@ -1,0 +1,30 @@
+; Skills page: 13 skills (stats 7..19), seven on page one, six on page two.
+int iPage
+int i
+int iStat
+ref rGet
+ref rName
+string_var sB
+string_var sMsg
+
+Begin Function {}
+    let iPage := player.AuxVarGetFlt "*FCSkPage"
+    let rGet := CompileScript "FOLMCheat\GetStat.gek"
+    let rName := CompileScript "FOLMCheat\StatName.gek"
+    let sB := ""
+    let i := 0
+    while i < 7 && (7 + iPage * 7 + i) < 20
+        let iStat := 7 + iPage * 7 + i
+        let sB := sB + "|" + (Call rName iStat) + " (" + $(Call rGet iStat) + ")"
+        let i += 1
+    loop
+    if iPage == 0
+        let sB := sB + "|More skills >"
+    else
+        let sB := sB + "|< Previous skills"
+    endif
+    let sB := sB + "|< Back"
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Character > Skills%r%rPick a skill"
+    let sMsg := sMsg + sB
+    MessageBoxExAlt (CompileScript "FOLMCheat\SkillButton.gek") "%z" sMsg
+End

@@ -1,0 +1,33 @@
+int iButton
+int n
+int i
+int iC
+float fQW
+float fQA
+ref rW
+
+Begin Function {iButton}
+    if iButton == 4
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+        return
+    endif
+    let rW := player.AuxVarGetRef "*FCItem"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    let fQW := Call (CompileScript "FOLMCheat\QtyGet.gek") 0 iC
+    let fQA := Call (CompileScript "FOLMCheat\QtyGet.gek") 1 0
+    if iButton == 0 || iButton == 1
+        player.AddItem rW fQW
+    endif
+    if iButton == 1 || iButton == 2
+        let n := player.AuxVarSize "*FCAm"
+        let i := 0
+        while i < n
+            player.AddItem (player.AuxVarGetRef "*FCAm" i) fQA
+            let i += 1
+        loop
+    endif
+    if iButton == 3
+        Call (CompileScript "FOLMCheat\WeapMods.gek") rW
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\WeapPage.gek")
+End

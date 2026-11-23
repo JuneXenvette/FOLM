@@ -1,0 +1,8 @@
+; xNVSE OnActorEquip (player, holotape).
+ref rActor
+ref rItem
+
+Begin Function {rActor, rItem}
+    print "FOLM Cheat Holotape: used (equip event)"
+    Call (CompileScript "FOLMCheat\Trigger.gek")
+End

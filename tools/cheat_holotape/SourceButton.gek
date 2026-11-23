@@ -1,0 +1,17 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton < 2
+        player.AuxVarSetFlt "*FCSrc" iButton
+        player.AuxVarSetFlt "*FCMod" -1
+        CallAfterFrames 1 (CompileScript "FOLMCheat\BranchMenu.gek")
+    elseif iButton == 2
+        player.AuxVarSetFlt "*FCSrc" 2
+        Call (CompileScript "FOLMCheat\BuildMods.gek")
+        player.AuxVarSetFlt "*FCKind" 2
+        player.AuxVarSetFlt "*FCPage" 0
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+    endif
+End

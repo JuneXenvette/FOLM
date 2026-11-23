@@ -1,0 +1,4 @@
+; Items: where from?
+Begin Function {}
+    MessageBoxExAlt (CompileScript "FOLMCheat\SourceButton.gek") "^ROBCO INDUSTRIES (TM) TERMLINK^> Items%r%rWhere from?|Fallout 3|New Vegas|Mods|< Back"
+End

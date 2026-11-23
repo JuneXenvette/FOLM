@@ -1,0 +1,12 @@
+; Teleport page.
+string_var sM
+string_var sMsg
+
+Begin Function {}
+    let sM := "(none)"
+    if eval (player.AuxVarGetFlt "FCMarkSet") == 1
+        let sM := player.AuxVarGetStr "FCMarkName"
+    endif
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Teleport%r%rMark: %z|Map markers (this world)|Reveal all map markers|Mark here|Return to mark|< Back" sM
+    MessageBoxExAlt (CompileScript "FOLMCheat\TeleportButton.gek") "%z" sMsg
+End

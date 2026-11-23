@@ -1,0 +1,9 @@
+; Tools page.
+float fH
+string_var sMsg
+
+Begin Function {}
+    let fH := Floor GameHour
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Tools%r%rTime: %g:00|Companions...|Target under crosshair...|Time: 6 AM|Time: noon|Time: 6 PM|Time: midnight|Time: +1 hour|< Back" fH
+    MessageBoxExAlt (CompileScript "FOLMCheat\ToolsButton.gek") "%z" sMsg
+End

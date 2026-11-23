@@ -1,0 +1,25 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iK
+ref rRep
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    if iOption == 1
+        Call (CompileScript "FOLMCheat\KarmaSet.gek") fValue
+    elseif iOption == 4
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCRp" "rpage" -1 31
+    elseif iOption == 5
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCRp" "rpage" 1 31
+    elseif iOption >= 6
+        let iK := (AuxStringMapGetFlt "FOLMCheat" "rpage") * 31 + iOption - 6
+        if iK < (player.AuxVarSize "*FCRp")
+            let rRep := player.AuxVarGetRef "*FCRp" iK
+            Call (CompileScript "FOLMCheat\RepDo.gek") rRep fValue
+        endif
+    endif
+    AuxStringMapSetFlt "FOLMCheat" "karma" (player.GetAV Karma)
+    Call (CompileScript "FOLMCheat\RefRep.gek")
+End

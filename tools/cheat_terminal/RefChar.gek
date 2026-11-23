@@ -1,0 +1,18 @@
+; Character and world values the sliders show.
+int iS
+float fV
+ref rGet
+
+Begin Function {}
+    AuxStringMapSetFlt "FOLMCheat" "lvl" (player.GetLevel)
+    let rGet := CompileScript "FOLMCheat\GetStat.gek"
+    let iS := 0
+    while iS < 20
+        let fV := Call rGet iS
+        AuxStringMapSetFlt "FOLMCheat" ("s" + $iS) fV
+        let iS += 1
+    loop
+    AuxStringMapSetFlt "FOLMCheat" "karma" (player.GetAV Karma)
+    AuxStringMapSetFlt "FOLMCheat" "hc" (GetHardcoreTracking)
+    AuxStringMapSetFlt "FOLMCheat" "hour" (Floor GameHour)
+End

@@ -1,0 +1,8 @@
+; Open the terminal next frame, once, however many events reported the use.
+Begin Function {}
+    if eval (player.AuxVarGetFlt "*FOLMCheatBusy") == 1
+        return
+    endif
+    player.AuxVarSetFlt "*FOLMCheatBusy" 1
+    CallAfterFrames 1 (CompileScript "FOLMCheat\OpenMenu.gek")
+End

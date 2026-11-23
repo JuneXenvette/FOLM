@@ -1,0 +1,82 @@
+; An armor's page: class, DT, the pieces that go with it.
+ref rA
+ref rF
+int n
+int i
+int k
+int iC
+int iFound
+float fQ
+float fDT
+array_var aW
+array_var aAll
+string_var sName
+string_var sPre
+string_var sN
+string_var sSet
+string_var sB
+string_var sPath
+string_var sMsg
+
+Begin Function {}
+    let rA := player.AuxVarGetRef "*FCItem"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    let sName := LNGetName rA
+    let fDT := GetArmorDT rA
+    player.AuxVarErase "*FCSet"
+    let sPre := ""
+    let aW := sv_Split (sName) " "
+    let k := Ar_Size aW
+    let i := 0
+    while i < k - 1
+        if i > 0
+            let sPre := sPre + " "
+        endif
+        let sPre := sPre + aW[i]
+        let i += 1
+    loop
+    let sSet := ""
+    let iFound := 0
+    if eval (sv_Length sPre) >= 3
+        let aAll := GetLoadedTypeArray 24
+        let n := Ar_Size aAll
+        let i := 0
+        while i < n && iFound < 4
+            let rF := aAll[i]
+            let i += 1
+            if eval rF == rA
+                continue
+            endif
+            let sN := LNGetName rF
+            if eval (Sv_Find (sPre) (sN)) == 0 && (IsPlayable rF)
+                player.AuxVarSetRef "*FCSet" rF -1
+                if iFound > 0
+                    let sSet := sSet + ", "
+                endif
+                let sSet := sSet + sN
+                let iFound += 1
+            endif
+        loop
+    endif
+    if iFound == 0
+        let sSet := "nothing found"
+    endif
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") 2 iC
+    player.AuxVarErase "*FCBtn"
+    let sB := sv_Construct "|Take it (x%g)" fQ
+    player.AuxVarSetFlt "*FCBtn" 0 -1
+    if iFound > 0
+        let sB := sB + "|Take the full set"
+        player.AuxVarSetFlt "*FCBtn" 1 -1
+    endif
+    if eval (IsPowerArmor rA)
+        let sB := sB + "|Learn Power Armor Training"
+        player.AuxVarSetFlt "*FCBtn" 2 -1
+    endif
+    let sB := sB + "|< Back"
+    player.AuxVarSetFlt "*FCBtn" 3 -1
+    let sPath := Call (CompileScript "FOLMCheat\Path.gek")
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^%z%r%r%z%rDT %.0f%rGoes with: %z" sPath sName fDT sSet
+    let sMsg := sMsg + sB
+    MessageBoxExAlt (CompileScript "FOLMCheat\ArmorButton.gek") "%z" sMsg
+End

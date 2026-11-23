@@ -1,0 +1,24 @@
+; The text box closed: act on the number typed.
+string_var sIn
+int iFor
+float f
+
+Begin Function {sIn}
+    let iFor := player.AuxVarGetFlt "*FCTypeFor"
+    let f := ToNumber sIn
+    if iFor == 1
+        if f >= 1
+            Call (CompileScript "FOLMCheat\QtySet.gek") f
+        endif
+        Call (CompileScript "FOLMCheat\QtyBack.gek")
+    elseif iFor == 2
+        Call (CompileScript "FOLMCheat\LevelTo.gek") f
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+    elseif iFor == 3
+        Call (CompileScript "FOLMCheat\QStage.gek") f
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestPage.gek")
+    elseif iFor == 4
+        Call (CompileScript "FOLMCheat\KarmaSet.gek") f
+        CallAfterFrames 1 (CompileScript "FOLMCheat\KarmaMenu.gek")
+    endif
+End

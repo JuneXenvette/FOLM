@@ -1,0 +1,20 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton <= 1
+        Call (CompileScript "FOLMCheat\Markers.gek") iButton
+        return
+    elseif iButton == 2
+        Call (CompileScript "FOLMCheat\MarkHere.gek")
+    elseif iButton == 3
+        if eval (player.AuxVarGetFlt "FCMarkSet") == 1
+            CallAfterFrames 2 (CompileScript "FOLMCheat\MarkReturn.gek")
+            return
+        endif
+        MessageEx "No mark yet: use Mark here first."
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\TeleportMenu.gek")
+End

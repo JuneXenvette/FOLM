@@ -1,0 +1,7 @@
+; Own file: if the game doesn't know this command, only this action breaks.
+ref rQuest
+
+Begin Function {rQuest}
+    StartQuest rQuest
+    MessageEx "Done."
+End

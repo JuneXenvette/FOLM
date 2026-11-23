@@ -1,0 +1,17 @@
+; The pause menu closed: do what needs the game running (teleport, open an inventory).
+int iMenuID
+int iKind
+ref rWho
+
+Begin Function {iMenuID}
+    let iKind := player.AuxVarGetFlt "*FCPend"
+    let rWho := player.AuxVarGetRef "*FCPendRef"
+    player.AuxVarSetFlt "*FCPend" 0
+    if iKind == 1
+        player.MoveTo rWho
+    elseif iKind == 2
+        Call (CompileScript "FOLMCheat\OpenInv.gek") rWho
+    elseif iKind == 3
+        Call (CompileScript "FOLMCheat\MarkReturn.gek")
+    endif
+End

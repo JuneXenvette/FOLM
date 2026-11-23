@@ -1,0 +1,49 @@
+; A paged pick list: refs in *FPL, 8 a page. *FPKind says what a pick does (PickDo).
+int iPage
+int n
+int i
+int iEnd
+float fPages
+string_var sB
+string_var sT
+string_var sTitle
+string_var sMsg
+ref rName
+
+Begin Function {}
+    let iPage := player.AuxVarGetFlt "*FPPage"
+    let n := player.AuxVarSize "*FPL"
+    if n < 0
+        let n := 0
+    endif
+    let rName := CompileScript "FOLMCheat\PickName.gek"
+    let sB := ""
+    let i := iPage * 8
+    let iEnd := i + 8
+    if iEnd > n
+        let iEnd := n
+    endif
+    player.AuxVarSetFlt "*FPCount" (iEnd - i)
+    while i < iEnd
+        let sT := Call rName (player.AuxVarGetFlt "*FPKind") (player.AuxVarGetRef "*FPL" i)
+        let sB := sB + "|" + sT
+        let i += 1
+    loop
+    player.AuxVarSetFlt "*FPNext" 0
+    if iEnd < n
+        let sB := sB + "|Next >"
+        player.AuxVarSetFlt "*FPNext" 1
+    endif
+    let sB := sB + "|< Back"
+    let fPages := Ceil (n / 8)
+    if fPages < 1
+        let fPages := 1
+    endif
+    let sTitle := player.AuxVarGetStr "*FPTitle"
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> %z%rPage %g of %g (%g)" sTitle (iPage + 1) fPages n
+    if n == 0
+        let sMsg := sMsg + "%r(nothing here)"
+    endif
+    let sMsg := sMsg + sB
+    MessageBoxExAlt (CompileScript "FOLMCheat\PickButton.gek") "%z" sMsg
+End

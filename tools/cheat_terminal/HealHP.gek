@@ -1,0 +1,4 @@
+; Full health. Own file: if this command is the problem, only it breaks.
+Begin Function {}
+    player.ResetHealth
+End

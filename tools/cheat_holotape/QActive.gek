@@ -1,0 +1,6 @@
+; Make it the Pip-Boy's active quest (its markers show on the map and compass).
+ref rQ
+
+Begin Function {rQ}
+    SetCurrentQuest rQ
+End

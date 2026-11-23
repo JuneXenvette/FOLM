@@ -29,7 +29,60 @@ requirement with an unusual name slips through as a false warning, or a real one
 `NOT_NEEDED` is a hand-kept list of tested exceptions (one entry so far). Better: let the player mark
 a requirement "not needed" in the app, saved per mod, like "handled" messages already are.
 
+### Project: convert Fallout 3 mods to New Vegas / TTW (planned 2026-11-23)
+
+One of FOLM's goals: bring Fallout 3 mods into New Vegas and TTW. Load a Fallout 3 mod (archive,
+`.esp` or `.esm`), FOLM converts it in seconds, installs the result as a new mod and reports what it
+couldn't convert and why. It belongs in the Mods tab ("Convert Fallout 3 mod").
+
+1. **Items** (armor, clothes, weapons, ammo). Header to 1.34 with TTW's master list (TTW keeps
+   `Fallout3.esm` and its FormIDs, so references only get their master index renumbered); WEAP `DNAM`
+   136 → 204 bytes with New Vegas defaults taken from a similar vanilla gun; ARMO gains Damage
+   Threshold; Fallout 3 ammo remapped to TTW's New Vegas ammo. Meshes and textures copy as they are.
+   Skip files that would overwrite something already installed. First test: Gun Runners for Fallout 3
+   (Nexus fallout3 27789, in ~/Downloads): carry over only the ~9 guns TTW lacks (Lewis SMG, M1 Garand
+   ±scope, Waste Sweeper, Honey Badger, Raider Carbine, M1 Thompson, B.A.R., M1911, Laser RCW GRA
+   variant), and add them to Lucky Harith's stock on TTW's own record instead of carrying the mod's
+   FO3-format override.
+2. **Scripts with vanilla commands only.** Remap their references (`SCRO`) and keep the bytecode.
+3. **FOSE commands.** A scanner reads FOSE's and xNVSE's published command tables and lists, per
+   mod, which commands match. The converter swaps each FOSE opcode for its twin in place (same
+   2-byte size, so no jump offsets move and no recompiling), only where the parameter lists match.
+   A shared, editable mapping table says per FOSE command: `same` / `rename` (another plugin's
+   command, e.g. JIP LN, added as a requirement) / `bridge` / `none` (reported).
+4. **FOSE Bridge**, only for `bridge` entries real mods need: a small xNVSE plugin (DLL, like Second
+   Wind) that adds the missing FOSE commands, written in New Vegas terms, under its own opcode range.
+   A public release needs an opcode range from the xNVSE team; a temporary one is fine for testing.
+   Not a runtime translator: FOSE and xNVSE both number from 0x1400 for different commands, so a
+   runtime bridge would have to hook the script interpreter. If it works out, ship the Bridge with
+   FOLM, deployed when a converted mod needs it (like the low-memory script).
+
+Rule (decided 2026-11-16): the converter is entirely FOLM's own, with no TTW Conversion Package,
+xEdit scripts or TTWConversion.csv. The FO3 → TTW FormID remap (ammo and anything else TTW moved) is
+derived from the player's own original Fallout 3 masters compared with their TTW-built ones. TTW's
+public guidelines may be used as a credited source of facts only.
+
+Can't be converted: commands from a mod's own FOSE plugin (e.g. `JoshNZFOSE.dll` in Animated
+Prostitution for Fallout 3). The report names them, so it's clear how much hand work is left.
+
 ### Smaller items
+- **Updating a mod keeps its old name and on/off state, but says "enabled".** Installing
+  FOLM-Cheat-Holotape-0.2-test.zip with `--name "… 0.2-test"` over a disabled 0.1 chose "Update",
+  kept the name "… 0.1-test" and left it disabled, while printing "staged as '… 0.1-test' (enabled)".
+  Fix: when `--name` is given on an update, rename the staged mod; print the real enabled state.
+- **An interrupted deploy can sweep the game's own files into Overwrite.** Seen 2026-11-23: a deploy
+  was stopped after undeploy had put the 21 original game files (FalloutNV.esm, DLC esms, BSAs) back
+  in Data but before deployed.json was written. The next deploy's catch step took them for files the
+  game had made, moved them into "Overwrite [profile]", and that mod then won over TTW's patched
+  copies (vanilla FalloutNV.esm loading under TTW). Fixed by hand: undeploy, move the 21 back to Data,
+  deploy. Fix in code: write the manifest after each phase (journal), and make catch skip any file
+  that is in the backups folder or in Steam's depot manifest; `preflight` could also flag a vanilla
+  master that is smaller than TTW's.
+- **A file renamed inside a staged mod folder is left behind in Data.** Deploy only removes a deployed
+  file it can still match to its source path; after a rename the old copy stays in Data, and the next
+  deploy treats it as a game file and backs it up (seen 2026-11-23 with a patch's README-FOLM.txt).
+  Fix: on undeploy, also match by inode (the copy is a hard link to the renamed file), and never back
+  up a file that is a hard link into the mods folder.
 - **Second Wind's "game exited" line never appears with NVTF's fast exit.** NVTF's `bFastExit = 1`
   ends the game with TerminateProcess, which skips DllMain, so v4's clean-quit line isn't written and
   FOLM falls back to guessing (crash logger, memory log). Fix: hook the game's exit (its call to

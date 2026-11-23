@@ -1,0 +1,36 @@
+; Quests page: the list (log / completed / all), and the selected quest's state and objective.
+int iMode
+int iN
+int iI
+int iPage
+float fPages
+ref rQuest
+array_var aAll
+
+Begin Function {}
+    let iMode := AuxStringMapGetFlt "FOLMCheat" "qmode"
+    if eval (player.AuxVarGetFlt "*FCQMode") != iMode + 1
+        player.AuxVarSetFlt "*FCQMode" (iMode + 1)
+        player.AuxVarErase "*FCQ"
+        if iMode == 0
+            let aAll := GetQuests 0
+        elseif iMode == 1
+            let aAll := GetQuests 1
+        else
+            let aAll := GetLoadedTypeArray 71
+        endif
+        let iN := Ar_Size aAll
+        let iI := 0
+        while iI < iN
+            let rQuest := aAll[iI]
+            let iI += 1
+            if eval (LNGetName rQuest) != ""
+                player.AuxVarSetRef "*FCQ" rQuest -1
+            endif
+        loop
+    endif
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "qpage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCQ" "q" iPage 26 0
+    Call (CompileScript "FOLMCheat\PageHdr.gek") "qhdr" "Quests" iPage fPages (player.AuxVarSize "*FCQ")
+    Call (CompileScript "FOLMCheat\QuestInfo.gek")
+End

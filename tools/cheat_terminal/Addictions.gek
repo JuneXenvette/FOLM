@@ -1,0 +1,15 @@
+; Cure every addiction: take away the base game's withdrawal effects.
+array_var aIds
+array_var aEl
+ref rSpell
+
+Begin Function {}
+    let aIds := Ar_List "02AE29", "033063", "033064", "033066", "033067", "06698C", "06DC6E", "09ADE7", "0C9CF5", "0FAB12", "175D6D", "175D6E", "175D6F", "175D70"
+    foreach aEl <- aIds
+        let rSpell := GetFormFromMod "FalloutNV.esm" (*aEl)
+        if IsFormValid rSpell
+            player.RemoveSpell rSpell
+        endif
+    loop
+    MessageEx "Addictions cured."
+End

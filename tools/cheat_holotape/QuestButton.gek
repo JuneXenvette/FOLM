@@ -1,0 +1,18 @@
+int iButton
+ref rQ
+
+Begin Function {iButton}
+    if iButton == 0
+        let rQ := GetActiveQuest
+        if IsFormValid rQ
+            Call (CompileScript "FOLMCheat\PickDo.gek") 6 rQ
+        else
+            MessageEx "No active quest. Pick one in the Pip-Boy, or use the quest log here."
+            CallAfterFrames 1 (CompileScript "FOLMCheat\QuestMenu.gek")
+        endif
+    elseif iButton < 4
+        Call (CompileScript "FOLMCheat\QList.gek") iButton
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+    endif
+End

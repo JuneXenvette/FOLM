@@ -1,0 +1,24 @@
+; Mark every item used as a recipe ingredient (workbench, campfire, reloading bench).
+array_var aR
+array_var aIn
+array_var aE
+array_var aE2
+array_var aT
+ref rIn
+
+Begin Function {}
+    if eval (player.AuxVarGetFlt "*FCIngDone") == 1
+        return
+    endif
+    player.AuxVarSetFlt "*FCIngDone" 1
+    foreach aT <- (Ar_List 105, 106)
+        let aR := GetLoadedTypeArray (*aT)
+        foreach aE <- aR
+            let aIn := GetRecipeInputForms (*aE)
+            foreach aE2 <- aIn
+                let rIn := *aE2
+                rIn.AuxVarSetFlt "*FCIng" 1
+            loop
+        loop
+    loop
+End

@@ -1,0 +1,26 @@
+; Step a category's quantity: 1, 5, 10, 25, 50, 100, 500, 1000, 10000, then 1 again.
+int iB
+int iC
+int iKey
+int i
+float f
+float fNew
+array_var aQ
+string_var sKey
+
+Begin Function {iB, iC}
+    let f := Call (CompileScript "FOLMCheat\QtyGet.gek") iB iC
+    let aQ := Ar_List 1, 5, 10, 25, 50, 100, 500, 1000, 10000
+    let fNew := 1
+    let i := 0
+    while i < 9
+        if eval aQ[i] > f
+            let fNew := aQ[i]
+            break
+        endif
+        let i += 1
+    loop
+    let iKey := iB * 20 + iC
+    let sKey := "FCQty" + $iKey
+    player.AuxVarSetFlt (sKey) fNew
+End

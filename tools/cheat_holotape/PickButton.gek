@@ -1,0 +1,25 @@
+int iButton
+int iCount
+int iPage
+int iKind
+int iNext
+
+Begin Function {iButton}
+    let iCount := player.AuxVarGetFlt "*FPCount"
+    let iPage := player.AuxVarGetFlt "*FPPage"
+    let iKind := player.AuxVarGetFlt "*FPKind"
+    let iNext := player.AuxVarGetFlt "*FPNext"
+    if iButton < iCount
+        Call (CompileScript "FOLMCheat\PickDo.gek") iKind (player.AuxVarGetRef "*FPL" (iPage * 8 + iButton))
+        return
+    endif
+    if iButton == iCount && iNext == 1
+        player.AuxVarSetFlt "*FPPage" (iPage + 1)
+    elseif iPage > 0
+        player.AuxVarSetFlt "*FPPage" (iPage - 1)
+    else
+        Call (CompileScript "FOLMCheat\PickBack.gek") iKind
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\PickShow.gek")
+End

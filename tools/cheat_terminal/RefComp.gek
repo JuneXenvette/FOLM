@@ -1,0 +1,26 @@
+; Companions & Target page: the target's name and the current companions.
+int iN
+int iI
+ref rTgt
+ref rMate
+array_var aAll
+string_var sLine
+
+Begin Function {}
+    let rTgt := player.AuxVarGetRef "*FCTgt"
+    let sLine := "Target: nothing under the crosshair when you opened this menu"
+    if IsFormValid rTgt
+        let sLine := "Target: " + (rTgt.GetName)
+    endif
+    AuxStringMapSetStr "FOLMCheat" "tgt" (sLine)
+    player.AuxVarErase "*FCC"
+    let aAll := GetTeammates
+    let iN := Ar_Size aAll
+    let iI := 0
+    while iI < iN
+        let rMate := aAll[iI]
+        player.AuxVarSetRef "*FCC" rMate -1
+        let iI += 1
+    loop
+    Call (CompileScript "FOLMCheat\Slots.gek") "*FCC" "c" 0 8 0
+End

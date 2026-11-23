@@ -1,0 +1,62 @@
+; The items for the Items page's source / section / category, into *FCR.
+int iSrc
+int iSec
+int iCat
+int iN
+int iI
+int iGrp
+ref rItem
+ref rCatFn
+ref rSrcFn
+array_var aTypes
+array_var aAll
+array_var aEl
+
+Begin Function {}
+    player.AuxVarErase "*FCR"
+    let iSrc := AuxStringMapGetFlt "FOLMCheat" "src"
+    let iSec := AuxStringMapGetFlt "FOLMCheat" "sec"
+    let iCat := AuxStringMapGetFlt "FOLMCheat" "cat"
+    let rSrcFn := CompileScript "FOLMCheat\SrcOf.gek"
+    let rCatFn := CompileScript "FOLMCheat\CatNone.gek"
+    if iSec == 0
+        let aTypes := Ar_List 40
+        let rCatFn := CompileScript "FOLMCheat\CatWeap.gek"
+    elseif iSec == 1
+        let aTypes := Ar_List 103
+    elseif iSec == 2
+        let aTypes := Ar_List 41
+    elseif iSec == 3
+        let aTypes := Ar_List 24
+        let rCatFn := CompileScript "FOLMCheat\CatArmo.gek"
+    elseif iSec == 4
+        let aTypes := Ar_List 47
+        let rCatFn := CompileScript "FOLMCheat\CatAid.gek"
+    else
+        let aTypes := Ar_List 31, 46, 49, 25
+        let rCatFn := CompileScript "FOLMCheat\CatMisc.gek"
+        Call (CompileScript "FOLMCheat\PrepIng.gek")
+    endif
+    foreach aEl <- aTypes
+        let aAll := GetLoadedTypeArray (*aEl)
+        let iN := Ar_Size aAll
+        let iI := 0
+        while iI < iN
+            let rItem := aAll[iI]
+            let iI += 1
+            if iSrc > 0
+                let iGrp := Call rSrcFn rItem
+                if iGrp != iSrc - 1
+                    continue
+                endif
+            endif
+            if eval (LNGetName rItem) == ""
+                continue
+            endif
+            if eval (Call rCatFn rItem) != iCat
+                continue
+            endif
+            player.AuxVarSetRef "*FCR" rItem -1
+        loop
+    loop
+End

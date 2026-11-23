@@ -1,0 +1,33 @@
+; One pick: 1 add perk, 2 remove perk, 3 reputation, 4 weather, 5 map marker, 6 quest, 7 companion.
+int iKind
+ref rF
+string_var sN
+
+Begin Function {iKind, rF}
+    let sN := LNGetName rF
+    if iKind == 1
+        player.AddPerk rF
+        MessageEx "Perk added: %z" sN
+        CallAfterFrames 1 (CompileScript "FOLMCheat\PickShow.gek")
+    elseif iKind == 2
+        player.RemovePerk rF
+        MessageEx "Perk removed: %z" sN
+        CallAfterFrames 1 (CompileScript "FOLMCheat\PerksMenu.gek")
+    elseif iKind == 3
+        player.AuxVarSetRef "*FCRep" rF
+        CallAfterFrames 1 (CompileScript "FOLMCheat\RepPage.gek")
+    elseif iKind == 4
+        Call (CompileScript "FOLMCheat\WeatherSet.gek") rF
+        CallAfterFrames 1 (CompileScript "FOLMCheat\WeatherMenu.gek")
+    elseif iKind == 5
+        player.AuxVarSetRef "*FCGo" rF
+        CallAfterFrames 2 (CompileScript "FOLMCheat\GoTo.gek")
+    elseif iKind == 6
+        player.AuxVarSetRef "*FCQuest" rF
+        player.AuxVarSetFlt "*FCObjN" 0
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestPage.gek")
+    elseif iKind == 7
+        player.AuxVarSetRef "*FCComp" rF
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CompPage.gek")
+    endif
+End

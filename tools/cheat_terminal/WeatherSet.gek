@@ -1,0 +1,8 @@
+; Change the weather; with the lock on it stays until "Back to normal".
+ref rW
+int iLock
+
+Begin Function {rW}
+    let iLock := AuxStringMapGetFlt "FOLMCheat" "wlock"
+    ForceWeather rW iLock
+End

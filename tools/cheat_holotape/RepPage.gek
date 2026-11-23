@@ -1,0 +1,15 @@
+; One faction's reputation (*FCRep). Index 0 is Fame, 1 is Infamy (as the base game's scripts use them).
+ref rR
+float fF
+float fI
+string_var sN
+string_var sMsg
+
+Begin Function {}
+    let rR := player.AuxVarGetRef "*FCRep"
+    let sN := LNGetName rR
+    let fF := GetReputation rR 0
+    let fI := GetReputation rR 1
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Reputation > %z%r%rFame %g    Infamy %g|Fame +10|Fame +50|Infamy +10|Infamy +50|Clear fame|Clear infamy|< Back" sN fF fI
+    MessageBoxExAlt (CompileScript "FOLMCheat\RepButton.gek") "%z" sMsg
+End

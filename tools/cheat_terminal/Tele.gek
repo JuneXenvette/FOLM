@@ -1,0 +1,41 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iK
+int iN
+ref rMk
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    if iOption == 1
+        Call (CompileScript "FOLMCheat\MarkHere.gek")
+    elseif iOption == 2
+        if eval (player.AuxVarGetFlt "FCMarkSet") == 1
+            Call (CompileScript "FOLMCheat\Pend.gek") 3 player
+        else
+            MessageEx "No mark yet: use Mark here first."
+        endif
+    elseif iOption == 4
+        let iN := player.AuxVarSize "*FCT"
+        let iK := 0
+        while iK < iN
+            let rMk := player.AuxVarGetRef "*FCT" iK
+            rMk.SetMapMarkerVisible 1
+            rMk.SetMapMarkerTravel 1
+            let iK += 1
+        loop
+        MessageEx "%g map markers revealed, fast travel on." iN
+    elseif iOption == 6
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCT" "tpage" -1 29
+    elseif iOption == 7
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCT" "tpage" 1 29
+    elseif iOption >= 8
+        let iK := (AuxStringMapGetFlt "FOLMCheat" "tpage") * 29 + iOption - 8
+        if iK < (player.AuxVarSize "*FCT")
+            let rMk := player.AuxVarGetRef "*FCT" iK
+            Call (CompileScript "FOLMCheat\Pend.gek") 1 rMk
+        endif
+    endif
+    Call (CompileScript "FOLMCheat\RefTele.gek")
+End

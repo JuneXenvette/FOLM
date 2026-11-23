@@ -1,0 +1,41 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+array_var aCaps
+int iCaps
+int iOn
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    if iOption == 2
+        Call (CompileScript "FOLMCheat\LevelTo.gek") fValue
+    elseif iOption == 3
+        RewardXP 1000
+    elseif iOption == 4
+        let aCaps := Ar_List 100, 1000, 10000, 100000
+        let iCaps := aCaps[fValue]
+        player.AddItem (GetFormFromMod "FalloutNV.esm" "00000F") iCaps 1
+        MessageEx "Caps added."
+    elseif iOption == 5
+        Call (CompileScript "FOLMCheat\PerkMenu.gek")
+    elseif iOption >= 7 && iOption <= 13
+        Call (CompileScript "FOLMCheat\SetStat.gek") (iOption - 7) fValue
+    elseif iOption >= 15 && iOption <= 27
+        Call (CompileScript "FOLMCheat\SetStat.gek") (iOption - 8) fValue
+    elseif iOption == 29
+        Call (CompileScript "FOLMCheat\Heal.gek")
+        Call (CompileScript "FOLMCheat\HealHP.gek")
+        Call (CompileScript "FOLMCheat\Repair.gek")
+        MessageEx "Healed, limbs and rads fixed, gear repaired."
+    elseif iOption == 30
+        Call (CompileScript "FOLMCheat\Addictions.gek")
+    elseif iOption == 31
+        let iOn := 1
+        if fValue
+            let iOn := 0
+        endif
+        ToggleHardcoreTracking iOn
+    endif
+    Call (CompileScript "FOLMCheat\RefChar.gek")
+End

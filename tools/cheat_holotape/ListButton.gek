@@ -1,0 +1,57 @@
+int iButton
+int iKind
+int iPage
+int iB
+int iC
+float fCode
+float fQ
+ref rF
+
+Begin Function {iButton}
+    let fCode := player.AuxVarGetFlt "*FCBtn" iButton
+    let iKind := player.AuxVarGetFlt "*FCKind"
+    let iPage := player.AuxVarGetFlt "*FCPage"
+    let iB := player.AuxVarGetFlt "*FCBranch"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    if fCode == -1
+        Call (CompileScript "FOLMCheat\QtyOpen.gek") iB iC 1
+        return
+    elseif fCode == -2
+        player.AuxVarSetFlt "*FCPage" (iPage + 1)
+    elseif fCode == -3
+        if iPage > 0
+            player.AuxVarSetFlt "*FCPage" (iPage - 1)
+        else
+            Call (CompileScript "FOLMCheat\Up.gek")
+            return
+        endif
+    elseif fCode == -4
+        Call (CompileScript "FOLMCheat\OpenBox.gek")
+        return
+    elseif iKind == 1
+        player.AuxVarSetFlt "*FCCat" (player.AuxVarGetFlt "*FCN" fCode)
+        Call (CompileScript "FOLMCheat\BuildList.gek")
+        player.AuxVarSetFlt "*FCKind" 3
+        player.AuxVarSetFlt "*FCPage" 0
+    elseif iKind == 2
+        player.AuxVarSetFlt "*FCMod" (player.AuxVarGetFlt "*FCM" fCode)
+        CallAfterFrames 1 (CompileScript "FOLMCheat\BranchMenu.gek")
+        return
+    else
+        let rF := player.AuxVarGetRef "*FCR" fCode
+        player.AuxVarSetRef "*FCItem" rF
+        if iB == 0
+            CallAfterFrames 1 (CompileScript "FOLMCheat\WeapPage.gek")
+            return
+        elseif iB == 1
+            CallAfterFrames 1 (CompileScript "FOLMCheat\AmmoPage.gek")
+            return
+        elseif iB == 2
+            CallAfterFrames 1 (CompileScript "FOLMCheat\ArmorPage.gek")
+            return
+        endif
+        let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") iB iC
+        Call (CompileScript "FOLMCheat\Take.gek") rF fQ
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+End

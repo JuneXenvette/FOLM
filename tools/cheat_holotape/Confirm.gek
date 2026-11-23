@@ -1,0 +1,15 @@
+; Ask before a quest change. iAct: 1 set stage, 2 complete, 3 fail, 4 restart, 5 stop, 6 start.
+int iAct
+array_var aN
+string_var sDo
+string_var sQ
+string_var sMsg
+
+Begin Function {iAct}
+    player.AuxVarSetFlt "*FCQAct" iAct
+    let aN := Ar_List "", "set the stage of", "complete", "fail", "restart", "stop", "start"
+    let sDo := aN[iAct]
+    let sQ := LNGetName (player.AuxVarGetRef "*FCQuest")
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Are you sure?%r%rThis will %z %z.%rQuests can break if their steps are skipped. Save first if unsure.|Yes|No" sDo sQ
+    MessageBoxExAlt (CompileScript "FOLMCheat\ConfirmButton.gek") "%z" sMsg
+End

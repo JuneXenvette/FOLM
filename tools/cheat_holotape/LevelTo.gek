@@ -1,0 +1,18 @@
+; Raise the player to level f (capped), with the XP the game would want. Level-up menus follow.
+float f
+float fL
+float fMax
+
+Begin Function {f}
+    let f := Floor f
+    let fL := player.GetLevel
+    let fMax := GetNumericGameSetting "iMaxCharacterLevel"
+    if f > fMax
+        let f := fMax
+    endif
+    if f <= fL
+        MessageEx "Levels only go up here (now %g, cap %g)." fL fMax
+        return
+    endif
+    RewardXP (25 * (3 * f + 2) * (f - 1) - 25 * (3 * fL + 2) * (fL - 1))
+End

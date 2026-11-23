@@ -1,0 +1,17 @@
+; One SPECIAL stat or skill: raise, lower, set.
+int iStat
+float fV
+string_var sN
+string_var sMsg
+
+Begin Function {}
+    let iStat := player.AuxVarGetFlt "*FCStat"
+    let fV := Call (CompileScript "FOLMCheat\GetStat.gek") iStat
+    let sN := Call (CompileScript "FOLMCheat\StatName.gek") iStat
+    if iStat < 7
+        let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Character > SPECIAL%r%r%z: %g|+1|-1|Set to 10|Set to 1|< Back" sN fV
+    else
+        let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Character > Skills%r%r%z: %g|+10|-10|Set to 100|Set to 0|< Back" sN fV
+    endif
+    MessageBoxExAlt (CompileScript "FOLMCheat\StatButton.gek") "%z" sMsg
+End

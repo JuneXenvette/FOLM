@@ -1,0 +1,28 @@
+; "> Items > New Vegas > Weapons > Pistols" for the current place.
+int iKind
+int iSrc
+int iB
+string_var sP
+
+Begin Function {}
+    let iKind := player.AuxVarGetFlt "*FCKind"
+    let iSrc := player.AuxVarGetFlt "*FCSrc"
+    let iB := player.AuxVarGetFlt "*FCBranch"
+    if iSrc == 0
+        let sP := "> Items > Fallout 3"
+    elseif iSrc == 1
+        let sP := "> Items > New Vegas"
+    else
+        let sP := "> Items > Mods"
+        if iKind != 2
+            let sP := sP + " > " + (GetNthModName (player.AuxVarGetFlt "*FCMod"))
+        endif
+    endif
+    if iKind == 1 || iKind == 3
+        let sP := sP + " > " + (Call (CompileScript "FOLMCheat\CatName.gek") iB -1)
+    endif
+    if iKind == 3 && iB != 1
+        let sP := sP + " > " + (Call (CompileScript "FOLMCheat\CatName.gek") iB (player.AuxVarGetFlt "*FCCat"))
+    endif
+    SetFunctionValue sP
+End

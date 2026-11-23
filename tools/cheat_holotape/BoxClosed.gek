@@ -1,0 +1,15 @@
+; Container menu closed: if it was ours, delete the box and go back to the list.
+int iMenu
+ref rBox
+
+Begin Function {iMenu}
+    let rBox := player.AuxVarGetRef "*FCBox"
+    if eval (IsFormValid rBox) == 0
+        return
+    endif
+    player.AuxVarErase "*FCBox"
+    rBox.RemoveAllItems
+    rBox.Disable
+    rBox.MarkForDelete
+    CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+End

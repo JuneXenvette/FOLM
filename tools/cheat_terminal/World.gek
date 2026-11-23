@@ -1,0 +1,30 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iK
+ref rW
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    if iOption == 1
+        let GameHour := fValue
+    elseif iOption == 3
+        AuxStringMapSetFlt "FOLMCheat" "wpage" 0
+    elseif iOption == 5
+        Call (CompileScript "FOLMCheat\WeatherFree.gek")
+        MessageEx "Weather back to normal."
+    elseif iOption == 7
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCW" "wpage" -1 28
+    elseif iOption == 8
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCW" "wpage" 1 28
+    elseif iOption >= 9
+        let iK := (AuxStringMapGetFlt "FOLMCheat" "wpage") * 28 + iOption - 9
+        if iK < (player.AuxVarSize "*FCW")
+            let rW := player.AuxVarGetRef "*FCW" iK
+            Call (CompileScript "FOLMCheat\WeatherSet.gek") rW
+        endif
+    endif
+    AuxStringMapSetFlt "FOLMCheat" "hour" (Floor GameHour)
+    Call (CompileScript "FOLMCheat\RefWorld.gek")
+End

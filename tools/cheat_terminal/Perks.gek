@@ -1,0 +1,30 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iK
+ref rPerk
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    if iOption == 1
+        AuxStringMapSetFlt "FOLMCheat" "ppage" 0
+    elseif iOption == 3
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCP" "ppage" -1 32
+    elseif iOption == 4
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCP" "ppage" 1 32
+    elseif iOption >= 5
+        let iK := (AuxStringMapGetFlt "FOLMCheat" "ppage") * 32 + iOption - 5
+        if iK < (player.AuxVarSize "*FCP")
+            let rPerk := player.AuxVarGetRef "*FCP" iK
+            if eval (AuxStringMapGetFlt "FOLMCheat" "pmode") == 0
+                player.AddPerk rPerk
+                MessageEx "Perk added: %n" rPerk
+            else
+                player.RemovePerk rPerk
+                MessageEx "Perk removed: %n" rPerk
+            endif
+        endif
+    endif
+    Call (CompileScript "FOLMCheat\RefPerks.gek")
+End

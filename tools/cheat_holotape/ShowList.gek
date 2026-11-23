@@ -1,0 +1,77 @@
+; A paged list: categories (kind 1), mods (kind 2) or items (kind 3).
+int iKind
+int iPage
+int iPer
+int n
+int i
+int iEnd
+int iB
+int iC
+float fQ
+float fPages
+string_var sB
+string_var sT
+string_var sPath
+string_var sMsg
+string_var sNote
+ref rName
+
+Begin Function {}
+    let iKind := player.AuxVarGetFlt "*FCKind"
+    let iPage := player.AuxVarGetFlt "*FCPage"
+    let iB := player.AuxVarGetFlt "*FCBranch"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    player.AuxVarErase "*FCBtn"
+    let sB := ""
+    let iPer := 8
+    if iKind == 1
+        let n := player.AuxVarSize "*FCN"
+    elseif iKind == 2
+        let n := player.AuxVarSize "*FCM"
+    else
+        let n := player.AuxVarSize "*FCR"
+        let iPer := 6
+        let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") iB iC
+        let sB := sv_Construct "|Quantity: x%g|Open whole category" fQ
+        player.AuxVarSetFlt "*FCBtn" -1 -1
+        player.AuxVarSetFlt "*FCBtn" -4 -1
+    endif
+    let rName := CompileScript "FOLMCheat\CatName.gek"
+    let i := iPage * iPer
+    let iEnd := i + iPer
+    if iEnd > n
+        let iEnd := n
+    endif
+    while i < iEnd
+        if iKind == 1
+            let sT := Call rName iB (player.AuxVarGetFlt "*FCN" i)
+        elseif iKind == 2
+            let sT := GetNthModName (player.AuxVarGetFlt "*FCM" i)
+        else
+            let sT := LNGetName (player.AuxVarGetRef "*FCR" i)
+        endif
+        let sB := sB + "|" + sT
+        player.AuxVarSetFlt "*FCBtn" i -1
+        let i += 1
+    loop
+    if iEnd < n
+        let sB := sB + "|Next >"
+        player.AuxVarSetFlt "*FCBtn" -2 -1
+    endif
+    let sB := sB + "|< Back"
+    player.AuxVarSetFlt "*FCBtn" -3 -1
+    let fPages := Ceil (n / iPer)
+    if fPages < 1
+        let fPages := 1
+    endif
+    let sNote := ""
+    if n == 0
+        let sNote := "(nothing here)"
+    elseif iKind == 3 && iB == 4 && iC == 6
+        let sNote := "Careful: adding a quest item early can confuse its quest."
+    endif
+    let sPath := Call (CompileScript "FOLMCheat\Path.gek")
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^%z%rPage %g of %g (%g)%r%z" sPath (iPage + 1) fPages n sNote
+    let sMsg := sMsg + sB
+    MessageBoxExAlt (CompileScript "FOLMCheat\ListButton.gek") "%z" sMsg
+End

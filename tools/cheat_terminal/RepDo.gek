@@ -1,0 +1,22 @@
+; 0 fame +10, 1 fame +50, 2 infamy +10, 3 infamy +50, 4 clear fame, 5 clear infamy.
+ref rRep
+int iDo
+float fNow
+
+Begin Function {rRep, iDo}
+    if iDo == 0
+        AddReputationExact rRep 0 10
+    elseif iDo == 1
+        AddReputationExact rRep 0 50
+    elseif iDo == 2
+        AddReputationExact rRep 1 10
+    elseif iDo == 3
+        AddReputationExact rRep 1 50
+    elseif iDo == 4
+        let fNow := GetReputation rRep 0
+        RemoveReputationExact rRep 0 fNow
+    else
+        let fNow := GetReputation rRep 1
+        RemoveReputationExact rRep 1 fNow
+    endif
+End

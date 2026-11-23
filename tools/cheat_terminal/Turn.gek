@@ -1,0 +1,24 @@
+; Page turning for list sList: iDir -1 / +1, kept in FOLMCheat key sKey. Returns the new page.
+string_var sList
+string_var sKey
+int iDir
+int iPer
+int iPage
+int iN
+int iLast
+
+Begin Function {sList, sKey, iDir, iPer}
+    let iN := player.AuxVarSize (sList)
+    let iLast := Ceil (iN / iPer) - 1
+    if iLast < 0
+        let iLast := 0
+    endif
+    let iPage := (AuxStringMapGetFlt "FOLMCheat" (sKey)) + iDir
+    if iPage > iLast
+        let iPage := 0
+    elseif iPage < 0
+        let iPage := iLast
+    endif
+    AuxStringMapSetFlt "FOLMCheat" (sKey) iPage
+    SetFunctionValue iPage
+End

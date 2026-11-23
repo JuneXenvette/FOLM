@@ -1,0 +1,10 @@
+; Show *FPL as a pick list of this kind, from page 1.
+int iKind
+string_var sTitle
+
+Begin Function {iKind, sTitle}
+    player.AuxVarSetFlt "*FPKind" iKind
+    player.AuxVarSetFlt "*FPPage" 0
+    player.AuxVarSetStr "*FPTitle" sTitle
+    CallAfterFrames 1 (CompileScript "FOLMCheat\PickShow.gek")
+End

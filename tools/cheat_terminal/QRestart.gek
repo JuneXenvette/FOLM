@@ -1,0 +1,8 @@
+; Back to the start, then running again.
+ref rQuest
+
+Begin Function {rQuest}
+    ResetQuest rQuest
+    StartQuest rQuest
+    MessageEx "Quest restarted."
+End

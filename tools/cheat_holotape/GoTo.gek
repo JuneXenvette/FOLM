@@ -1,0 +1,9 @@
+; Move the player to *FCGo (map marker, objective target). Runs after the menus close.
+ref r
+
+Begin Function {}
+    let r := player.AuxVarGetRef "*FCGo"
+    if IsFormValid r
+        player.MoveTo r
+    endif
+End

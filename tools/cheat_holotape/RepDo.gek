@@ -1,0 +1,23 @@
+; Change *FCRep: 0 fame +10, 1 fame +50, 2 infamy +10, 3 infamy +50, 4 clear fame, 5 clear infamy.
+int i
+ref rR
+float f
+
+Begin Function {i}
+    let rR := player.AuxVarGetRef "*FCRep"
+    if i == 0
+        AddReputationExact rR 0 10
+    elseif i == 1
+        AddReputationExact rR 0 50
+    elseif i == 2
+        AddReputationExact rR 1 10
+    elseif i == 3
+        AddReputationExact rR 1 50
+    elseif i == 4
+        let f := GetReputation rR 0
+        RemoveReputationExact rR 0 f
+    else
+        let f := GetReputation rR 1
+        RemoveReputationExact rR 1 f
+    endif
+End

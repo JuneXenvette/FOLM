@@ -1,0 +1,17 @@
+; Weapon category from the weapon type, -1 = leave out.
+ref rForm
+int iT
+array_var aMap
+
+Begin Function {rForm}
+    SetFunctionValue -1
+    if eval (IsPlayable rForm) == 0
+        return
+    endif
+    let iT := GetWeaponType rForm
+    if eval iT < 0 || iT > 13
+        return
+    endif
+    let aMap := Ar_List 11, 9, 10, 0, 3, 1, 2, 4, 5, 6, 7, 8, 8, 12
+    SetFunctionValue (aMap[iT])
+End

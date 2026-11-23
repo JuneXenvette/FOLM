@@ -1,0 +1,13 @@
+; Character page.
+float fL
+float fCaps
+float fQ
+string_var sMsg
+
+Begin Function {}
+    let fL := player.GetLevel
+    let fCaps := player.GetItemCount (GetFormFromMod "FalloutNV.esm" "00000F")
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") 5 0
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Character%r%rLevel %g    Caps %g|Level +1|Level +5|Type a level...|Perks...|Add caps (x%g)|Add XP (x%g)|SPECIAL|Skills|More...|< Back" fL fCaps fQ fQ
+    MessageBoxExAlt (CompileScript "FOLMCheat\CharButton.gek") "%z" sMsg
+End

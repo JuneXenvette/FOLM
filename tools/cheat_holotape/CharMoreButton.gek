@@ -1,0 +1,26 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton == 0
+        Call (CompileScript "FOLMCheat\Heal.gek")
+        Call (CompileScript "FOLMCheat\Repair.gek")
+        MessageEx "Healed, limbs and rads fixed, gear repaired."
+    elseif iButton == 1
+        Call (CompileScript "FOLMCheat\Addictions.gek")
+    elseif iButton == 2
+        if GetHardcoreTracking
+            ToggleHardcoreTracking 1
+            MessageEx "Hardcore needs are counting again."
+        else
+            ToggleHardcoreTracking 0
+            MessageEx "Hardcore needs paused (hunger, thirst, sleep stay where they are)."
+        endif
+    elseif iButton == 3
+        Call (CompileScript "FOLMCheat\QtyOpen.gek") 5 0 2
+        return
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\CharMore.gek")
+End

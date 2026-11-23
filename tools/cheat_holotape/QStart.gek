@@ -1,0 +1,5 @@
+ref rQ
+
+Begin Function {rQ}
+    StartQuest rQ
+End

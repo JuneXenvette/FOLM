@@ -1,0 +1,39 @@
+; Every mod (not FO3 / NV / TTW / FOLM's own) that adds items.
+int iRun
+int iIdx
+int iOwn
+int n
+int i
+ref rF
+ref rSrc
+array_var aAll
+array_var aE
+string_var sKey
+
+Begin Function {}
+    player.AuxVarErase "*FCM"
+    let iRun := (player.AuxVarGetFlt "*FCRun") + 1
+    player.AuxVarSetFlt "*FCRun" iRun
+    let iOwn := GetModIndex "@ESP@"
+    let rSrc := CompileScript "FOLMCheat\SrcOf.gek"
+    foreach aE <- (Ar_List 40, 41, 24, 47, 31, 46, 49, 25)
+        let aAll := GetLoadedTypeArray (*aE)
+        let n := Ar_Size aAll
+        let i := 0
+        while i < n
+            let rF := aAll[i]
+            let i += 1
+            let iIdx := GetSourceModIndex rF
+            let sKey := "*FCSeen" + $iIdx
+            if eval (player.AuxVarGetFlt (sKey)) == iRun
+                continue
+            endif
+            player.AuxVarSetFlt (sKey) iRun
+            if iIdx != iOwn
+                if eval (Call rSrc rF) == 2
+                    player.AuxVarSetFlt "*FCM" iIdx -1
+                endif
+            endif
+        loop
+    loop
+End

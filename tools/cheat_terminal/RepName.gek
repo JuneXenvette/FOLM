@@ -1,0 +1,13 @@
+; "NCR - Fame 12, Infamy 0" (index 0 is Fame, 1 Infamy, as the base game's scripts use them).
+ref rRep
+float fF
+float fI
+string_var sN
+
+Begin Function {rRep}
+    let fF := GetReputation rRep 0
+    let fI := GetReputation rRep 1
+    let sN := LNGetName rRep
+    let sN := sv_Construct "%z - Fame %g, Infamy %g" sN fF fI
+    SetFunctionValue sN
+End

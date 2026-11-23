@@ -1,0 +1,10 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton == 0
+        player.AddItem (player.AuxVarGetRef "*FCItem") (Call (CompileScript "FOLMCheat\QtyGet.gek") 1 0)
+        CallAfterFrames 1 (CompileScript "FOLMCheat\AmmoPage.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+    endif
+End

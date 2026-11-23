@@ -1,0 +1,15 @@
+; Give the weapon's (up to three) weapon mods.
+ref rW
+ref rM
+int i
+
+Begin Function {rW}
+    let i := 1
+    while i <= 3
+        let rM := GetWeaponItemMod i rW
+        if IsFormValid rM
+            player.AddItem rM 1
+        endif
+        let i += 1
+    loop
+End

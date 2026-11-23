@@ -1,0 +1,14 @@
+; Make an actor essential (1) or mortal (0). Changes its base form, so it lasts.
+ref rA
+ref rB
+int i
+
+Begin Function {rA, i}
+    let rB := rA.GetBaseObject
+    SetEssential rB i
+    if i
+        MessageEx "%n can't die now (knocked out instead)." rA
+    else
+        MessageEx "%n can die now." rA
+    endif
+End

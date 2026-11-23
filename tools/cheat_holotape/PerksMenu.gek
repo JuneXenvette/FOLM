@@ -1,0 +1,4 @@
+; Perks page.
+Begin Function {}
+    MessageBoxExAlt (CompileScript "FOLMCheat\PerksButton.gek") "^ROBCO INDUSTRIES (TM) TERMLINK^> Character > Perks|Choose a perk (level-up screen)|Add any perk|Remove a perk|< Back"
+End

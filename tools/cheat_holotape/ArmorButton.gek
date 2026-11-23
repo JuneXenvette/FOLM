@@ -1,0 +1,30 @@
+int iButton
+int iCode
+int n
+int i
+int iC
+ref rA
+
+Begin Function {iButton}
+    let iCode := player.AuxVarGetFlt "*FCBtn" iButton
+    if iCode == 3
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+        return
+    endif
+    let rA := player.AuxVarGetRef "*FCItem"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    if iCode == 0
+        player.AddItem rA (Call (CompileScript "FOLMCheat\QtyGet.gek") 2 iC)
+    elseif iCode == 1
+        player.AddItem rA 1
+        let n := player.AuxVarSize "*FCSet"
+        let i := 0
+        while i < n
+            player.AddItem (player.AuxVarGetRef "*FCSet" i) 1
+            let i += 1
+        loop
+    elseif iCode == 2
+        player.AddPerk (GetFormFromMod "FalloutNV.esm" "058FDF")
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\ArmorPage.gek")
+End

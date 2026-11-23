@@ -1,0 +1,16 @@
+; Back out of a list's first page.
+int iKind
+
+Begin Function {}
+    let iKind := player.AuxVarGetFlt "*FCKind"
+    if iKind == 3 && (player.AuxVarGetFlt "*FCBranch") != 1
+        Call (CompileScript "FOLMCheat\BuildCats.gek")
+        player.AuxVarSetFlt "*FCKind" 1
+        player.AuxVarSetFlt "*FCPage" 0
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+    elseif iKind == 2
+        CallAfterFrames 1 (CompileScript "FOLMCheat\SourceMenu.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\BranchMenu.gek")
+    endif
+End

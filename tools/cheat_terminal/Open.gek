@@ -1,0 +1,23 @@
+; The pause menu opened: note what's under the crosshair, then fill every page's live values.
+int iMenuID
+ref rTgt
+
+Begin Function {iMenuID}
+    if eval (IsFormValid (player.GetParentCell)) == 0
+        return
+    endif
+    let rTgt := GetCrosshairRef
+    if eval (IsFormValid rTgt) == 0
+        let rTgt := GetCrosshairRefEx
+    endif
+    player.AuxVarSetRef "*FCTgt" rTgt
+    Call (CompileScript "FOLMCheat\RefChar.gek")
+    Call (CompileScript "FOLMCheat\RefItems.gek")
+    Call (CompileScript "FOLMCheat\RefPerks.gek")
+    Call (CompileScript "FOLMCheat\RefRep.gek")
+    player.AuxVarSetFlt "*FCQMode" 0
+    Call (CompileScript "FOLMCheat\RefQuests.gek")
+    Call (CompileScript "FOLMCheat\RefWorld.gek")
+    Call (CompileScript "FOLMCheat\RefTele.gek")
+    Call (CompileScript "FOLMCheat\RefComp.gek")
+End

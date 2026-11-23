@@ -1,0 +1,12 @@
+; "Page x of y (n)" into FOLMCheat key sKey.
+string_var sKey
+string_var sWhat
+int iPage
+float fPages
+int iN
+string_var sT
+
+Begin Function {sKey, sWhat, iPage, fPages, iN}
+    let sT := sv_Construct "%z: page %g of %g (%g)" sWhat (iPage + 1) fPages iN
+    AuxStringMapSetStr "FOLMCheat" (sKey) (sT)
+End

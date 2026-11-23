@@ -1,0 +1,11 @@
+; Give the player an item (notes are learned, not carried).
+ref rF
+float fQ
+
+Begin Function {rF, fQ}
+    if eval (GetType rF) == 49
+        player.AddNote rF
+    else
+        player.AddItem rF fQ
+    endif
+End

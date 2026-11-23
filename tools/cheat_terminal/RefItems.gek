@@ -1,0 +1,27 @@
+; Items page: category names for the section, the list if a filter changed, the slots.
+int iSec
+int iPage
+int iJ
+float fPages
+array_var aCats
+string_var sC
+
+Begin Function {}
+    let iSec := AuxStringMapGetFlt "FOLMCheat" "sec"
+    let iJ := 0
+    while iJ < 13
+        let sC := Call (CompileScript "FOLMCheat\CatName.gek") iSec iJ
+        if eval (sv_Length sC) < 1
+            let sC := "-"
+        endif
+        AuxStringMapSetStr "FOLMCheat" ("cn" + $iJ) (sC)
+        let iJ += 1
+    loop
+    if eval (player.AuxVarGetFlt "*FCBuilt") == 0
+        Call (CompileScript "FOLMCheat\BuildList.gek")
+        player.AuxVarSetFlt "*FCBuilt" 1
+    endif
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "ipage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCR" "i" iPage 28 0
+    Call (CompileScript "FOLMCheat\PageHdr.gek") "ihdr" "Items" iPage fPages (player.AuxVarSize "*FCR")
+End

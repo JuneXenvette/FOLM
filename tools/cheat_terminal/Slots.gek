@@ -1,0 +1,41 @@
+; Fill page slots: titles sPre + k from the refs in sList, page iPage of iPer.
+; Writes FOLMCheat <sPre>t<k> (name) and <sPre>e<k> (1 shown, 0 hidden); returns the page count.
+string_var sList
+string_var sPre
+int iPage
+int iPer
+int iKind
+int iN
+int iK
+int iIdx
+float fPages
+ref rName
+ref rItem
+string_var sT
+
+Begin Function {sList, sPre, iPage, iPer, iKind}
+    let iN := player.AuxVarSize (sList)
+    if iN < 0
+        let iN := 0
+    endif
+    let rName := CompileScript "FOLMCheat\PickName.gek"
+    let iK := 0
+    while iK < iPer
+        let iIdx := iPage * iPer + iK
+        if iIdx < iN
+            let rItem := player.AuxVarGetRef (sList) iIdx
+            let sT := Call rName iKind rItem
+            AuxStringMapSetStr "FOLMCheat" (sPre + "t" + $iK) (sT)
+            AuxStringMapSetFlt "FOLMCheat" (sPre + "e" + $iK) 1
+        else
+            AuxStringMapSetStr "FOLMCheat" (sPre + "t" + $iK) " "
+            AuxStringMapSetFlt "FOLMCheat" (sPre + "e" + $iK) 0
+        endif
+        let iK += 1
+    loop
+    let fPages := Ceil (iN / iPer)
+    if fPages < 1
+        let fPages := 1
+    endif
+    SetFunctionValue fPages
+End

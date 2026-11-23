@@ -1,0 +1,47 @@
+; The map markers of the worldspace you're in (or were last in). iDo: 0 list them, 1 reveal all.
+int iDo
+int n
+int i
+int iCount
+ref rWs
+ref rCell
+ref r
+array_var aAll
+
+Begin Function {iDo}
+    let rWs := player.GetParentWorldspace
+    if IsFormValid rWs
+        player.AuxVarSetRef "FCLastWs" rWs
+    else
+        let rWs := player.AuxVarGetRef "FCLastWs"
+    endif
+    if eval (IsFormValid rWs) == 0
+        MessageEx "Step outside once first, so the holotape knows which map to use."
+        CallAfterFrames 1 (CompileScript "FOLMCheat\TeleportMenu.gek")
+        return
+    endif
+    let rCell := GetWorldspacePersistentCell rWs
+    let aAll := GetRefsInCell rCell 0
+    player.AuxVarErase "*FPL"
+    let n := Ar_Size aAll
+    let i := 0
+    while i < n
+        let r := aAll[i]
+        let i += 1
+        if r.IsMapMarker
+            if iDo == 1
+                r.SetMapMarkerVisible 1
+                r.SetMapMarkerTravel 1
+                let iCount += 1
+            else
+                player.AuxVarSetRef "*FPL" r -1
+            endif
+        endif
+    loop
+    if iDo == 1
+        MessageEx "%g map markers revealed, fast travel on." iCount
+        CallAfterFrames 1 (CompileScript "FOLMCheat\TeleportMenu.gek")
+    else
+        Call (CompileScript "FOLMCheat\PickStart.gek") 5 "Map markers"
+    endif
+End

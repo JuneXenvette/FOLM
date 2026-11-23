@@ -1,0 +1,44 @@
+; Teleport page: the mark, and the map markers of this worldspace (or the last one, from inside).
+int iN
+int iI
+int iPage
+float fPages
+ref rWs
+ref rCell
+ref rMk
+array_var aAll
+string_var sLine
+
+Begin Function {}
+    let rWs := player.GetParentWorldspace
+    if IsFormValid rWs
+        player.AuxVarSetRef "FCLastWs" rWs
+    else
+        let rWs := player.AuxVarGetRef "FCLastWs"
+    endif
+    if eval (player.AuxVarGetRef "*FCTWs") != rWs
+        player.AuxVarSetRef "*FCTWs" rWs
+        player.AuxVarErase "*FCT"
+        if IsFormValid rWs
+            let rCell := GetWorldspacePersistentCell rWs
+            let aAll := GetRefsInCell rCell 0
+            let iN := Ar_Size aAll
+            let iI := 0
+            while iI < iN
+                let rMk := aAll[iI]
+                let iI += 1
+                if rMk.IsMapMarker
+                    player.AuxVarSetRef "*FCT" rMk -1
+                endif
+            loop
+        endif
+    endif
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "tpage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCT" "t" iPage 29 5
+    Call (CompileScript "FOLMCheat\PageHdr.gek") "thdr" "Map markers here" iPage fPages (player.AuxVarSize "*FCT")
+    let sLine := "Mark: none yet"
+    if eval (player.AuxVarGetFlt "FCMarkSet") == 1
+        let sLine := "Mark: " + (player.AuxVarGetStr "FCMarkName")
+    endif
+    AuxStringMapSetStr "FOLMCheat" "mark" (sLine)
+End

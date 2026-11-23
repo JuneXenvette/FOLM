@@ -1,0 +1,44 @@
+; One quest (*FCQuest): its stage, state, and the objective *FCObjN of its shown, unfinished ones.
+ref rQ
+int n
+int iN
+int iObj
+float fSt
+array_var aO
+string_var sN
+string_var sState
+string_var sObj
+string_var sTxt
+string_var sMsg
+
+Begin Function {}
+    let rQ := player.AuxVarGetRef "*FCQuest"
+    let sN := LNGetName rQ
+    let fSt := GetStage rQ
+    let sState := "stopped"
+    if GetQuestCompleted rQ
+        let sState := "completed"
+    elseif GetQuestFailed rQ
+        let sState := "failed"
+    elseif GetQuestRunning rQ
+        let sState := "running"
+    endif
+    let iObj := -1
+    let sObj := "(no open objective)"
+    let aO := GetQuestObjectives rQ 0
+    let n := Ar_Size aO
+    if n > 0
+        let iN := player.AuxVarGetFlt "*FCObjN"
+        if iN >= n
+            let iN := 0
+            player.AuxVarSetFlt "*FCObjN" 0
+        endif
+        let iObj := aO[iN]
+        let sTxt := GetObjectiveText rQ iObj
+        let sObj := sv_Construct "%g/%g: %z" (iN + 1) n sTxt
+    endif
+    player.AuxVarSetFlt "*FCObj" iObj
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> %z%r%rStage %g, %z%r%z" sN fSt sState sObj
+    let sMsg := sMsg + "|Go to objective|Bring target to me|Complete objective|Next objective >|Make active quest|Set stage...|Complete quest|Fail quest|More...|< Back"
+    MessageBoxExAlt (CompileScript "FOLMCheat\QuestPageButton.gek") "%z" sMsg
+End

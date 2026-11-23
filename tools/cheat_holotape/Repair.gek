@@ -1,0 +1,18 @@
+; Repair everything the player is wearing or holding.
+int s
+float fH
+ref rI
+
+Begin Function {}
+    let s := 0
+    while s < 20
+        let rI := player.GetEquippedObject s
+        if IsFormValid rI
+            let fH := GetHealth rI
+            if fH > 0
+                player.SetEquippedCurrentHealth fH s
+            endif
+        endif
+        let s += 1
+    loop
+End

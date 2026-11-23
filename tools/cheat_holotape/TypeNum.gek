@@ -1,0 +1,8 @@
+; Ask for a number. iFor: 1 quantity, 2 level, 3 quest stage, 4 karma. Typed.gek gets the answer.
+int iFor
+string_var sTitle
+
+Begin Function {iFor, sTitle}
+    player.AuxVarSetFlt "*FCTypeFor" iFor
+    ShowTextInputMenu (CompileScript "FOLMCheat\Typed.gek") 400 200 "%z" sTitle
+End

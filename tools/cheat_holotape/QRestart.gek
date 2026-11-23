@@ -1,0 +1,7 @@
+; Back to the start: stages and objectives cleared, then running again.
+ref rQ
+
+Begin Function {rQ}
+    ResetQuest rQ
+    StartQuest rQ
+End

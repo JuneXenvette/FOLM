@@ -1,0 +1,33 @@
+; Quest lists: 1 the quest log (current), 2 completed, 3 every named quest.
+int iWhich
+int n
+int i
+ref r
+array_var aAll
+
+Begin Function {iWhich}
+    player.AuxVarErase "*FPL"
+    if iWhich == 1
+        let aAll := GetQuests 0
+    elseif iWhich == 2
+        let aAll := GetQuests 1
+    else
+        let aAll := GetLoadedTypeArray 71
+    endif
+    let n := Ar_Size aAll
+    let i := 0
+    while i < n
+        let r := aAll[i]
+        let i += 1
+        if eval (LNGetName r) != ""
+            player.AuxVarSetRef "*FPL" r -1
+        endif
+    loop
+    if iWhich == 1
+        Call (CompileScript "FOLMCheat\PickStart.gek") 6 "Quest log"
+    elseif iWhich == 2
+        Call (CompileScript "FOLMCheat\PickStart.gek") 6 "Completed quests"
+    else
+        Call (CompileScript "FOLMCheat\PickStart.gek") 6 "All quests"
+    endif
+End

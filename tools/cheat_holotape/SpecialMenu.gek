@@ -1,0 +1,17 @@
+; SPECIAL page.
+array_var aV
+int i
+ref rGet
+string_var sMsg
+
+Begin Function {}
+    let rGet := CompileScript "FOLMCheat\GetStat.gek"
+    let aV := Ar_List 0, 0, 0, 0, 0, 0, 0
+    let i := 0
+    while i < 7
+        let aV[i] := Call rGet i
+        let i += 1
+    loop
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Character > SPECIAL%r%rS %g  P %g  E %g  C %g  I %g  A %g  L %g|Strength|Perception|Endurance|Charisma|Intelligence|Agility|Luck|< Back" aV[0] aV[1] aV[2] aV[3] aV[4] aV[5] aV[6]
+    MessageBoxExAlt (CompileScript "FOLMCheat\SpecialButton.gek") "%z" sMsg
+End

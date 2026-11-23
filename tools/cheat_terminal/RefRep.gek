@@ -1,0 +1,25 @@
+; Reputation page: every named faction reputation, with Fame / Infamy in its title.
+int iN
+int iI
+int iPage
+float fPages
+ref rRep
+array_var aAll
+
+Begin Function {}
+    if eval (player.AuxVarSize "*FCRp") < 1
+        let aAll := GetLoadedTypeArray 104
+        let iN := Ar_Size aAll
+        let iI := 0
+        while iI < iN
+            let rRep := aAll[iI]
+            let iI += 1
+            if eval (LNGetName rRep) != ""
+                player.AuxVarSetRef "*FCRp" rRep -1
+            endif
+        loop
+    endif
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "rpage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCRp" "r" iPage 31 3
+    Call (CompileScript "FOLMCheat\PageHdr.gek") "rhdr" "Reputation" iPage fPages (player.AuxVarSize "*FCRp")
+End

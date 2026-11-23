@@ -1,0 +1,6 @@
+ref rC
+
+Begin Function {}
+    let rC := player.AuxVarGetRef "*FCComp"
+    rC.OpenTeammateContainer 1
+End

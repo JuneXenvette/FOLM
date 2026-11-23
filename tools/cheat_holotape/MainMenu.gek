@@ -1,0 +1,4 @@
+; Main page.
+Begin Function {}
+    MessageBoxExAlt (CompileScript "FOLMCheat\MainButton.gek") "^ROBCO INDUSTRIES (TM) TERMLINK^CHEAT PROTOCOL @VER@%r%r> Choose a section|Items|Character|Karma & Reputation|Quests|Weather|Teleport|Tools|Exit"
+End

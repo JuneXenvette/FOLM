@@ -1,0 +1,45 @@
+int iButton
+int iObj
+ref rQ
+ref rT
+array_var aT
+
+Begin Function {iButton}
+    let rQ := player.AuxVarGetRef "*FCQuest"
+    let iObj := player.AuxVarGetFlt "*FCObj"
+    if iButton <= 1
+        if iObj >= 0
+            let aT := GetObjectiveTargets rQ iObj
+        endif
+        if eval (Ar_Size aT) < 1
+            MessageEx "This objective has no map target right now."
+        elseif iButton == 0
+            let rT := aT[0]
+            player.AuxVarSetRef "*FCGo" rT
+            CallAfterFrames 2 (CompileScript "FOLMCheat\GoTo.gek")
+            return
+        else
+            let rT := aT[0]
+            rT.MoveTo player
+            MessageEx "Target brought to you."
+        endif
+    elseif iButton == 2
+        if iObj >= 0
+            SetObjectiveCompleted rQ iObj 1
+        endif
+    elseif iButton == 3
+        player.AuxVarSetFlt "*FCObjN" ((player.AuxVarGetFlt "*FCObjN") + 1)
+    elseif iButton == 4
+        Call (CompileScript "FOLMCheat\QActive.gek") rQ
+    elseif iButton < 8
+        Call (CompileScript "FOLMCheat\Confirm.gek") (iButton - 4)
+        return
+    elseif iButton == 8
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestMore.gek")
+        return
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\QuestPage.gek")
+End

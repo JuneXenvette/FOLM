@@ -1,0 +1,4 @@
+; One quest, more.
+Begin Function {}
+    MessageBoxExAlt (CompileScript "FOLMCheat\QuestMoreButton.gek") "^ROBCO INDUSTRIES (TM) TERMLINK^> Quest > More|Restart quest|Stop quest|Start quest|< Back"
+End

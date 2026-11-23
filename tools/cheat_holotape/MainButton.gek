@@ -1,0 +1,19 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton == 0
+        CallAfterFrames 1 (CompileScript "FOLMCheat\SourceMenu.gek")
+    elseif iButton == 1
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+    elseif iButton == 2
+        CallAfterFrames 1 (CompileScript "FOLMCheat\KarmaMenu.gek")
+    elseif iButton == 3
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestMenu.gek")
+    elseif iButton == 4
+        CallAfterFrames 1 (CompileScript "FOLMCheat\WeatherMenu.gek")
+    elseif iButton == 5
+        CallAfterFrames 1 (CompileScript "FOLMCheat\TeleportMenu.gek")
+    elseif iButton == 6
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ToolsMenu.gek")
+    endif
+End

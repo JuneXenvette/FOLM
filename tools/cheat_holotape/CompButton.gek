@@ -1,0 +1,23 @@
+int iButton
+ref rC
+
+Begin Function {iButton}
+    let rC := player.AuxVarGetRef "*FCComp"
+    if iButton == 0
+        rC.ResetHealth
+        rC.RestoreAV Health 100000
+        MessageEx "Healed."
+    elseif iButton == 1
+        rC.MoveTo player
+        MessageEx "On the way: right behind you."
+    elseif iButton <= 3
+        Call (CompileScript "FOLMCheat\Essential.gek") rC (3 - iButton)
+    elseif iButton == 4
+        CallAfterFrames 2 (CompileScript "FOLMCheat\CompInv.gek")
+        return
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\PickShow.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\CompPage.gek")
+End

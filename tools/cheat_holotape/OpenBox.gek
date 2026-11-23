@@ -1,0 +1,30 @@
+; Open whole category: a temporary container holding every item in the list.
+int iB
+int iC
+int n
+int i
+float fQ
+ref rBase
+ref rBox
+ref rF
+
+Begin Function {}
+    let iB := player.AuxVarGetFlt "*FCBranch"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") iB iC
+    let rBase := GetFormFromMod "@ESP@" "000801"
+    let rBox := player.PlaceAtMe rBase 1
+    let n := player.AuxVarSize "*FCR"
+    let i := 0
+    while i < n
+        let rF := player.AuxVarGetRef "*FCR" i
+        if eval (GetType rF) == 49
+            player.AddNote rF
+        else
+            rBox.AddItem rF fQ 1
+        endif
+        let i += 1
+    loop
+    player.AuxVarSetRef "*FCBox" rBox
+    CallAfterFrames 2 (CompileScript "FOLMCheat\OpenBox2.gek")
+End

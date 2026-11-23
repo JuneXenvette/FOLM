@@ -1,0 +1,16 @@
+; Quantity for a branch / category (saved per category).
+int iB
+int iC
+int iKey
+float f
+string_var sKey
+
+Begin Function {iB, iC}
+    let iKey := iB * 20 + iC
+    let sKey := "FCQty" + $iKey
+    let f := player.AuxVarGetFlt (sKey)
+    if f <= 0
+        let f := Call (CompileScript "FOLMCheat\QtyDefault.gek") iKey
+    endif
+    SetFunctionValue f
+End

@@ -1,0 +1,54 @@
+; The selected quest (*FCQuest, else the active quest): title line and objective line.
+ref rQuest
+int iN
+int iSel
+int iObj
+float fSt
+array_var aObj
+string_var sN
+string_var sState
+string_var sLine
+string_var sTxt
+
+Begin Function {}
+    let rQuest := player.AuxVarGetRef "*FCQuest"
+    if eval (IsFormValid rQuest) == 0
+        let rQuest := GetActiveQuest
+        player.AuxVarSetRef "*FCQuest" rQuest
+    endif
+    if eval (IsFormValid rQuest) == 0
+        AuxStringMapSetStr "FOLMCheat" "qsel" "Selected quest: none (click one below)"
+        AuxStringMapSetStr "FOLMCheat" "qobj" " "
+        player.AuxVarSetFlt "*FCObj" -1
+        return
+    endif
+    let sN := LNGetName rQuest
+    let fSt := GetStage rQuest
+    let sState := "stopped"
+    if GetQuestCompleted rQuest
+        let sState := "completed"
+    elseif GetQuestFailed rQuest
+        let sState := "failed"
+    elseif GetQuestRunning rQuest
+        let sState := "running"
+    endif
+    let sLine := sv_Construct "Selected: %z (stage %g, %z)" sN fSt sState
+    AuxStringMapSetStr "FOLMCheat" "qsel" (sLine)
+    AuxStringMapSetFlt "FOLMCheat" "qstage" fSt
+    let iObj := -1
+    let sLine := "No open objective."
+    let aObj := GetQuestObjectives rQuest 0
+    let iN := Ar_Size aObj
+    if iN > 0
+        let iSel := player.AuxVarGetFlt "*FCObjN"
+        if iSel >= iN
+            let iSel := 0
+            player.AuxVarSetFlt "*FCObjN" 0
+        endif
+        let iObj := aObj[iSel]
+        let sTxt := GetObjectiveText rQuest iObj
+        let sLine := sv_Construct "Objective %g of %g: %z" (iSel + 1) iN sTxt
+    endif
+    player.AuxVarSetFlt "*FCObj" iObj
+    AuxStringMapSetStr "FOLMCheat" "qobj" (sLine)
+End

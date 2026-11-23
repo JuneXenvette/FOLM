@@ -1,0 +1,19 @@
+; What a pick list shows for one entry.
+int iKind
+ref rF
+string_var s
+
+Begin Function {iKind, rF}
+    let s := ""
+    if iKind == 5
+        let s := rF.GetMapMarkerName
+    elseif iKind == 4
+        let s := Call (CompileScript "FOLMCheat\WeatherName.gek") rF
+    else
+        let s := LNGetName rF
+    endif
+    if eval (sv_Length s) < 1
+        let s := "(no name) " + (GetFormIDString rF)
+    endif
+    SetFunctionValue s
+End

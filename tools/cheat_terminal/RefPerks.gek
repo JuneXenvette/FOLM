@@ -1,0 +1,31 @@
+; Perks page: every perk to add (mode 0) or the player's perks to remove (mode 1).
+int iMode
+int iN
+int iI
+int iPage
+float fPages
+ref rPerk
+array_var aAll
+
+Begin Function {}
+    let iMode := AuxStringMapGetFlt "FOLMCheat" "pmode"
+    player.AuxVarErase "*FCP"
+    if iMode == 0
+        let aAll := GetLoadedTypeArray 86
+    else
+        let aAll := GetPlayerPerks
+    endif
+    let iN := Ar_Size aAll
+    let iI := 0
+    while iI < iN
+        let rPerk := aAll[iI]
+        let iI += 1
+        if eval (GetPerkFlag rPerk 0) || (GetPerkFlag rPerk 2) || (LNGetName rPerk) == ""
+            continue
+        endif
+        player.AuxVarSetRef "*FCP" rPerk -1
+    loop
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "ppage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCP" "p" iPage 32 0
+    Call (CompileScript "FOLMCheat\PageHdr.gek") "phdr" "Perks" iPage fPages (player.AuxVarSize "*FCP")
+End

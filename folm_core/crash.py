@@ -159,9 +159,15 @@ def watch(session, interval=5, wait_for_start=180, stop=None, gauge=True):
                 os.fsync(fh.fileno())
                 if pid:
                     seen = True
-                elif seen or (time.time() - t0 > wait_for_start
-                              and not (time.time() - t0 < 1800 and _launching(snap.get("game_dir")))):
-                    break                       # the game ended, or never started (no launch on its way)
+                elif seen:
+                    fh.write("# watcher stopped: the game closed\n")
+                    break
+                elif time.time() - t0 > wait_for_start and not (
+                        time.time() - t0 < 1800 and _launching(snap.get("game_dir"))):
+                    # never started, and no launch on its way; say so, so a gap can be told apart
+                    fh.write(f"# watcher stopped: no game after {int(time.time() - t0)} s and Steam isn't "
+                             f"launching it (looked for {exe})\n")
+                    break
                 time.sleep(interval)
     finally:
         if g:
@@ -171,15 +177,38 @@ def watch(session, interval=5, wait_for_start=180, stop=None, gauge=True):
     return seen
 
 
+def _steam_app_id(game_dir):
+    """The game's Steam app id, from the library's appmanifest whose installdir is this folder."""
+    lib = os.path.dirname(os.path.dirname(os.path.normpath(game_dir)))     # .../steamapps
+    name = os.path.basename(os.path.normpath(game_dir))
+    try:
+        for f in os.listdir(lib):
+            if f.startswith("appmanifest_") and f.endswith(".acf"):
+                body = _read(os.path.join(lib, f), 20_000)
+                if re.search(r'"installdir"\s+"' + re.escape(name) + '"', body, re.I):
+                    return f[len("appmanifest_"):-len(".acf")]
+    except OSError:
+        pass
+    return None
+
+
 def _launching(game_dir):
-    """True while Steam is still starting this game: Proton's launch of something in the game's folder
-    is running (its launcher, waiting for you to press Play there). The game itself starts later."""
+    """True while Steam is still starting this game. Two signs:
+    - Proton's launch of something in the game's folder (its launcher, waiting for you to press Play);
+    - Steam's own launch of the app (its args carry "AppId=<id>"), which starts before Proton, while
+      Steam updates the game, syncs the cloud or builds the shader cache. That stretch once took over
+      three minutes, and the watcher gave up before the game appeared (2026-11-23)."""
     if not game_dir:
         return False
+    app = _steam_app_id(game_dir)
     out = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
     for l in out.splitlines():
         pid, _, args = l.strip().partition(" ")
-        if pid != str(os.getpid()) and re.search(r"/proton\s+waitforexitandrun\s+'?" + re.escape(game_dir), args):
+        if pid == str(os.getpid()):
+            continue
+        if re.search(r"/proton\s+waitforexitandrun\s+'?" + re.escape(game_dir), args):
+            return True
+        if app and re.search(r"\bAppId=" + app + r"\b", args) and "folm" not in args.lower():
             return True
     return False
 
@@ -307,6 +336,23 @@ def heap_log(game_dir, since):
     return finding, evidence or None
 
 
+def plugin_log(game_dir, since):
+    """What Second Wind's xNVSE plugin wrote this session (secondwind.log in the game folder):
+    (evidence text or None, quit_ok). quit_ok: it logged the game quitting (menu, qqq, or the
+    process ending normally). Script errors stay evidence, not findings: many mods log some."""
+    path = os.path.join(game_dir, "secondwind.log")
+    if not os.path.exists(path) or os.path.getmtime(path) < since - 5:
+        return None, False
+    lines = _read(path, 2_000_000).splitlines()
+    minutes = [x for x in lines if " min=" in x]
+    events = [x for x in lines if re.match(r"\S+ (Second Wind |ready:|loading |loaded|saved |new game|back to|no frames|frames again)", x)]
+    errors = [x for x in lines if " script error: " in x]
+    exited = [x for x in lines if " game exited after " in x]
+    picked = (events[:3] + (["..."] if len(events) > 8 else []) + events[3:][-5:] + minutes[-5:]
+              + errors[:10] + (["..."] if len(errors) > 10 else []) + exited[-1:])
+    return "\n".join(picked) or None, bool(exited)
+
+
 def memory_gauge(mem_log):
     """The memory gauge's story of a session, from memory.log: {"summary": text, "last_used", "last_free"},
     or None when the gauge didn't run. The summary says how full the game's 4 GB got and how fast, with a
@@ -340,6 +386,27 @@ def _earlyoom_kills(since):
     return [l for l in out.splitlines() if re.search(r"sending SIG(TERM|KILL) to process", l)]
 
 
+SCRIPT_FILE = re.compile(r"(\S+\.(?:gek|txt))", re.I)
+
+
+def script_errors(nvse):
+    """Script compile errors in nvse.log, as short lines ("line 30: Max script expression length ...").
+    xNVSE writes "Error on line N", a blank line, then the reason; for a .gek file the line around it
+    names the file. A JIP script-runner file (gr_/ln_) isn't named, so the reason has to do."""
+    lines = nvse.splitlines()
+    out = []
+    for i, l in enumerate(lines):
+        m = re.match(r"\s*Error on line (\d+)", l)
+        if m:
+            reason = next((x.strip() for x in lines[i + 1:i + 4] if x.strip()), "")
+            near = " ".join(lines[max(0, i - 1):i]) + " " + " ".join(lines[i + 1:i + 4])
+            f = SCRIPT_FILE.search(re.sub(r"successfully precompiled at \S+", "", near))
+            out.append((f"{f.group(1).split('/')[-1]} " if f else "") + f"line {m.group(1)}: {reason[:120]}")
+        elif re.search(r"(failed|unable|could not|couldn't) to (pre)?compile", l, re.I):
+            out.append(l.strip()[:160])
+    return out
+
+
 def diagnose(session, game_dir):
     """Return (crashed: bool, findings: [str], evidence: {name: text})."""
     snap = json.load(open(os.path.join(session, "session.json")))
@@ -370,7 +437,15 @@ def diagnose(session, game_dir):
     sw_finding, sw_evidence = heap_log(game_dir, since)
     # v4 writes "game exited after N min" when the game quits through Windows' normal exit: then the
     # reserve catching requests is good news, not a crash (a crash logger's report still counts)
-    quit_ok = bool(sw_evidence) and " game exited after " in sw_evidence and " FAILED alloc " not in sw_evidence
+    plugin_evidence, plugin_quit = plugin_log(game_dir, since)
+    if plugin_evidence:
+        evidence["secondwind.log"] = plugin_evidence
+    last60 = os.path.join(game_dir, "secondwind-last60.log")    # the plugin's last minute, a line a second
+    if os.path.exists(last60) and os.path.getmtime(last60) >= since - 5:
+        evidence["secondwind-last60.log (the last minute)"] = _read(last60, 20_000)
+    # the plugin hears the quit through xNVSE, before NVTF's fast exit can skip v4's line
+    quit_ok = ((bool(sw_evidence) and " game exited after " in sw_evidence) or plugin_quit) \
+        and " FAILED alloc " not in (sw_evidence or "")
     if sw_finding and not quit_ok:
         crashed = True
         findings.insert(1 if findings and findings[0].startswith("The game ran out of memory") else 0, sw_finding)
@@ -424,6 +499,10 @@ def diagnose(session, game_dir):
         bad = [l for l in nvse.splitlines() if re.search(r"(couldn't load|failed to load|reported as incompatible)", l, re.I)]
         if bad:
             findings.append("A script-extender plugin failed to load: " + "; ".join(b.strip()[:120] for b in bad[:3]))
+        scripts = script_errors(nvse)
+        if scripts:
+            findings.append("A mod's script failed to compile, so that mod (or part of it) does nothing: "
+                            + "; ".join(scripts[:3]) + (f" (+{len(scripts) - 3} more)" if len(scripts) > 3 else ""))
     err = _read(os.path.join(game_dir, "falloutnv_error.log"))
     if err:
         evidence["falloutnv_error.log"] = err[-3000:]
@@ -436,10 +515,53 @@ def diagnose(session, game_dir):
     return crashed, findings, evidence
 
 
+LOG_DIRS = ("", "Crash Logs", "crashlogs")
+LOG_KEEP_MAX = 5_000_000                 # bytes kept per log (its end, where a crash is)
+
+
+def keep_logs(session, game_dir, since):
+    """Copy this launch's logs from the game folder into <session>/logs, once.
+
+    The game and its plugins rewrite their logs on every launch, so without this a session keeps only
+    the excerpts its report quoted. The copy is made when the first report is written (right after the
+    game closes); later rebuilds of the report read the copy, so they can't mix in a newer launch's
+    logs. Returns the folder to read logs from: the copy, or the game folder for sessions from before
+    this existed."""
+    dest = os.path.join(session, "logs")
+    if os.path.isdir(dest):
+        return dest
+    mem = os.path.join(session, "memory.log")       # written until the game closed: the session's end
+    until = os.path.getmtime(mem) + 120 if os.path.exists(mem) else time.time()
+    copied = 0
+    for sub in LOG_DIRS:
+        src = os.path.join(game_dir, sub)
+        if not os.path.isdir(src):
+            continue
+        for f in os.listdir(src):
+            p = os.path.join(src, f)
+            if not (f.lower().endswith((".log", ".txt")) and os.path.isfile(p)):
+                continue
+            if sub == "" and not f.lower().endswith(".log"):
+                continue                     # the game folder's .txt files are readmes, not logs
+            if not since - 5 <= os.path.getmtime(p) <= until:
+                continue                     # from an earlier or a later launch
+            out = os.path.join(dest, sub, f)
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(p, "rb") as fi, open(out, "wb") as fo:
+                size = os.path.getsize(p)
+                if size > LOG_KEEP_MAX:
+                    fi.seek(size - LOG_KEEP_MAX)
+                fo.write(fi.read())
+            st = os.stat(p)
+            os.utime(out, (st.st_atime, st.st_mtime))
+            copied += 1
+    return dest if copied else game_dir
+
+
 def write_report(session, game_dir, kind="game"):
     """Write report.txt into the session folder. Returns (path, crashed, findings)."""
     snap = json.load(open(os.path.join(session, "session.json")))
-    crashed, findings, evidence = diagnose(session, game_dir)
+    crashed, findings, evidence = diagnose(session, keep_logs(session, game_dir, snap["started"]))
     L = ["FOLM crash report", "=" * 17,
          f"Game: {snap['game']} ({snap['edition']}) | profile: {snap['profile']}",
          f"Session started: {time.ctime(snap['started'])} | report: {time.ctime()}",

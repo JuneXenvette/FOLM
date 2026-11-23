@@ -1,0 +1,13 @@
+int iButton
+array_var aQ
+
+Begin Function {iButton}
+    if iButton < 7
+        let aQ := Ar_List 1, 5, 10, 25, 100, 1000, 10000
+        Call (CompileScript "FOLMCheat\QtySet.gek") aQ[iButton]
+    elseif iButton == 7
+        Call (CompileScript "FOLMCheat\TypeNum.gek") 1 "How many?"
+        return
+    endif
+    Call (CompileScript "FOLMCheat\QtyBack.gek")
+End

@@ -1,0 +1,21 @@
+; Compile every FOLMCheat file once more with the console written to a file, so any compile
+; error lands in FOLMCheat-compile.txt in the game folder (the game prints them only to the console).
+array_var aFiles
+array_var aEl
+ref rScript
+int iBad
+string_var sPath
+
+Begin Function {}
+    Console "scof FOLMCheat-compile.txt"
+    let aFiles := GetFilesInFolder "NVSE\user_defined_functions\FOLMCheat" "*.gek"
+    foreach aEl <- aFiles
+        let sPath := "FOLMCheat\" + (*aEl)
+        let rScript := CompileScript (sPath)
+        if eval (IsFormValid rScript) == 0
+            PrintC "FOLMCheat: FAILED %z" sPath
+            let iBad += 1
+        endif
+    loop
+    PrintC "FOLMCheat: compile check done, %g failed" iBad
+End

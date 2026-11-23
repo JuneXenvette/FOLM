@@ -1,0 +1,25 @@
+int iButton
+int iAct
+ref rQ
+
+Begin Function {iButton}
+    let iAct := player.AuxVarGetFlt "*FCQAct"
+    let rQ := player.AuxVarGetRef "*FCQuest"
+    if iButton == 0
+        if iAct == 1
+            Call (CompileScript "FOLMCheat\TypeNum.gek") 3 "Stage number"
+            return
+        elseif iAct == 2
+            Call (CompileScript "FOLMCheat\QComplete.gek") rQ
+        elseif iAct == 3
+            Call (CompileScript "FOLMCheat\QFail.gek") rQ
+        elseif iAct == 4
+            Call (CompileScript "FOLMCheat\QRestart.gek") rQ
+        elseif iAct == 5
+            Call (CompileScript "FOLMCheat\QStop.gek") rQ
+        else
+            Call (CompileScript "FOLMCheat\QStart.gek") rQ
+        endif
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\QuestPage.gek")
+End

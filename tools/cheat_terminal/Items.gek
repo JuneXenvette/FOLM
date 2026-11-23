@@ -1,0 +1,53 @@
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iQ
+int iK
+int iN
+int iSel
+int iEnd
+int iPage
+array_var aQ
+ref rItem
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    if iOption <= 3
+        AuxStringMapSetFlt "FOLMCheat" "ipage" 0
+        if iOption == 2
+            AuxStringMapSetFlt "FOLMCheat" "cat" 0
+        endif
+        player.AuxVarSetFlt "*FCBuilt" 0
+    elseif iOption == 6
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCR" "ipage" -1 28
+    elseif iOption == 7
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCR" "ipage" 1 28
+    elseif iOption >= 8
+        let aQ := Ar_List 1, 5, 10, 25, 50, 100, 250, 1000
+        let iSel := AuxStringMapGetFlt "FOLMCheat" "qty"
+        let iQ := aQ[iSel]
+        let iPage := AuxStringMapGetFlt "FOLMCheat" "ipage"
+        let iN := player.AuxVarSize "*FCR"
+        if iOption == 8
+            let iK := iPage * 28
+            let iEnd := iK + 28
+            if iEnd > iN
+                let iEnd := iN
+            endif
+            while iK < iEnd
+                let rItem := player.AuxVarGetRef "*FCR" iK
+                Call (CompileScript "FOLMCheat\Take.gek") rItem iQ
+                let iK += 1
+            loop
+            MessageEx "Everything on this page added (x%g each)." iQ
+        else
+            let iK := iPage * 28 + iOption - 9
+            if iK < iN
+                let rItem := player.AuxVarGetRef "*FCR" iK
+                Call (CompileScript "FOLMCheat\Take.gek") rItem iQ
+            endif
+        endif
+    endif
+    Call (CompileScript "FOLMCheat\RefItems.gek")
+End

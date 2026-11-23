@@ -1,0 +1,9 @@
+; Karma & Reputation page.
+float fK
+string_var sMsg
+
+Begin Function {}
+    let fK := player.GetAV Karma
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Karma & Reputation%r%rKarma %g|Very Good (1000)|Good (500)|Neutral (0)|Evil (-500)|Very Evil (-1000)|Karma +100|Karma -100|Type a karma value...|Reputation...|< Back" fK
+    MessageBoxExAlt (CompileScript "FOLMCheat\KarmaButton.gek") "%z" sMsg
+End

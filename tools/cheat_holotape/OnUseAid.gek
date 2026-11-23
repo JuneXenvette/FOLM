@@ -1,0 +1,7 @@
+; JIP SetOnUseAidItemEventHandler (filtered to the holotape).
+ref rItem
+
+Begin Function {rItem}
+    print "FOLM Cheat Holotape: used (aid-item event)"
+    Call (CompileScript "FOLMCheat\Trigger.gek")
+End

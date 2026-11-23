@@ -1,0 +1,44 @@
+int iButton
+int iStat
+float fV
+float fStep
+float fMin
+float fMax
+
+Begin Function {iButton}
+    let iStat := player.AuxVarGetFlt "*FCStat"
+    if iButton == 4
+        if iStat < 7
+            CallAfterFrames 1 (CompileScript "FOLMCheat\SpecialMenu.gek")
+        else
+            CallAfterFrames 1 (CompileScript "FOLMCheat\SkillMenu.gek")
+        endif
+        return
+    endif
+    if iStat < 7
+        let fStep := 1
+        let fMin := 1
+        let fMax := 10
+    else
+        let fStep := 10
+        let fMin := 0
+        let fMax := 100
+    endif
+    let fV := Call (CompileScript "FOLMCheat\GetStat.gek") iStat
+    if iButton == 0
+        let fV := fV + fStep
+    elseif iButton == 1
+        let fV := fV - fStep
+    elseif iButton == 2
+        let fV := fMax
+    else
+        let fV := fMin
+    endif
+    if fV > fMax
+        let fV := fMax
+    elseif fV < fMin
+        let fV := fMin
+    endif
+    Call (CompileScript "FOLMCheat\SetStat.gek") iStat fV
+    CallAfterFrames 1 (CompileScript "FOLMCheat\StatPage.gek")
+End

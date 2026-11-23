@@ -1,0 +1,8 @@
+; Change the weather now; with the lock on it stays (an override) until Back to normal.
+ref rW
+int iLock
+
+Begin Function {rW}
+    let iLock := player.AuxVarGetFlt "*FCWLock"
+    ForceWeather rW iLock
+End

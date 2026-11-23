@@ -1,0 +1,6 @@
+; The holotape was used: give it back, then show the main page.
+Begin Function {}
+    player.AuxVarSetFlt "*FOLMCheatBusy" 0
+    Call (CompileScript "FOLMCheat\GiveTape.gek")
+    Call (CompileScript "FOLMCheat\MainMenu.gek")
+End

@@ -1,0 +1,11 @@
+; An actor's inventory as a teammate trade; anything else (a container) opens as usual.
+ref rT
+
+Begin Function {}
+    let rT := player.AuxVarGetRef "*FCTgt"
+    if rT.IsActor
+        rT.OpenTeammateContainer 1
+    else
+        rT.Activate player 1
+    endif
+End

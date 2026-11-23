@@ -1,0 +1,10 @@
+; Save a quantity for the category in *FCQB / *FCQC.
+float f
+int iKey
+string_var sKey
+
+Begin Function {f}
+    let iKey := (player.AuxVarGetFlt "*FCQB") * 20 + (player.AuxVarGetFlt "*FCQC")
+    let sKey := "FCQty" + $iKey
+    player.AuxVarSetFlt (sKey) (Floor f)
+End

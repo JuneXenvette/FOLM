@@ -1,0 +1,9 @@
+; Pick a quantity for *FCQB / *FCQC (branch, category; Character = 5, 0). *FCQRet: 1 list, 2 character.
+float fQ
+string_var sMsg
+
+Begin Function {}
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") (player.AuxVarGetFlt "*FCQB") (player.AuxVarGetFlt "*FCQC")
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Quantity%r%rNow x%g|1|5|10|25|100|1000|10000|Type a number...|< Back" fQ
+    MessageBoxExAlt (CompileScript "FOLMCheat\QtyButton.gek") "%z" sMsg
+End

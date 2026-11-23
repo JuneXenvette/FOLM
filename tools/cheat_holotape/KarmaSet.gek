@@ -1,0 +1,11 @@
+; Set the player's karma (the game keeps it between -1000 and 1000).
+float f
+
+Begin Function {f}
+    if f > 1000
+        let f := 1000
+    elseif f < -1000
+        let f := -1000
+    endif
+    player.SetAV Karma f
+End

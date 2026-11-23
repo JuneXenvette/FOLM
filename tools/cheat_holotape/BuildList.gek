@@ -1,0 +1,64 @@
+; The items for source / mod / branch / category, into *FCR.
+int iSrc
+int iMod
+int iB
+int iC
+int n
+int i
+ref rF
+ref rCat
+ref rSrc
+array_var aTypes
+array_var aAll
+array_var aE
+
+Begin Function {}
+    player.AuxVarErase "*FCR"
+    let iSrc := player.AuxVarGetFlt "*FCSrc"
+    let iMod := player.AuxVarGetFlt "*FCMod"
+    let iB := player.AuxVarGetFlt "*FCBranch"
+    let iC := player.AuxVarGetFlt "*FCCat"
+    let rSrc := CompileScript "FOLMCheat\SrcOf.gek"
+    if iB == 0
+        let aTypes := Ar_List 40
+        let rCat := CompileScript "FOLMCheat\CatWeap.gek"
+    elseif iB == 1
+        let aTypes := Ar_List 41
+    elseif iB == 2
+        let aTypes := Ar_List 24
+        let rCat := CompileScript "FOLMCheat\CatArmo.gek"
+    elseif iB == 3
+        let aTypes := Ar_List 47
+        let rCat := CompileScript "FOLMCheat\CatAid.gek"
+    else
+        let aTypes := Ar_List 31, 46, 49, 25
+        let rCat := CompileScript "FOLMCheat\CatMisc.gek"
+        Call (CompileScript "FOLMCheat\PrepIng.gek")
+    endif
+    foreach aE <- aTypes
+        let aAll := GetLoadedTypeArray (*aE)
+        let n := Ar_Size aAll
+        let i := 0
+        while i < n
+            let rF := aAll[i]
+            let i += 1
+            if eval (Call rSrc rF) != iSrc
+                continue
+            endif
+            if iSrc == 2
+                if eval (GetSourceModIndex rF) != iMod
+                    continue
+                endif
+            endif
+            if eval (LNGetName rF) == ""
+                continue
+            endif
+            if iB != 1
+                if eval (Call rCat rF) != iC
+                    continue
+                endif
+            endif
+            player.AuxVarSetRef "*FCR" rF -1
+        loop
+    loop
+End

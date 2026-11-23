@@ -1,0 +1,39 @@
+; World page: weathers from the chosen group, the current one in the header.
+int iSrc
+int iN
+int iI
+int iPage
+float fPages
+ref rW
+ref rSrcFn
+array_var aAll
+string_var sNow
+string_var sLine
+
+Begin Function {}
+    let iSrc := AuxStringMapGetFlt "FOLMCheat" "wsrc"
+    if eval (player.AuxVarGetFlt "*FCWMode") != iSrc + 1
+        player.AuxVarSetFlt "*FCWMode" (iSrc + 1)
+        player.AuxVarErase "*FCW"
+        let rSrcFn := CompileScript "FOLMCheat\SrcOf.gek"
+        let aAll := GetLoadedTypeArray 53
+        let iN := Ar_Size aAll
+        let iI := 0
+        while iI < iN
+            let rW := aAll[iI]
+            let iI += 1
+            if eval (Call rSrcFn rW) == iSrc
+                player.AuxVarSetRef "*FCW" rW -1
+            endif
+        loop
+    endif
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "wpage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCW" "w" iPage 28 4
+    let rW := GetCurrentWeather
+    let sNow := "indoors"
+    if IsFormValid rW
+        let sNow := Call (CompileScript "FOLMCheat\PickName.gek") 4 rW
+    endif
+    let sLine := sv_Construct "Now: %z. Weathers: page %g of %g" sNow (iPage + 1) fPages
+    AuxStringMapSetStr "FOLMCheat" "whdr" (sLine)
+End

@@ -1,0 +1,40 @@
+int iButton
+int n
+int i
+ref r
+array_var aK
+array_var aAll
+
+Begin Function {iButton}
+    if iButton < 5
+        let aK := Ar_List 1000, 500, 0, -500, -1000
+        Call (CompileScript "FOLMCheat\KarmaSet.gek") aK[iButton]
+    elseif iButton == 5 || iButton == 6
+        let i := 100
+        if iButton == 6
+            let i := -100
+        endif
+        Call (CompileScript "FOLMCheat\KarmaSet.gek") ((player.GetAV Karma) + i)
+    elseif iButton == 7
+        Call (CompileScript "FOLMCheat\TypeNum.gek") 4 "Karma (-1000 to 1000)"
+        return
+    elseif iButton == 8
+        player.AuxVarErase "*FPL"
+        let aAll := GetLoadedTypeArray 104
+        let n := Ar_Size aAll
+        let i := 0
+        while i < n
+            let r := aAll[i]
+            let i += 1
+            if eval (LNGetName r) != ""
+                player.AuxVarSetRef "*FPL" r -1
+            endif
+        loop
+        Call (CompileScript "FOLMCheat\PickStart.gek") 3 "Reputation: choose a faction"
+        return
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\KarmaMenu.gek")
+End

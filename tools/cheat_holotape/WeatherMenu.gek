@@ -1,0 +1,19 @@
+; Weather page. *FCWLock 1: a picked weather stays until "Back to normal".
+ref rW
+string_var sW
+string_var sL
+string_var sMsg
+
+Begin Function {}
+    let rW := GetCurrentWeather
+    let sW := "(indoors)"
+    if IsFormValid rW
+        let sW := Call (CompileScript "FOLMCheat\PickName.gek") 4 rW
+    endif
+    let sL := "off"
+    if eval (player.AuxVarGetFlt "*FCWLock") == 1
+        let sL := "on"
+    endif
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Weather%r%rNow: %z|Fallout 3 weathers|New Vegas weathers|Mod weathers|Lock picked weather: %z|Back to normal|< Back" sW sL
+    MessageBoxExAlt (CompileScript "FOLMCheat\WeatherButton.gek") "%z" sMsg
+End

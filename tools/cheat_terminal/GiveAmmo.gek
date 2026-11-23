@@ -1,0 +1,13 @@
+; A weapon's ammo: its ammo list's first entry, 50 rounds.
+ref rAmmo
+ref rFirst
+
+Begin Function {rAmmo}
+    let rFirst := rAmmo
+    if eval (GetType rAmmo) == 83
+        let rFirst := ListGetNthForm rAmmo 0
+    endif
+    if IsFormValid rFirst
+        player.AddItem rFirst 50 1
+    endif
+End

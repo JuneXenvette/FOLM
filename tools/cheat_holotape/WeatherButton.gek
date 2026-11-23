@@ -1,0 +1,34 @@
+int iButton
+int n
+int i
+ref r
+ref rSrc
+array_var aAll
+
+Begin Function {iButton}
+    if iButton < 3
+        player.AuxVarErase "*FPL"
+        let rSrc := CompileScript "FOLMCheat\SrcOf.gek"
+        let aAll := GetLoadedTypeArray 53
+        let n := Ar_Size aAll
+        let i := 0
+        while i < n
+            let r := aAll[i]
+            let i += 1
+            if eval (Call rSrc r) == iButton
+                player.AuxVarSetRef "*FPL" r -1
+            endif
+        loop
+        Call (CompileScript "FOLMCheat\PickStart.gek") 4 "Weather: pick one"
+        return
+    elseif iButton == 3
+        player.AuxVarSetFlt "*FCWLock" (1 - (player.AuxVarGetFlt "*FCWLock"))
+    elseif iButton == 4
+        Call (CompileScript "FOLMCheat\WeatherFree.gek")
+        MessageEx "Weather back to normal."
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\WeatherMenu.gek")
+End

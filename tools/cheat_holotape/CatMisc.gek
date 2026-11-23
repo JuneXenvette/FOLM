@@ -1,0 +1,38 @@
+; Misc category, -1 = leave out.
+ref rForm
+int iT
+string_var sN
+
+Begin Function {rForm}
+    let iT := GetType rForm
+    if iT == 46
+        SetFunctionValue 1
+        return
+    elseif iT == 49
+        SetFunctionValue 2
+        return
+    elseif iT == 25
+        SetFunctionValue 3
+        return
+    endif
+    if eval (IsQuestItem rForm)
+        SetFunctionValue 6
+        return
+    endif
+    if eval (Call (CompileScript "FOLMCheat\IsMoney.gek") rForm)
+        SetFunctionValue 4
+        return
+    endif
+    let sN := LNGetName rForm
+    if eval (Sv_Find "Snow Globe" (sN)) > -1
+        SetFunctionValue 5
+    elseif eval (Sv_Find "Star Bottle Cap" (sN)) > -1
+        SetFunctionValue 5
+    elseif eval (Sv_Find "Bobblehead" (sN)) > -1
+        SetFunctionValue 5
+    elseif eval (rForm.AuxVarGetFlt "*FCIng") == 1
+        SetFunctionValue 0
+    else
+        SetFunctionValue 7
+    endif
+End

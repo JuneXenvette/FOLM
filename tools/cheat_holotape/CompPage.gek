@@ -1,0 +1,13 @@
+; One companion (*FCComp).
+ref rC
+float fH
+string_var sN
+string_var sMsg
+
+Begin Function {}
+    let rC := player.AuxVarGetRef "*FCComp"
+    let sN := LNGetName rC
+    let fH := rC.GetAV Health
+    let sMsg := sv_Construct "^ROBCO INDUSTRIES (TM) TERMLINK^> Companions > %z%r%rHealth %g|Heal|Call to me|Can't die (essential)|Can die (mortal)|Open inventory|< Back" sN fH
+    MessageBoxExAlt (CompileScript "FOLMCheat\CompButton.gek") "%z" sMsg
+End

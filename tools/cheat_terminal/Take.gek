@@ -1,0 +1,19 @@
+; Give the player an item: notes are learned; a weapon comes with some of its ammo.
+ref rItem
+float fQ
+ref rAmmo
+
+Begin Function {rItem, fQ}
+    if eval (GetType rItem) == 49
+        player.AddNote rItem
+        return
+    endif
+    player.AddItem rItem fQ 1
+    MessageEx "Added %n x%g." rItem fQ
+    if eval (GetType rItem) == 40
+        let rAmmo := GetWeaponAmmo rItem
+        if IsFormValid rAmmo
+            Call (CompileScript "FOLMCheat\GiveAmmo.gek") rAmmo
+        endif
+    endif
+End

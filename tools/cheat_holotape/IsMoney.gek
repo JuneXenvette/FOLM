@@ -1,0 +1,13 @@
+; Caps, prewar money, NCR dollars, Legion coins.
+ref rForm
+array_var aE
+
+Begin Function {rForm}
+    SetFunctionValue 0
+    foreach aE <- (Ar_List "00000F", "034067", "137B9D", "13A4D6", "13A4D7", "13A4D8", "13A4D9", "173236")
+        if eval rForm == (GetFormFromMod "FalloutNV.esm" (*aE))
+            SetFunctionValue 1
+            return
+        endif
+    loop
+End

@@ -1,0 +1,10 @@
+; Set a quest's stage.
+ref rQuest
+float fSt
+int iSt
+
+Begin Function {rQuest, fSt}
+    let iSt := Floor fSt
+    SetStage rQuest iSt
+    MessageEx "Stage set to %g." iSt
+End

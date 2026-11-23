@@ -1,0 +1,44 @@
+int iButton
+float fL
+float fMax
+float fQ
+
+Begin Function {iButton}
+    let fL := player.GetLevel
+    let fMax := GetNumericGameSetting "iMaxCharacterLevel"
+    let fQ := Call (CompileScript "FOLMCheat\QtyGet.gek") 5 0
+    if iButton == 0 || iButton == 1
+        if fL >= fMax
+            MessageEx "Already at the level cap (%g)." fMax
+        elseif iButton == 0
+            RewardXP (150 * fL + 50)
+        else
+            Call (CompileScript "FOLMCheat\LevelTo.gek") (fL + 5)
+        endif
+        return
+    elseif iButton == 2
+        Call (CompileScript "FOLMCheat\TypeNum.gek") 2 "Type a level"
+        return
+    elseif iButton == 3
+        CallAfterFrames 1 (CompileScript "FOLMCheat\PerksMenu.gek")
+        return
+    elseif iButton == 4
+        player.AddItem (GetFormFromMod "FalloutNV.esm" "00000F") fQ
+    elseif iButton == 5
+        RewardXP fQ
+    elseif iButton == 6
+        CallAfterFrames 1 (CompileScript "FOLMCheat\SpecialMenu.gek")
+        return
+    elseif iButton == 7
+        player.AuxVarSetFlt "*FCSkPage" 0
+        CallAfterFrames 1 (CompileScript "FOLMCheat\SkillMenu.gek")
+        return
+    elseif iButton == 8
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMore.gek")
+        return
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+End

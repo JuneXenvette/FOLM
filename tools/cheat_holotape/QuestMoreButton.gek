@@ -1,0 +1,9 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton < 3
+        Call (CompileScript "FOLMCheat\Confirm.gek") (iButton + 4)
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\QuestPage.gek")
+    endif
+End

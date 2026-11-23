@@ -1,0 +1,10 @@
+int iButton
+
+Begin Function {iButton}
+    if iButton < 7
+        player.AuxVarSetFlt "*FCStat" iButton
+        CallAfterFrames 1 (CompileScript "FOLMCheat\StatPage.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMenu.gek")
+    endif
+End

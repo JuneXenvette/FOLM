@@ -1,0 +1,8 @@
+; Back to the page the quantity menu was opened from.
+Begin Function {}
+    if eval (player.AuxVarGetFlt "*FCQRet") == 2
+        CallAfterFrames 1 (CompileScript "FOLMCheat\CharMore.gek")
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\ShowList.gek")
+    endif
+End

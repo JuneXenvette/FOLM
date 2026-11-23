@@ -1,0 +1,43 @@
+; Armor category from power armor, slots, DT and weight class, -1 = leave out.
+ref rForm
+int iM
+int iC
+float fDT
+
+Begin Function {rForm}
+    SetFunctionValue -1
+    if eval (IsPlayable rForm) == 0
+        return
+    endif
+    let iM := GetEquipmentSlotsMask rForm
+    if iM == 0
+        return
+    endif
+    if eval (IsPowerArmor rForm)
+        SetFunctionValue 3
+    elseif eval (LogicalAnd iM 4) != 0
+        let fDT := GetArmorDT rForm
+        if fDT <= 0
+            SetFunctionValue 4
+        else
+            let iC := GetArmorClass rForm
+            if iC == 3
+                SetFunctionValue 2
+            elseif iC == 2
+                SetFunctionValue 1
+            else
+                SetFunctionValue 0
+            endif
+        endif
+    elseif eval (LogicalAnd iM 1539) != 0
+        SetFunctionValue 5
+    elseif eval (LogicalAnd iM 2048) != 0
+        SetFunctionValue 6
+    elseif eval (LogicalAnd iM 86016) != 0
+        SetFunctionValue 7
+    elseif eval (LogicalAnd iM 24) != 0
+        SetFunctionValue 8
+    else
+        SetFunctionValue 9
+    endif
+End

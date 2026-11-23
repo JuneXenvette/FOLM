@@ -1,0 +1,43 @@
+int iButton
+int n
+int i
+ref r
+array_var aAll
+array_var aH
+
+Begin Function {iButton}
+    if iButton == 0
+        player.AuxVarErase "*FPL"
+        let aAll := GetTeammates
+        let n := Ar_Size aAll
+        let i := 0
+        while i < n
+            let r := aAll[i]
+            player.AuxVarSetRef "*FPL" r -1
+            let i += 1
+        loop
+        Call (CompileScript "FOLMCheat\PickStart.gek") 7 "Companions"
+        return
+    elseif iButton == 1
+        let r := GetCrosshairRef
+        if eval (IsFormValid r) == 0
+            let r := GetCrosshairRefEx
+        endif
+        if eval (IsFormValid r) == 0
+            MessageEx "Nothing under the crosshair. Aim at something, then open the holotape."
+        else
+            player.AuxVarSetRef "*FCTgt" r
+            CallAfterFrames 1 (CompileScript "FOLMCheat\TargetPage.gek")
+            return
+        endif
+    elseif iButton < 6
+        let aH := Ar_List 6, 12, 18, 0
+        let GameHour := aH[iButton - 2]
+    elseif iButton == 6
+        let GameHour := (GameHour + 1) % 24
+    else
+        CallAfterFrames 1 (CompileScript "FOLMCheat\MainMenu.gek")
+        return
+    endif
+    CallAfterFrames 1 (CompileScript "FOLMCheat\ToolsMenu.gek")
+End

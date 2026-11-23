@@ -1,0 +1,13 @@
+; Queue an action for when the menu closes: 1 go to rWho, 2 open rWho's inventory, 3 return to mark.
+int iKind
+ref rWho
+
+Begin Function {iKind, rWho}
+    player.AuxVarSetFlt "*FCPend" iKind
+    player.AuxVarSetRef "*FCPendRef" rWho
+    if iKind == 2
+        MessageEx "Close the menu to open the inventory."
+    else
+        MessageEx "Close the menu to travel."
+    endif
+End
