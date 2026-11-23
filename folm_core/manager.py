@@ -401,6 +401,8 @@ class Manager:
         the installer's defaults (required + recommended options) are used.
         """
         self.need()
+        if os.path.splitext(archive)[1].lower() in (".esp", ".esm", ".esl") and os.path.isfile(archive):
+            return self._install_plugin(archive, name or os.path.splitext(os.path.basename(archive))[0])
         try:
             r = detected or detect.detect(archive)
         except ValueError:
@@ -464,6 +466,19 @@ class Manager:
                         shutil.move(p, rootd)
         self.cur["mods"].append({"name": name, "enabled": True, "type": r["type"],
                                  "source": os.path.abspath(archive), "notes": "", "tags": []})
+        self.save()
+        return name, r
+
+    def _install_plugin(self, path, name):
+        """A bare plugin (some sites offer an update as just the .esp): stage it as a mod of its own."""
+        dest = os.path.join(self.mods_dir, name)
+        if os.path.exists(dest):
+            raise FolmError(f"A mod called {name!r} is already staged.")
+        os.makedirs(dest)
+        shutil.copy2(path, dest)
+        r = {"type": "data", "data_root": "", "game_root_files": []}
+        self.cur["mods"].append({"name": name, "enabled": True, "type": "data",
+                                 "source": os.path.abspath(path), "notes": "", "tags": []})
         self.save()
         return name, r
 
@@ -1569,6 +1584,7 @@ class Manager:
         order, problems = loadorder.sort_plugins(plugins, self.cur["plugin_order"], self.edition, extra, ranks,
                                                  self.cur.get("plugin_last", []))
         self.last_loot_messages = lc[2] if lc else []
+        problems = loadorder.active_problems(plugins, problems, self.cur["disabled_plugins"])
         dis = {d.lower() for d in self.cur["disabled_plugins"]}
         rows, i = [], 0
         for n in order:

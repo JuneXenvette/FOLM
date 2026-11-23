@@ -249,7 +249,16 @@ def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir
                 elif os.path.lexists(dst):            # a game file: back it up first
                     bak = os.path.join(backup_dir, os.path.relpath(dst, game_dir))
                     os.makedirs(os.path.dirname(bak), exist_ok=True)
-                    os.rename(dst, bak)
+                    if os.path.lexists(bak):
+                        # The original is already backed up (it wasn't put back because something stood in
+                        # its place). Never overwrite it: set the newcomer aside, the original stays the backup.
+                        aside = os.path.join(os.path.dirname(backup_dir), "displaced",
+                                             os.path.relpath(dst, game_dir) + f".{int(time.time())}")
+                        os.makedirs(os.path.dirname(aside), exist_ok=True)
+                        os.rename(dst, aside)
+                        log(f"  ! {os.path.relpath(dst, game_dir)} was in the way; moved to {aside}")
+                    else:
+                        os.rename(dst, bak)
                     manifest["backups"].append({"target": dst, "backup": bak})
                     stats["overrode_game"] += 1
                     entry = None
@@ -257,7 +266,8 @@ def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir
                     entry = None
                 how = place(src, dst)
                 stats[how] += 1
-                rec = {"target": dst, "source": src, "mod": mod, "how": how}
+                st = os.lstat(dst)
+                rec = {"target": dst, "source": src, "mod": mod, "how": how, "ino": st.st_ino, "dev": st.st_dev}
                 if entry is not None:
                     entry.update(rec)
                 else:
@@ -290,9 +300,15 @@ def undeploy(manifest_path, log=print, overwrite_dir=None):
         t = rec["target"]
         if not os.path.lexists(t):
             continue
-        same = os.path.exists(rec["source"]) and (
-            os.path.samefile(t, rec["source"]) if rec["how"] == "link"
-            else os.path.getsize(t) == os.path.getsize(rec["source"]))
+        if rec["how"] == "link" and "ino" in rec:
+            # The very file we linked, even if the mod's copy was since replaced or moved (a reinstall):
+            # edits through a hard link land in the mod's copy too, so removing it loses nothing.
+            st = os.lstat(t)
+            same = (st.st_ino, st.st_dev) == (rec["ino"], rec["dev"])
+        else:
+            same = os.path.exists(rec["source"]) and (
+                os.path.samefile(t, rec["source"]) if rec["how"] == "link"
+                else os.path.getsize(t) == os.path.getsize(rec["source"]))
         if same:
             os.remove(t)
             removed += 1

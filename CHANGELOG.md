@@ -8,6 +8,19 @@ What changed in each FOLM release. The newest is on top.
 - **The low-memory save says so in the game.** When FOLM has the game save itself because its memory
   is nearly full, a message in the corner of the screen now tells you ("memory nearly full, so your
   game was saved"). The desktop warning was easy to miss in fullscreen.
+- **A plugin on its own installs as a mod.** Some sites offer an update as just the `.esp`; FOLM
+  used to refuse it because it isn't an archive. It now installs as a mod of its own.
+
+### Fixed
+- **No missing-master error for a plugin you turned off.** A mod that ships two versions of a plugin
+  (one for a mod you don't have) no longer blocks Play when you turn the unneeded one off. The
+  reverse is now caught: an active plugin whose master you turned off is reported before you play.
+- **A mod file removed while deployed no longer turns into a "game file".** If a mod's file was
+  replaced or taken out while the mod was deployed (a reinstall, or removing one file from a mod),
+  the old copy stayed in the game folder and the next deploy backed it up as if it were an original
+  game file; undeploying would then put it back. FOLM now remembers exactly which file it placed.
+- **A game file's backup is never overwritten.** If something stands where a backed-up game file
+  belongs, it is set aside in `displaced/` and the original backup is kept.
 
 ## 1.2.0
 

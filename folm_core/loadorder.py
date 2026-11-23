@@ -8,6 +8,7 @@ original times so undo can restore them.
 
 import json
 import os
+import re
 import shutil
 import time
 
@@ -31,13 +32,29 @@ def scan_plugins(data_dir):
     return out, bad
 
 
+def active_problems(plugins, problems, disabled):
+    """Keep only problems that matter for the plugins that load: a turned-off plugin's missing
+    master is harmless (it never loads), but an active plugin whose master is turned off is not."""
+    dis = {d.lower() for d in disabled}
+    out = []
+    for p in problems:
+        mm = re.match(r"(.+?) needs missing master (.+)$", p)
+        if not (mm and mm.group(1).lower() in dis):
+            out.append(p)
+    for n, info in plugins.items():
+        if n.lower() not in dis:
+            out += [f"{n} needs missing master {m}" for m in info["masters"] if m.lower() in dis]
+    return out
+
+
 def apply(data_dir, plugins_txt, preferred, disabled, edition, state_path, log=print, rules=None,
           redate_bsas=True, last=()):
     """rules: optional (extra_after, group_rank) from LOOT."""
     plugins, bad = scan_plugins(data_dir)
     extra_after, group_rank = rules or ({}, {})
     order, problems = sort_plugins(plugins, preferred, edition, extra_after, group_rank, last)
-    state = {"mtimes": {}, "plugins_txt_backup": None}
+    problems = active_problems(plugins, problems, disabled)
+    state ={"mtimes": {}, "plugins_txt_backup": None}
     if os.path.exists(state_path):
         with open(state_path) as fh:
             state = json.load(fh)

@@ -96,6 +96,19 @@ class Plugins(Temp):
         self.assertLess(order.index("ALT.esp"), order.index("DNWeathers.esp"))       # in the order kept
         self.assertGreater(order.index("NeedsDNW.esp"), order.index("DNWeathers.esp"))   # its master first
 
+    def test_missing_masters_only_for_plugins_that_load(self):
+        """A turned-off plugin's missing master is no problem; an active plugin whose master is off is."""
+        from folm_core.loadorder import active_problems
+        from folm_core.plugins import sort_plugins
+        pl = lambda *m: {"masters": list(m), "is_master": False}
+        plugins = {"FalloutNV.esm": {"masters": [], "is_master": True},
+                   "Fix_AWOP.esp": pl("FalloutNV.esm", "AWorldOfPainFO3.esm"),
+                   "Base.esp": pl("FalloutNV.esm"), "Patch.esp": pl("Base.esp")}
+        _, problems = sort_plugins(plugins, [])
+        self.assertEqual(active_problems(plugins, problems, ["Fix_AWOP.esp"]), [])
+        self.assertEqual(active_problems(plugins, problems, ["fix_awop.esp", "Base.esp"]),
+                         ["Patch.esp needs missing master Base.esp"])
+
     def test_save_and_load(self):
         hdr = Record(b"TES4", 0, 0, 0, 15, 0, build_subrecords([
             Subrecord(b"HEDR", struct.pack("<fII", 1.34, 1, 0x800)),
@@ -210,6 +223,30 @@ class Deploy(Temp):
         deploy.undeploy(self.manifest, log=lambda *a: None)
         self.assertEqual(self.read("Meshes/Rock.nif"), b"vanilla")
         self.assertFalse(os.path.exists(os.path.join(self.data, "A.esp")))
+
+    def test_file_removed_from_a_deployed_mod_is_not_taken_for_a_game_file(self):
+        """A mod's file replaced or moved away while deployed (a reinstall) is still ours at
+        undeploy: it must not stay in Data and then be backed up as an original game file."""
+        self.write("mods/B/meshes/body.nif", b"body mod")
+        self.write("mods/A/meshes/body.nif", b"content mod's body")
+        self.run_deploy(["B", "A"])                                       # A's body wins
+        os.rename(os.path.join(self.mods, "A", "meshes", "body.nif"), os.path.join(self.tmp, "aside.nif"))
+        manifest = self.run_deploy(["B", "A"])
+        self.assertEqual(self.read("Meshes/body.nif"), b"body mod")       # B's body is back
+        self.assertEqual([os.path.basename(b["target"]) for b in manifest["backups"]], ["Rock.nif"])
+        deploy.undeploy(self.manifest, log=lambda *a: None)
+        self.assertFalse(os.path.exists(os.path.join(self.data, "Meshes", "body.nif")))
+
+    def test_backup_of_a_game_file_is_never_overwritten(self):
+        """Something left where a backed-up game file belongs must not replace that backup."""
+        self.run_deploy(["A"])
+        target = os.path.join(self.data, "Meshes", "Rock.nif")
+        os.remove(target)
+        self.write("game/Data/Meshes/Rock.nif", b"left behind")         # not ours, not the original
+        self.run_deploy(["A"])
+        self.assertEqual(self.read("Meshes/Rock.nif"), b"mod A")
+        deploy.undeploy(self.manifest, log=lambda *a: None)
+        self.assertEqual(self.read("Meshes/Rock.nif"), b"vanilla")
 
     def test_redeploy_changes_order(self):
         self.run_deploy(["A", "B"])
@@ -466,6 +503,16 @@ class InstallerKinds(Temp):
                          "exe-installer")
         bain = self.zip("b.zip", {"00 Core/A.esp": "a", "10 Extra/B.esp": "b"})
         self.assertEqual(detect.detect(bain)["type"], "bain")
+
+    def test_bare_plugin_installs_as_a_mod(self):
+        """Some sites offer an update as just the .esp: it installs as a mod of its own."""
+        esp = os.path.join(self.tmp, "Quest Mod.esp")
+        with open(esp, "wb") as fh:
+            fh.write(b"TES4")
+        name, r = self.m.install(esp, "Quest Mod update")
+        self.assertEqual(name, "Quest Mod update")
+        self.assertTrue(os.path.isfile(os.path.join(self.m.mods_dir, "Quest Mod update", "Quest Mod.esp")))
+        self.assertTrue(self.m.mod("Quest Mod update")["enabled"])
 
     def test_fose_counts_as_installed(self):
         from folm_core import requires
