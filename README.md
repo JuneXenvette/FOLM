@@ -95,6 +95,16 @@ Plans, not promises: FOLM is part-time, and the memory work comes first.
   download with the Manual button and drop the file on FOLM.
 - **Read other managers' lists:** import a setup from a Mod Organizer 2 profile, a Wabbajack list
   or a list of FOMOD choices. Today FOLM's mod lists read its own `.folmlist` files.
+- **Controller settings:** a Controller section in the Settings tab to remap the controller's buttons,
+  hand the controller to Steam Input, or keep the game's default layout.
+- **Choose where FOLM keeps things:** pick the folder for your mods, downloads and profiles in the
+  Settings tab (another drive, for example), and point FOLM at a game installed somewhere it doesn't
+  find by itself. Today mods live in `~/Games/FOLM` (the `FOLM_HOME` variable changes it), and the
+  game's folder can only be given on the command line (`folm.py init --game-dir`).
+- **GOG copies, not just Steam:** FOLM finds where your game is installed by itself and starts it the
+  matching way: through Steam for a Steam copy, through its GOG launcher (like Heroic) for a GOG copy.
+  ▶ Play, the checks, the memory gauge and crash reports then work for both. Today FOLM finds and starts
+  Steam copies only.
 
 ## What it does
 

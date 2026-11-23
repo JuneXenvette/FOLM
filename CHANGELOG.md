@@ -2,6 +2,13 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## Next version (not released yet)
+
+### New
+- **The low-memory save says so in the game.** When FOLM has the game save itself because its memory
+  is nearly full, a message in the corner of the screen now tells you ("memory nearly full, so your
+  game was saved"). The desktop warning was easy to miss in fullscreen.
+
 ## 1.2.0
 
 The start of the memory project: FOLM now watches the game's 4 GB, warns before it's full and saves

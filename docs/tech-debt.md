@@ -55,7 +55,9 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 - **Mod lists can pick a browser's duplicate download** ("file (1).7z") when the original is also there.
   Prefer the name without the "(1)".
 - **The sound fix's value (60 ms) is a first guess, and only helps the PulseAudio path.** One player's
-  crackle on a 2-core PC; not yet confirmed it's gone. It only reaches the game through Steam's launch
+  crackle on a 2-core PC; not yet confirmed it's gone. Update 2026-11-22: with 60 ms in place (checked in Steam's launch
+  options), Skipper still hears "sound tearing" when a lot of gunfire goes off at once. Next tries, one at a
+  time: 120 ms; GameMode (the account isn't in the gamemode group); then the game's own audio settings. It only reaches the game through Steam's launch
   options, which FOLM can only edit while Steam is closed, so with Steam always open it waits. The
   Windows edition won't need it.
 - **A deployed file whose mod copy disappears is taken for a game file.** If a mod's file is removed or
@@ -78,6 +80,26 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
   mod's folder would leave the deploy record pointing at files that are gone, and undeploy then keeps
   them in the game as the user's own. Fix: rename and rewrite `deployed.json`'s sources in one step (also
   check `_replace` while deployed: the old files it removes are the deployed sources). Found 2026-11-22.
+
+- **Planned: Settings > Controller** (remap buttons, hand the controller to Steam Input, or the game's
+  default). Requested 2026-11-22. To find out first: which of these live in the game's INI files
+  (`bGamepadEnable`, the control map in FalloutPrefs.ini) and which only in Steam's per-game controller
+  config, which, like the launch options, Steam owns and rewrites while it runs.
+- **Planned: choose FOLM's folders in Settings** (mods, downloads, profiles; and the game folder when
+  detection misses it). Requested 2026-11-22. Today: `FOLM_HOME` and `folm.py init --game-dir` only.
+  Mind: deploy uses hard links, which only work on the same drive as the game; across drives `place`
+  already falls back to copying, which costs the disk space twice and makes deploys slow. Say so in
+  the folder picker, and move an existing mods folder (and rewrite `deployed.json`) rather than
+  starting empty.
+
+- **Planned: GOG copies** (decided 2026-11-22: Steam and GOG only, no store menu). FOLM detects where
+  the game is and launches it the matching way. Today everything assumes Steam: detection reads Steam's
+  library folders, ▶ Play runs `steam -applaunch` (`manager.play_watched`), the prefix is Steam's
+  `compatdata/<app id>`, and the sound/GameMode fixes go into Steam's launch options (`steamopts`).
+  For GOG on Linux: find the install and its Wine prefix in Heroic's installed-games list (and Lutris,
+  if cheap), launch through Heroic's command line or the prefix's Wine directly, and hand the fixes to
+  the game as environment variables instead of Steam launch options. Check first that xNVSE / FOSE, the
+  4GB patchers and the BSA decompressors support the GOG executables (TTW does).
 
 ## Paid off
 

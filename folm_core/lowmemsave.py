@@ -23,16 +23,22 @@ import time
 NAME = "FOLM_LowMemory"
 REQUEST = "FOLM/save-now.txt"                      # under Data
 SCRIPT_NAME = "gr_folm_lowmemsave.txt"
+# Shown in the corner of the game right after the save (the desktop warning is easy to miss in
+# fullscreen). No % signs: MessageEx reads them as format codes.
+MESSAGE = "FOLM: memory nearly full, so your game was saved. Restart the game when it suits you."
 MIN_XNVSE = (6, 2, 1)                              # text scripts with lambdas
 SCRIPT = f"""; FOLM: save the game when its memory runs low. Written by FOLM on deploy, removed on undeploy.
 ; Every 5 seconds of play (never in menus): if FOLM has written Data\\FOLM\\save-now.txt, save as
-; "{NAME}". FOLM then removes that file and gives the save a unique name.
+; "{NAME}" and say so in the corner of the screen. FOLM then removes that file and gives the save a
+; unique name.
 SetGameMainLoopCallback (begin function {{}}
     if player.GetDead == 0
         if FileExists "Data\\FOLM\\save-now.txt"
             con_Save "{NAME}"
+            MessageEx "{MESSAGE}"
         elseif FileExists "FOLM\\save-now.txt"
             con_Save "{NAME}"
+            MessageEx "{MESSAGE}"
         endif
     endif
 end) 1 300 1

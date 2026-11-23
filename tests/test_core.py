@@ -1234,6 +1234,8 @@ class LookToolsHelp(Temp):
         script = lowmemsave.install(data)
         self.assertEqual(os.path.dirname(script), os.path.join(data, "NVSE", "Plugins", "scripts"))
         self.assertIn('con_Save "FOLM_LowMemory"', open(script).read())
+        self.assertIn('MessageEx "FOLM: memory nearly full', open(script).read())
+        self.assertNotIn("%", lowmemsave.MESSAGE)
         self.assertTrue(lowmemsave.installed(data))
 
         def game_saves():                                   # what the game does when it sees the request
