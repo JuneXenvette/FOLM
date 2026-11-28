@@ -9,6 +9,7 @@ ref rWho
 float fHP
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     let iDo := fValue
     if iOption == 2
         let rWho := player.AuxVarGetRef "*FCTgt"

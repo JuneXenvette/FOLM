@@ -1,0 +1,10 @@
+; Pause menu opened: check the weariness, fill the Home and Record pages.
+int iMenuID
+
+Begin Function {iMenuID}
+    if eval (IsFormValid (player.GetParentCell)) == 0
+        return
+    endif
+    Call (CompileScript "HSH\Weary.gek")
+    Call (CompileScript "HSH\RefHome.gek")
+End

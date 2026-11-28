@@ -1,0 +1,31 @@
+; Sleep/wait menu closed. Four hours or more at home: a night at home (limbs mended, fully rested).
+int iMenuID
+float fStart
+float fHours
+string_var sName
+
+Begin Function {iMenuID}
+    let fStart := player.AuxVarGetFlt "*HSHSl"
+    player.AuxVarErase "*HSHSl"
+    if fStart <= 0
+        return
+    endif
+    let fHours := (GameDaysPassed - fStart) * 24
+    if eval (IsFormValid (player.AuxVarGetRef "HSHHome")) == 0
+        return
+    endif
+    if eval (player.AuxVarGetFlt "HSHAt") == 0
+        Call (CompileScript "HSH\Weary.gek")
+        return
+    endif
+    if fHours < 4
+        return
+    endif
+    player.AuxVarSetFlt "HSHNights" ((player.AuxVarGetFlt "HSHNights") + 1)
+    Call (CompileScript "HSH\Rest.gek")
+    if eval (player.AuxVarGetFlt "HSHFirst") == 0
+        player.AuxVarSetFlt "HSHFirst" 1
+        let sName := player.AuxVarGetStr "HSHName"
+        MessageEx "First night at %z. It's not much, but it's yours." sName
+    endif
+End

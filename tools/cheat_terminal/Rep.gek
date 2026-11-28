@@ -7,10 +7,11 @@ int iK
 ref rRep
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     if iOption == 1
         Call (CompileScript "FOLMCheat\KarmaSet.gek") fValue
     elseif iOption == 4
-        Call (CompileScript "FOLMCheat\Turn.gek") "*FCRp" "rpage" -1 31
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCRp" "rpage" (-1) 31
     elseif iOption == 5
         Call (CompileScript "FOLMCheat\Turn.gek") "*FCRp" "rpage" 1 31
     elseif iOption >= 6

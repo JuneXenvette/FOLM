@@ -8,6 +8,7 @@ int iN
 ref rMk
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     if iOption == 1
         Call (CompileScript "FOLMCheat\MarkHere.gek")
     elseif iOption == 2
@@ -27,7 +28,7 @@ Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
         loop
         MessageEx "%g map markers revealed, fast travel on." iN
     elseif iOption == 6
-        Call (CompileScript "FOLMCheat\Turn.gek") "*FCT" "tpage" -1 29
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCT" "tpage" (-1) 29
     elseif iOption == 7
         Call (CompileScript "FOLMCheat\Turn.gek") "*FCT" "tpage" 1 29
     elseif iOption >= 8

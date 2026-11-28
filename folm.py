@@ -136,6 +136,31 @@ def cmd_note(a, m):
     print(f"Note saved for {a.name!r}.")
 
 
+def cmd_journal(a, m):
+    from folm_core import journal
+    m.need()
+    if a.action == "note":
+        if not a.text:
+            sys.exit("folm: journal note needs the text: what was done and why")
+        journal.record(m, "note", mod=a.mod, text=a.text, by_hand=True)
+        print("Written down.")
+        return
+    if a.action == "edit":
+        if not a.file:
+            sys.exit("folm: journal edit needs --file")
+        journal.record(m, "edit", mod=a.mod, file=a.file, key=a.key, value=a.value, old=a.old, why=a.why or a.text)
+        print("Written down.")
+        return
+    rows = journal.read(m.dir, m.active, a.last or None)
+    if a.json:
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+        return
+    if not rows:
+        print(f"Nothing in the journal for profile {m.active!r} yet.")
+    for e in rows:
+        print(journal.describe(e))
+
+
 def cmd_tag(a, m):
     print(f"{a.name!r} tags: {', '.join(m.add_tags(a.name, a.tags))}")
 
@@ -508,6 +533,15 @@ def main(argv=None):
     s.add_argument("--from", dest="source", default="~/Downloads", help="folder with the downloads (default ~/Downloads)")
     s.add_argument("--name", help="save: the list's name")
     s.add_argument("--auto", action="store_true", help="FOMOD: take the installer's default choices without asking")
+    s = sub.add_parser("journal", help="what changed in this profile, and write down a change made by hand")
+    s.add_argument("action", nargs="?", default="show", choices=["show", "note", "edit"])
+    s.add_argument("text", nargs="?", help="note: what was done and why")
+    s.add_argument("--last", type=int, default=30, help="show: how many entries (0 = all)")
+    s.add_argument("--json", action="store_true", help="show: the raw entries")
+    s.add_argument("--mod", help="the mod it's about")
+    s.add_argument("--file", help="edit: the file changed (relative to the mod or the game)")
+    s.add_argument("--key", help="edit: the setting"); s.add_argument("--value", help="edit: its new value")
+    s.add_argument("--old", help="edit: its old value"); s.add_argument("--why", help="edit: why")
     a = p.parse_args(argv)
     try:
         from folm_core import desktop
@@ -521,7 +555,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "play": cmd_play, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist}
+            "catch": cmd_catch, "play": cmd_play, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

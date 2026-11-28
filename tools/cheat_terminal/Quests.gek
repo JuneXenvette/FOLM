@@ -11,6 +11,7 @@ ref rTarget
 array_var aTgt
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     let rQuest := player.AuxVarGetRef "*FCQuest"
     let iObj := player.AuxVarGetFlt "*FCObj"
     let iDo := fValue
@@ -58,7 +59,7 @@ Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
             Call (CompileScript "FOLMCheat\QStart.gek") rQuest
         endif
     elseif iOption == 9
-        Call (CompileScript "FOLMCheat\Turn.gek") "*FCQ" "qpage" -1 26
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCQ" "qpage" (-1) 26
     elseif iOption == 10
         Call (CompileScript "FOLMCheat\Turn.gek") "*FCQ" "qpage" 1 26
     elseif iOption >= 11

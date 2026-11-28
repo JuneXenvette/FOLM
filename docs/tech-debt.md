@@ -163,3 +163,40 @@ Prostitution for Fallout 3). The report names them, so it's clear how much hand 
   with mod files × game files. Now built once per scan; one refresh shares one scan
   (`Manager.reusing_conflicts`); the LOOT masterlist is parsed with libyaml and kept in memory until the
   file changes. 17 s → 1.3 s per refresh on TTW + generated LOD, same results. (1.2.0)
+
+## Cheat Terminal: perk page QoL (user request, 2026-11-26, later)
+- Sort perks into groups: Companion, Challenge, Fallout 3 (TTW), New Vegas, DLC, Mods (by the perk's plugin), etc.
+- Show each perk's description, and if possible its icon, like the game's perk window. JIP's GetDescription gives the
+  text; the icon path is on the perk record (check what MCM Extender can draw: text for sure, images maybe).
+- FOLM memwatch can miss a whole run: session 20261126-010329 logged game=down throughout while the game ran 01:04-02:09 (check the attach/PID logic).
+- Reputation page: add "Make friendly / Make hostile" per faction (SetAlly/SetEnemy PlayerFaction <faction> 1 1, then
+  StopCombat on nearby members). Fame/infamy alone doesn't change hostility: Powder Gangers outside NCRCF are hostile
+  by faction (PowderGangerFactionNV, GoodspringsPowderGangFaction, NCRCF*, Vault19PowderGangerFaction). User report 2026-11-26.
+- FOLM crash report false alarm: session 20261126-125532 (2 h, clean 'exit to Windows' in the Vegas Shaders log, empty crash logger) reported CRASH because memory.log's last line was still game=up. Treat a clean exit seen in other logs as a normal end.
+
+## Lessons from the 2026-11-27 batch install (30 mods)
+- **Critical shared files:** B42 Quickthrow silently replaced SexoutNG's skeleton.nif (1st and 3rd person); nothing
+  warned. Preflight should flag when a mod overrides character skeletons (and other shared base files: body meshes,
+  1st-person hands), naming who loses, and point to NV Compatibility Skeleton (Nexus 68776) as the usual fix.
+- **"Used by your saves" guard is too strict for override-only patches:** disabling "Subjugation - Merge Fix" needed
+  --force although it adds no new forms (only overrides). Check: a plugin with no records of its own (every form id
+  belongs to a master) is safe to remove from a running save; say so instead of refusing.
+- **Nested data folders:** Delilah's archive has Data/ and an older Data/data/ copy; FOLM kept both, so the mod got a
+  stray data/ subfolder (Data/data in game). Detect a second-level data/ folder with plugins and warn / keep the top one.
+- **Mods shipping copies of other mods' files:** Colossus T49 carries two EVE textures (Textures/EVE/...) that beat
+  EVE's own. Conflicts could flag a mod overriding files under another mod's own folder name.
+- **Patches that depend on the load order:** FOLM Merge Fix (and the other FOLM personal patches) must be rebuilt
+  after plugins change. Let FOLM register builder scripts and rerun them after deploy (then deploy again).
+- **Conflict noise:** readme files (Readme.txt) show up as file conflicts; skip them.
+- `folm.py move` has --after only; add --before.
+- Worked well: requires flagged B42 Inertia -> NVCS from its Nexus page; installs of RAR5 archives and wrapped
+  "Name/data/..." layouts; LOOT sorting placed every new plugin sensibly.
+- New tools 2026-11-27: the NIF block reader/writer and skeleton merger live outside FOLM, with the FOLM Skeleton
+  (~/FOLM-personal/skeleton; the skeleton and FOLM Camera are separate projects). Candidates for FOLM proper: a generic per-part conflict patch (FOLM-personal/patches/make_conflict_patch.py, make_merge_fix.py) as a FOLM feature ("FOLM Patch"), with record schemas for NPC_/ARMO/CREA/WEAP next.
+- Done 2026-11-27: crash report false "frozen PC" (memory.log read only 200 KB; now whole + waits for the watcher), watcher waits through Steam fossilize_replay shader step, memwatch prints a "map" block every 120 samples to sessions/*/memmap.log (top 40 allocations with owner names; untested in game).
+
+- **LOD generation should check its own brightness (2026-11-27).** xLODGen's FNV terrain LOD came out about 35% darker
+  than the game's own (Mojave 0.66 of vanilla LOD, while close-up NMC/VPT ground was 0.88), which shows in game as
+  dark distant terrain. Fixed by hand with `tools/lod_brightness.py` (measure) and `tools/dxt1_brighten.c` (scale
+  DXT1 end colors per world). FOLM's LOD step should do this after every generation: measure each world against
+  the game's LOD, and offer to rebalance it.

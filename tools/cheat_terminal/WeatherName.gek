@@ -1,8 +1,8 @@
 ; A weather's editor ID if the game kept it. Own file: if GetEditorID is missing only this breaks.
-ref rW
+ref rWthr
 string_var sName
 
-Begin Function {rW}
-    let sName := GetEditorID rW
+Begin Function {rWthr}
+    let sName := GetEditorID rWthr
     SetFunctionValue sName
 End

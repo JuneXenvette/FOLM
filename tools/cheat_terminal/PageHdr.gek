@@ -1,4 +1,5 @@
-; "Page x of y (n)" into FOLMCheat key sKey.
+; "Page x of y (n)" into FOLMCheat key sKey; sKey + "n" is 1 when there is more than one page
+; (it shows or hides that list's Previous / Next buttons).
 string_var sKey
 string_var sWhat
 int iPage
@@ -9,4 +10,6 @@ string_var sT
 Begin Function {sKey, sWhat, iPage, fPages, iN}
     let sT := sv_Construct "%z: page %g of %g (%g)" sWhat (iPage + 1) fPages iN
     AuxStringMapSetStr "FOLMCheat" (sKey) (sT)
+    let sT := sKey + "n"
+    AuxStringMapSetFlt "FOLMCheat" (sT) (fPages > 1)
 End

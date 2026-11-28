@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(HERE, "memwatch", "memwatch.c")
@@ -44,7 +45,7 @@ def helper_exe(home):
     if not cc or not os.path.exists(SOURCE):
         return None
     os.makedirs(os.path.dirname(built), exist_ok=True)
-    r = subprocess.run([cc, "-O2", "-s", "-o", built, SOURCE], capture_output=True, text=True)
+    r = subprocess.run([cc, "-O2", "-s", "-o", built, SOURCE, "-lpsapi"], capture_output=True, text=True)
     return built if r.returncode == 0 and os.path.exists(built) else None
 
 
@@ -132,6 +133,7 @@ class Gauge:
     def __init__(self, home, exe_name, interval=5):
         self.home, self.exe_name, self.interval = home, exe_name, interval
         self.latest, self.peak, self.smallest_block, self.problem, self.proc = {}, {}, None, None, None
+        self.map_path = None          # set by the watcher: "map" blocks go there (who owns the 4 GB)
 
     def start(self, game_pid):
         exe = helper_exe(self.home)
@@ -162,6 +164,15 @@ class Gauge:
                     self.peak = s
                 if self.smallest_block is None or s["largest"] < self.smallest_block:
                     self.smallest_block = s["largest"]
+            elif line.startswith("map ") and self.map_path:
+                try:
+                    with open(self.map_path, "a") as fh:
+                        if line.startswith("map begin"):
+                            fh.write(time.strftime("%H:%M:%S ") + line)
+                        else:
+                            fh.write(line)
+                except OSError:
+                    pass
             elif line.startswith("error"):
                 self.problem = line.strip()
 

@@ -1,0 +1,21 @@
+; Compile every HSH file with the console written to HSH-compile.txt in the game folder
+; (the game prints compile errors only to the console).
+array_var aFiles
+array_var aEl
+ref rScript
+int iBad
+string_var sPath
+
+Begin Function {}
+    Console "scof HSH-compile.txt"
+    let aFiles := GetFilesInFolder "NVSE\user_defined_functions\HSH" "*.gek"
+    foreach aEl <- aFiles
+        let sPath := "HSH\" + (*aEl)
+        let rScript := CompileScript (sPath)
+        if eval (IsFormValid rScript) == 0
+            PrintC "HSH: FAILED %z" sPath
+            let iBad += 1
+        endif
+    loop
+    PrintC "HSH: compile check done, %g failed" iBad
+End

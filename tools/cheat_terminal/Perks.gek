@@ -7,10 +7,11 @@ int iK
 ref rPerk
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     if iOption == 1
         AuxStringMapSetFlt "FOLMCheat" "ppage" 0
     elseif iOption == 3
-        Call (CompileScript "FOLMCheat\Turn.gek") "*FCP" "ppage" -1 32
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCP" "ppage" (-1) 32
     elseif iOption == 4
         Call (CompileScript "FOLMCheat\Turn.gek") "*FCP" "ppage" 1 32
     elseif iOption >= 5

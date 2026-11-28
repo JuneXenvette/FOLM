@@ -1,0 +1,40 @@
+; Hardcore: someone got in while you were away. Takes about a third of the caps and ammo
+; in this cell's containers. Chance 20% at 10 days, +5% per extra week, at most 60%.
+float fDays
+int iChance
+int iTaken
+int iN
+int iTake
+int i
+ref rCont
+ref rItem
+
+Begin Function {fDays}
+    let iChance := 20 + (Floor ((fDays - 10) / 7)) * 5
+    if iChance > 60
+        let iChance := 60
+    endif
+    if eval (Rand 0 100) >= iChance
+        return
+    endif
+    let rCont := GetFirstRef 27 0
+    while (IsFormValid rCont)
+        let i := (rCont.GetNumItems) - 1
+        while i >= 0
+            let rItem := rCont.GetInventoryObject i
+            if eval (rItem == Caps001) || ((GetType rItem) == 41)
+                let iN := rCont.GetItemCount rItem
+                let iTake := Floor (iN / 3)
+                if iTake > 0
+                    rCont.RemoveItem rItem iTake 1
+                    let iTaken += iTake
+                endif
+            endif
+            let i -= 1
+        loop
+        let rCont := GetNextRef
+    loop
+    if iTaken > 0
+        MessageBoxEx "Someone's been in here while you were gone. Caps and ammo are missing."
+    endif
+End

@@ -1,0 +1,31 @@
+; Hardcore: after too long away from home, the road wears you down (-30 carry weight until home).
+float fDays
+float fLimit
+
+Begin Function {}
+    if eval (AuxStringMapGetFlt "HSH" "wear") == 0
+        if eval (player.AuxVarGetFlt "HSHWeary") > 0
+            Call (CompileScript "HSH\Unweary.gek")
+        endif
+        return
+    endif
+    if eval (player.AuxVarGetFlt "HSHWeary") > 0
+        return
+    endif
+    if eval (IsFormValid (player.AuxVarGetRef "HSHHome")) == 0
+        return
+    endif
+    if eval (player.AuxVarGetFlt "HSHAt") == 1
+        return
+    endif
+    let fLimit := AuxStringMapGetFlt "HSH" "wdays"
+    if fLimit < 1
+        let fLimit := 14
+    endif
+    let fDays := GameDaysPassed - (player.AuxVarGetFlt "HSHLast")
+    if fDays >= fLimit
+        player.ModAV CarryWeight -30
+        player.AuxVarSetFlt "HSHWeary" 30
+        MessageEx "The road is wearing you down: -30 carry weight until you get home."
+    endif
+End

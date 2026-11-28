@@ -1,0 +1,27 @@
+; Back home after fDays away: keep the record, say so, lift the weariness, check for a break-in.
+float fDays
+float fWhole
+
+Begin Function {fDays}
+    let fWhole := Floor fDays
+    if fDays >= 0.5
+        player.AuxVarSetFlt "HSHComings" ((player.AuxVarGetFlt "HSHComings") + 1)
+        player.AuxVarSetFlt "HSHDays" ((player.AuxVarGetFlt "HSHDays") + fDays)
+        if fDays > (player.AuxVarGetFlt "HSHLong")
+            player.AuxVarSetFlt "HSHLong" fDays
+        endif
+    endif
+    if fWhole >= 7
+        MessageEx "Home, at last. %g days on the road." fWhole
+    elseif fWhole >= 2
+        MessageEx "Home. %g days on the road." fWhole
+    elseif fWhole >= 1
+        MessageEx "Home. A day on the road."
+    endif
+    if eval (player.AuxVarGetFlt "HSHWeary") > 0
+        Call (CompileScript "HSH\Unweary.gek")
+    endif
+    if eval (AuxStringMapGetFlt "HSH" "brk") == 1 && fDays >= 10
+        Call (CompileScript "HSH\BreakIn.gek") fDays
+    endif
+End

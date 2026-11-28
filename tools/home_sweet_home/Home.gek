@@ -1,0 +1,37 @@
+; MCM Home page buttons: 5 = make this place home, 6 = forget home.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+ref rCell
+string_var sName
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "HSHB" "b" 0  ; buttons are MCM toggles: untick it
+    if iOption == 5
+        if eval (player.IsInInterior) == 0
+            MessageEx "Home has to be a place indoors: a house, a room, a shack."
+            return
+        endif
+        let rCell := player.GetParentCell
+        let sName := LNGetName rCell
+        if eval (sv_Length sName) < 1
+            let sName := "this place"
+        endif
+        player.AuxVarSetRef "HSHHome" rCell
+        player.AuxVarSetStr "HSHName" sName
+        player.AuxVarSetFlt "HSHLast" GameDaysPassed
+        player.AuxVarSetFlt "HSHAt" 1
+        player.AuxVarSetFlt "HSHFirst" 0
+        Call (CompileScript "HSH\Unweary.gek")
+        MessageEx "This is home now: %z." sName
+    elseif iOption == 6
+        Call (CompileScript "HSH\Unweary.gek")
+        player.AuxVarErase "HSHHome"
+        player.AuxVarErase "HSHName"
+        player.AuxVarErase "HSHAt"
+        MessageEx "You have no home now. Your record stays."
+    endif
+    Call (CompileScript "HSH\RefHome.gek")
+End

@@ -1,0 +1,29 @@
+; A load screen closed: did the player just come home, or just leave it?
+int iMenuID
+ref rHome
+ref rCell
+float fDays
+
+Begin Function {iMenuID}
+    let rHome := player.AuxVarGetRef "HSHHome"
+    if eval (IsFormValid rHome) == 0
+        return
+    endif
+    let rCell := player.GetParentCell
+    if eval (IsFormValid rCell) == 0
+        return
+    endif
+    if eval rCell == rHome
+        if eval (player.AuxVarGetFlt "HSHAt") == 0
+            player.AuxVarSetFlt "HSHAt" 1
+            let fDays := GameDaysPassed - (player.AuxVarGetFlt "HSHLast")
+            Call (CompileScript "HSH\Homecoming.gek") fDays
+        endif
+    else
+        if eval (player.AuxVarGetFlt "HSHAt") == 1
+            player.AuxVarSetFlt "HSHAt" 0
+            player.AuxVarSetFlt "HSHLast" GameDaysPassed
+        endif
+        Call (CompileScript "HSH\Weary.gek")
+    endif
+End

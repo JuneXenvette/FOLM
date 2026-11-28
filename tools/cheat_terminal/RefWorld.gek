@@ -4,7 +4,7 @@ int iN
 int iI
 int iPage
 float fPages
-ref rW
+ref rWthr
 ref rSrcFn
 array_var aAll
 string_var sNow
@@ -20,20 +20,21 @@ Begin Function {}
         let iN := Ar_Size aAll
         let iI := 0
         while iI < iN
-            let rW := aAll[iI]
+            let rWthr := aAll[iI]
             let iI += 1
-            if eval (Call rSrcFn rW) == iSrc
-                player.AuxVarSetRef "*FCW" rW -1
+            if eval (Call rSrcFn rWthr) == iSrc
+                player.AuxVarSetRef "*FCW" rWthr -1
             endif
         loop
     endif
     let iPage := AuxStringMapGetFlt "FOLMCheat" "wpage"
     let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCW" "w" iPage 28 4
-    let rW := GetCurrentWeather
+    let rWthr := GetCurrentWeather
     let sNow := "indoors"
-    if IsFormValid rW
-        let sNow := Call (CompileScript "FOLMCheat\PickName.gek") 4 rW
+    if IsFormValid rWthr
+        let sNow := Call (CompileScript "FOLMCheat\PickName.gek") 4 rWthr
     endif
     let sLine := sv_Construct "Now: %z. Weathers: page %g of %g" sNow (iPage + 1) fPages
     AuxStringMapSetStr "FOLMCheat" "whdr" (sLine)
+    AuxStringMapSetFlt "FOLMCheat" "whdrn" (fPages > 1)
 End

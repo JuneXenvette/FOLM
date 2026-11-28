@@ -277,14 +277,21 @@ class Requirements(Temp):
 
     def test_nexus_id_from_download_names(self):
         self.assertEqual(requires.nexus_id({"source": "/dl/JIP LN NVSE-58277-57-40-1700000000.7z"}), 58277)
+        # the browser's name for a second download of the same file
+        self.assertEqual(requires.nexus_id({"source": "/dl/ISControl-75417-2-3-1688602677(1).7z"}), 75417)
+        self.assertEqual(requires.nexus_id({"source": "/dl/ISA 81933 5.4 2026-08-22T17-39Z Ge (2).zip"}), 81933)
 
     def test_filters(self):
         self.assertTrue(requires.WINDOWS_RUNTIME.search("Microsoft Visual C++ 2019 Redistributable"))
         self.assertTrue(requires._is_extender("xNVSE 6"))
         self.assertTrue(requires._is_extender("Fallout Script Extender"))
         self.assertTrue(requires._is_extender("FOSE"))
+        self.assertTrue(requires._is_extender("xNVSE version 6.3.3 or higher"))
+        self.assertTrue(requires._is_extender("xNVSE (NOT regular NVSE)"))
+        self.assertFalse(requires._is_extender("JIP LN NVSE Plugin"))
         self.assertFalse(requires._is_extender("Fallout 3 Patch"))
         self.assertTrue(requires.CONDITIONAL.search("Only for the TTW version"))
+        self.assertTrue(requires.CONDITIONAL.search("If you need a patch for ySI Sorting"))   # Novac Apartment Revised
         self.assertTrue(requires.CONDITIONAL.search("Soft requirement due to new normal texture being used"))
         self.assertTrue(requires.CONDITIONAL.search("Only required for FNV version."))   # Atmospheric Lighting Tweaks
         self.assertTrue(requires.CONDITIONAL.search("Only needed in Dead Money"))
@@ -1126,6 +1133,90 @@ class AppImage(Temp):
         self.env(APPIMAGE=self.write("FOLM.AppImage", b""))
         self.assertFalse(desktop.refresh())
         self.assertTrue(desktop.recorded_launcher().endswith("run-folm.sh"))
+
+
+class HomeSweetHome(Temp):
+    def test_build_writes_menu_scripts_and_zip(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+        import make_home_sweet_home as hsh
+        out = os.path.join(self.tmp, "build", "hsh")
+        old = sys.argv
+        sys.argv = ["x", out]
+        try:
+            hsh.main()
+        finally:
+            sys.argv = old
+        menu = json.load(open(os.path.join(out, "MCM", "HSH.json")))
+        self.assertEqual(menu["modName"], "HSH")
+        udf = os.path.join(out, "NVSE", "user_defined_functions", "HSH")
+        calls = {o["call"]["value"].split("\\")[1] for s in menu["submenus"].values()
+                 for o in s["options"].values() if "call" in o}
+        for name in calls | {"Arrive.gek", "SleepClose.gek", "Diag.gek"}:
+            self.assertTrue(os.path.exists(os.path.join(udf, name)), name)
+        script = open(os.path.join(out, "NVSE", "plugins", "Scripts", hsh.SCRIPT)).read()
+        self.assertIn("1007", script)                       # load screens: coming home / leaving
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, f"Home-Sweet-Home-{hsh.VERSION}.zip")))
+
+
+class Journal(Temp):
+    """The change journal: each real profile change is one line, and nothing else is."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        from folm_core.manager import Manager
+        os.makedirs(os.path.join(self.tmp, "game", "Data"))
+        self.m = Manager("wanderer")
+        self.m.init(game_dir=os.path.join(self.tmp, "game"), prefix=os.path.join(self.tmp, "pfx"))
+
+    def tearDown(self):
+        os.environ.pop("FOLM_HOME", None)
+        os.environ.pop("FOLM_OFFLINE", None)
+        super().tearDown()
+
+    def kinds(self):
+        from folm_core import journal
+        return [(e["do"], e.get("mod") or e.get("plugin") or e.get("name")) for e in journal.read(self.m.dir, self.m.active)]
+
+    def test_changes_are_written_down_once(self):
+        from folm_core import journal
+        m = self.m
+        for n in ("A", "B", "C"):
+            os.makedirs(os.path.join(m.mods_dir, n))
+            m.add_folder(n)
+        m.set_enabled("A", False)
+        m.set_enabled("A", False)                  # no change: not written again
+        m.set_note("B", "why B is here")
+        m.set_note("B", "why B is here")           # saving the same note again
+        m.set_tags("B", ["patch"])
+        m.reorder(["C", "A", "B"])                 # C dragged to the top
+        m.reorder(["C", "A", "B"])
+        m.set_plugin_active("X.esp", False)
+        m.set_plugin_active("X.esp", False)
+        m.set_plugin_active("X.esp", True)
+        self.assertEqual(self.kinds(), [("add", "A"), ("add", "B"), ("add", "C"), ("disable", "A"),
+                                        ("note", "B"), ("tags", "B"), ("move", "C"),
+                                        ("plugin_off", "X.esp"), ("plugin_on", "X.esp")])
+        last = journal.read(m.dir, m.active, 1)[0]
+        self.assertIn("turned on the plugin X.esp", journal.describe(last))
+
+    def test_hand_edits_and_profiles(self):
+        from folm_core import journal
+        m = self.m
+        journal.record(m, "edit", mod="Enhanced Camera", file="NVSE/Plugins/NVSE_EnhancedCamera.ini",
+                       key="bUseThirdPersonArms", old="1", value="0", why="hip-fire lines up again")
+        self.assertIn("bUseThirdPersonArms 1 -> 0 (hip-fire lines up again)",
+                      journal.describe(journal.read(m.dir, m.active)[-1]))
+        m.create_profile("Run", copy_from="Default")
+        m.switch_profile("Run")
+        os.makedirs(os.path.join(m.mods_dir, "D"))
+        m.add_folder("D")
+        m.rename_profile("Run", "Run 2")           # its journal goes along
+        self.assertEqual(self.kinds(), [("profile", "Run"), ("add", "D"), ("profile", "Run -> Run 2")])
+        with open(journal.path_for(m.dir, "Run 2"), "a") as fh:
+            fh.write("not json\n")                # a broken line is skipped, not fatal
+        self.assertEqual(len(journal.read(m.dir, "Run 2")), 3)
 
 
 class CommandLine(unittest.TestCase):

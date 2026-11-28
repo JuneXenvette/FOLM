@@ -84,6 +84,14 @@ def toggle(title, key, call, mouse=""):
             "vars": [{"auxStringMap": MAP, "key": key, "default": 0}]}
 
 
+def nav(hdr, call):
+    """Previous / Next for a list; hidden while the list fits on one page (PageHdr.gek sets hdr + "n")."""
+    out = [button("< Previous page", call), button("Next page >", call)]
+    for o in out:
+        o["enable"] = live(hdr + "n")
+    return out
+
+
 def slots(pre, n, call, kind="button", strings=None, mouse=""):
     out = []
     for k in range(n):
@@ -111,8 +119,7 @@ def pages():
         choice("Quantity", [f"x{q}" for q in QTYS], "qty", c["Items"],
                "How many you get per click. Weapons also come with 50 rounds."),
         live_head("ihdr"),
-        button("< Previous page", c["Items"]),
-        button("Next page >", c["Items"]),
+        *nav("ihdr", c["Items"]),
         button("Get everything on this page", c["Items"]),
     ] + slots("i", 28, c["Items"], mouse="Click to add it to your inventory.")
     p["Character"] = [
@@ -134,16 +141,14 @@ def pages():
     p["Perks"] = [
         choice("Show", ["Perks to add", "My perks (click to remove)"], "pmode", c["Perks"]),
         live_head("phdr"),
-        button("< Previous page", c["Perks"]),
-        button("Next page >", c["Perks"]),
+        *nav("phdr", c["Perks"]),
     ] + slots("p", 32, c["Perks"])
     p["Karma & Reputation"] = [
         slider("Karma", "karma", -1000, 1000, c["Rep"], 50,
                "Very Evil -1000 ... Evil -250 ... Neutral ... Good 250 ... Very Good 750+"),
         head("Reputation: pick a change for a faction"),
         live_head("rhdr"),
-        button("< Previous page", c["Rep"]),
-        button("Next page >", c["Rep"]),
+        *nav("rhdr", c["Rep"]),
     ] + slots("r", 31, c["Rep"], "choice",
               ["Fame +10", "Fame +50", "Infamy +10", "Infamy +50", "Clear fame", "Clear infamy"])
     p["Quests"] = [
@@ -158,8 +163,7 @@ def pages():
                c["Quests"], keep=False),
         slider("Set stage", "qstage", 0, 255, c["Quests"], 5, "Needs 'Allow quest changes'."),
         live_head("qhdr"),
-        button("< Previous page", c["Quests"]),
-        button("Next page >", c["Quests"]),
+        *nav("qhdr", c["Quests"]),
     ] + slots("q", 26, c["Quests"], mouse="Click to select it; its controls are at the top.")
     p["World"] = [
         slider("Time of day (hour)", "hour", 0, 23, c["World"]),
@@ -168,8 +172,7 @@ def pages():
         toggle("Keep the picked weather", "wlock", c["World"], "On: it stays until 'Back to normal'."),
         button("Back to normal weather", c["World"]),
         live_head("whdr"),
-        button("< Previous page", c["World"]),
-        button("Next page >", c["World"]),
+        *nav("whdr", c["World"]),
     ] + slots("w", 28, c["World"])
     p["Teleport"] = [
         button("Mark here", c["Tele"], "Remembers this spot (saved with your game)."),
@@ -177,8 +180,7 @@ def pages():
         live_head("mark"),
         button("Reveal all map markers here", c["Tele"], "Shows them on the map and allows fast travel."),
         live_head("thdr"),
-        button("< Previous page", c["Tele"]),
-        button("Next page >", c["Tele"]),
+        *nav("thdr", c["Tele"]),
     ] + slots("t", 29, c["Tele"], mouse="Travels there when you close the menu.")
     p["Companions & Target"] = [
         live_head("tgt"),
@@ -240,6 +242,8 @@ def udfs():
     # CatAid's first check was for the holotape item, which no longer exists.
     out["CatAid.gek"] = re.sub(r'    if eval rForm == \(GetFormFromMod "@ESP@" "000800"\)\n        return\n    endif\n',
                                "", out["CatAid.gek"])
+    # Two-letter ref names can clash with a command name and then fail to compile at runtime ("rW" did).
+    out["CatAid.gek"] = re.sub(r"\brS\b", "rSnd", re.sub(r"\brE\b", "rEff", out["CatAid.gek"]))
     gen = old.generated()
     for name in ["SrcOf.gek", "GetStat.gek", "SetStat.gek", "StatName.gek"]:
         out[name] = gen[name]

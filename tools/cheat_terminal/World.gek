@@ -4,9 +4,10 @@ int iSubmenu
 int iOption
 array_var aJSON
 int iK
-ref rW
+ref rWthr
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     if iOption == 1
         let GameHour := fValue
     elseif iOption == 3
@@ -15,14 +16,14 @@ Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
         Call (CompileScript "FOLMCheat\WeatherFree.gek")
         MessageEx "Weather back to normal."
     elseif iOption == 7
-        Call (CompileScript "FOLMCheat\Turn.gek") "*FCW" "wpage" -1 28
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCW" "wpage" (-1) 28
     elseif iOption == 8
         Call (CompileScript "FOLMCheat\Turn.gek") "*FCW" "wpage" 1 28
     elseif iOption >= 9
         let iK := (AuxStringMapGetFlt "FOLMCheat" "wpage") * 28 + iOption - 9
         if iK < (player.AuxVarSize "*FCW")
-            let rW := player.AuxVarGetRef "*FCW" iK
-            Call (CompileScript "FOLMCheat\WeatherSet.gek") rW
+            let rWthr := player.AuxVarGetRef "*FCW" iK
+            Call (CompileScript "FOLMCheat\WeatherSet.gek") rWthr
         endif
     endif
     AuxStringMapSetFlt "FOLMCheat" "hour" (Floor GameHour)

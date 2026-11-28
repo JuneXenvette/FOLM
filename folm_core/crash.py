@@ -27,9 +27,12 @@ def redact(text):
 
 
 def _read(path, limit=200_000):
+    """The file's text, at most `limit` characters from its start (None: all of it). The memory log must be read
+    whole: a 2-hour session is ~250 KB, and reading only its start made long, clean sessions look like a frozen PC
+    (2026-11-27)."""
     try:
         with open(path, errors="replace") as fh:
-            return fh.read(limit)
+            return fh.read(limit) if limit else fh.read()
     except OSError:
         return ""
 
@@ -132,6 +135,7 @@ def watch(session, interval=5, wait_for_start=180, stop=None, gauge=True):
                 if pid and gauge and g is None:
                     g = memwatch.Gauge(snap.get("home") or os.path.dirname(os.path.dirname(os.path.dirname(session))),
                                        exe, interval)
+                    g.map_path = os.path.join(session, "memmap.log")   # who owns the 4 GB, every ~10 min
                     if not g.start(pid):
                         fh.write(f"# memory gauge off: {g.problem}\n")
                 m = _mem()
@@ -209,6 +213,10 @@ def _launching(game_dir):
         if re.search(r"/proton\s+waitforexitandrun\s+'?" + re.escape(game_dir), args):
             return True
         if app and re.search(r"\bAppId=" + app + r"\b", args) and "folm" not in args.lower():
+            return True
+        # Steam's "Processing Vulkan shaders" step runs fossilize_replay on the game's shader cache before the game
+        # starts; it can take many minutes (2026-11-26: the watcher gave up and a whole session went unrecorded).
+        if app and "fossilize_replay" in args and re.search(r"shadercache/" + app + r"\b", args):
             return True
     return False
 
@@ -459,8 +467,21 @@ def diagnose(session, game_dir):
                         "Close other apps (browsers, chat) before playing, or add more swap.")
         evidence["earlyoom"] = "\n".join(kills)
 
-    mem = _read(os.path.join(session, "memory.log"))
+    mem_path = os.path.join(session, "memory.log")
+    mem = _read(mem_path, None)
     rows = re.findall(r"avail=(\d+) swapfree=(\d+) game=(\w+)", mem)
+    # The report can be written the moment the game closes, a second before the watcher logs its last
+    # "game=down" sample (2026-11-26: a clean 2-hour session reported as a frozen PC). If the log ends with the
+    # game up, the game is gone and the log is fresh, give the watcher a few seconds to finish.
+    if rows and rows[-1][2] == "up" and "# watcher stopped" not in mem and not game_pid(snap.get("exe", "falloutnv.exe")):
+        for _ in range(15):
+            if time.time() - os.path.getmtime(mem_path) > 60:
+                break
+            time.sleep(1)
+            mem = _read(mem_path, None)
+            if "# watcher stopped" in mem:
+                break
+        rows = re.findall(r"avail=(\d+) swapfree=(\d+) game=(\w+)", mem)
     if rows:
         lo_avail = min(int(a) for a, _, g in rows)
         lo_swap = min(int(s) for _, s, g in rows)

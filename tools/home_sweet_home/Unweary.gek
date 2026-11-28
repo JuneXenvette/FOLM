@@ -1,0 +1,10 @@
+; Give back what the road weariness took.
+float fAmt
+
+Begin Function {}
+    let fAmt := player.AuxVarGetFlt "HSHWeary"
+    if fAmt > 0
+        player.ModAV CarryWeight fAmt
+    endif
+    player.AuxVarSetFlt "HSHWeary" 0
+End

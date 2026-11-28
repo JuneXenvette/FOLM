@@ -1,0 +1,11 @@
+; A night at home: crippled limbs mended, fully rested. Own file: if a command here fails, only it breaks.
+Begin Function {}
+    player.RestoreAV PerceptionCondition 1000
+    player.RestoreAV EnduranceCondition 1000
+    player.RestoreAV LeftAttackCondition 1000
+    player.RestoreAV RightAttackCondition 1000
+    player.RestoreAV LeftMobilityCondition 1000
+    player.RestoreAV RightMobilityCondition 1000
+    player.RestoreAV BrainCondition 1000
+    player.RestoreAV SleepDeprevation 100000
+End

@@ -1,0 +1,38 @@
+; Fill the live lines: hn, ha (Home page), r1, r2, r3 (Record page).
+ref rHome
+float fDays
+string_var sName
+string_var sLine
+
+Begin Function {}
+    let fDays := Floor (player.AuxVarGetFlt "HSHDays")
+    let sLine := sv_Construct "Days on the road: %g" fDays
+    AuxStringMapSetStr "HSH" "r1" (sLine)
+    let fDays := Floor (player.AuxVarGetFlt "HSHLong")
+    let sLine := sv_Construct "Longest time away: %g days" fDays
+    AuxStringMapSetStr "HSH" "r2" (sLine)
+    let sLine := sv_Construct "Homecomings: %g    Nights at home: %g" (player.AuxVarGetFlt "HSHComings") (player.AuxVarGetFlt "HSHNights")
+    AuxStringMapSetStr "HSH" "r3" (sLine)
+    let rHome := player.AuxVarGetRef "HSHHome"
+    if eval (IsFormValid rHome) == 0
+        AuxStringMapSetStr "HSH" "hn" "No home yet."
+        AuxStringMapSetStr "HSH" "ha" "Stand inside the place and pick it below."
+        return
+    endif
+    let sName := player.AuxVarGetStr "HSHName"
+    let sLine := sv_Construct "Home: %z" sName
+    AuxStringMapSetStr "HSH" "hn" (sLine)
+    if eval (player.AuxVarGetFlt "HSHAt") == 1
+        AuxStringMapSetStr "HSH" "ha" "You're home."
+        return
+    endif
+    let fDays := Floor (GameDaysPassed - (player.AuxVarGetFlt "HSHLast"))
+    if fDays < 1
+        AuxStringMapSetStr "HSH" "ha" "Away: less than a day."
+    elseif fDays < 2
+        AuxStringMapSetStr "HSH" "ha" "Away: a day."
+    else
+        let sLine := sv_Construct "Away: %g days." fDays
+        AuxStringMapSetStr "HSH" "ha" (sLine)
+    endif
+End

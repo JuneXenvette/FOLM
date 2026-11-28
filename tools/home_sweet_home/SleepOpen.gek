@@ -1,0 +1,6 @@
+; Sleep/wait menu opened: note the time.
+int iMenuID
+
+Begin Function {iMenuID}
+    player.AuxVarSetFlt "*HSHSl" GameDaysPassed
+End

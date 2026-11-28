@@ -8,6 +8,7 @@ int iCaps
 int iOn
 
 Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
     if iOption == 2
         Call (CompileScript "FOLMCheat\LevelTo.gek") fValue
     elseif iOption == 3

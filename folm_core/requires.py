@@ -64,17 +64,18 @@ SPECIAL = {"newvegas": {67883: _has_xnvse, 62552: _has_4gb}, "fallout3": {8606: 
 # Nexus requirement entries that don't apply on Linux, or that FOLM checks another way
 WINDOWS_RUNTIME = re.compile(r"visual c\+\+|redistributable|vc_?redist|directx|\.net framework|xinput", re.I)
 EXTENDER_WORDS = {"nvse", "xnvse", "fose", "new", "vegas", "fallout", "script", "extender", "latest", "version", "or",
-                  "newer", "beta"}
+                  "newer", "beta", "higher", "above", "later", "up", "and", "not", "regular", "v"}
 
 
 def _is_extender(name):
-    """'xNVSE 6', 'NVSE', 'New Vegas Script Extender (NVSE xNVSE)', 'FOSE', 'Fallout Script Extender' -> True;
+    """'xNVSE 6', 'NVSE', 'New Vegas Script Extender (NVSE xNVSE)', 'FOSE', 'Fallout Script Extender',
+    'xNVSE version 6.3.3 or higher', 'xNVSE (NOT regular NVSE)' -> True;
     'JIP LN NVSE Plugin' -> False."""
     words = re.findall(r"[a-z]+|\d+", name.lower())
     return bool({"nvse", "xnvse", "fose"} & set(words) or {"script", "extender"} <= set(words)) and \
         all(w in EXTENDER_WORDS or w.isdigit() for w in words)
 # "Only for X" / "optional" notes: the requirement applies only to some setups
-CONDITIONAL = re.compile(r"\bonly (?:(?:required|needed|necessary|used) )?(?:for|if|when|with|in)\b|\bonly needed\b|\boptional\b|\bif you (?:use|want|have)\b|\bif using\b"
+CONDITIONAL = re.compile(r"\bonly (?:(?:required|needed|necessary|used) )?(?:for|if|when|with|in)\b|\bonly needed\b|\boptional\b|\bif you (?:use|want|have|need)\b|\bif using\b"
                          r"|\bsoft[ -]?req|\bnot (?:strictly )?required\b|\brecommended\b", re.I)
 # Requirements that are modding tools, not something the game loads. The game never needs the GECK or
 # xEdit (they're for making mods); a LOD generator is needed once, and its result is FOLM's Generated LOD.
@@ -95,6 +96,7 @@ STOPWORDS = {"nvse", "xnvse", "fose", "plugin", "the", "a", "of", "for", "and", 
 
 _OLD = re.compile(r"^.+?-(\d{2,7})(?:-[\w.]*)*\.\w+$")                       # Name-12345-1-0-1600000000.7z
 _NEW = re.compile(r" (\d{2,7}) \S+ \d{4}-\d\d-\d\dT\d\d-\d\dZ \w+\.\w+$")   # Name 12345 1.0 2026-11-13T01-44Z ab12.zip
+_DUP = re.compile(r" ?\(\d+\)(\.\w+)$")                                       # "(1)" before the extension
 
 
 def nexus_id(mod):
@@ -104,6 +106,7 @@ def nexus_id(mod):
     src = os.path.basename(mod.get("source") or "")
     if not src or "[mod.pub]" in src:
         return None
+    src = _DUP.sub(r"\1", src)                  # "Name-123-1-0-160(1).7z": the browser's second copy
     mm = _NEW.search(src) or _OLD.match(src)
     return int(mm.group(1)) if mm else None
 

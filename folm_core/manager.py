@@ -2156,3 +2156,120 @@ class Manager:
         subprocess.Popen([steam, "-applaunch", str(app)], stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return app
+
+
+# ------------------------------------------------------------ the change journal (folm_core/journal.py)
+# Each profile change is written down after it's made, only when something really changed. Wrapping the
+# methods here keeps the journal out of the methods themselves.
+def _journaled():
+    from . import journal
+
+    def wrap(meth, after):
+        orig = getattr(Manager, meth)
+
+        def w(self, *a, **k):
+            before = _snapshot(self)
+            r = orig(self, *a, **k)
+            try:
+                after(self, before, r, *a, **k)
+            except Exception:            # the journal must never break the change it records
+                pass
+            return r
+        w.__name__, w.__doc__ = orig.__name__, orig.__doc__
+        setattr(Manager, meth, w)
+
+    def _snapshot(self):
+        try:
+            p = self.cur
+            return {"mods": [(m["name"], m.get("enabled", True), m.get("notes", ""), tuple(m.get("tags", [])))
+                             for m in p["mods"]],
+                    "disabled": [d.lower() for d in p.get("disabled_plugins", [])],
+                    "order": list(p.get("plugin_order", [])), "last": list(p.get("plugin_last", [])),
+                    "profile": self.active}
+        except Exception:
+            return None
+
+    def mods_of(snap):
+        return {n.lower(): (n, en, note, tags) for n, en, note, tags in (snap or {}).get("mods", [])}
+
+    def on_install(self, before, r, archive, name=None, *a, **k):
+        new = set(mods_of(_snapshot(self))) - set(mods_of(before))
+        got = r[0] if isinstance(r, tuple) and r and isinstance(r[0], str) else name
+        for n in sorted(new) or ([got.lower()] if got else []):
+            journal.record(self, "install", mod=mods_of(_snapshot(self)).get(n, (got,))[0],
+                           archive=os.path.basename(str(archive)))
+
+    def on_add(self, before, r, name):
+        journal.record(self, "add", mod=name)
+
+    def on_remove(self, before, r, name):
+        journal.record(self, "remove", mod=name)
+
+    def on_enabled(self, before, r, name, on):
+        was = mods_of(before).get(name.lower())
+        if was is None or bool(was[1]) != bool(on):
+            journal.record(self, "enable" if on else "disable", mod=name)
+
+    def on_move_after(self, before, r, name, other):
+        journal.record(self, "move", mod=name, after=other)
+
+    def on_reorder(self, before, r, names):
+        old = [n for n, *_ in (before or {}).get("mods", [])]
+        if old == list(names):
+            return
+        # the mods whose place changed relative to their neighbours: what a person actually dragged
+        import difflib
+        sm = difflib.SequenceMatcher(None, old, list(names), autojunk=False)
+        moved = [n for op, i1, i2, j1, j2 in sm.get_opcodes() if op in ("insert", "replace") for n in names[j1:j2]]
+        for n in moved:
+            i = list(names).index(n)
+            journal.record(self, "move", mod=n, after=names[i - 1] if i else None, first=(i == 0) or None)
+
+    def on_note(self, before, r, name, text):
+        was = mods_of(before).get(name.lower())
+        if was is None or (was[2] or "") != (text or ""):
+            journal.record(self, "note", mod=name, text=text)
+
+    def on_tags(self, before, r, name, tags):
+        was = mods_of(before).get(name.lower())
+        now = mods_of(_snapshot(self)).get(name.lower())
+        if was and now and tuple(was[3]) != tuple(now[3]):
+            journal.record(self, "tags", mod=name, tags=list(now[3]))
+
+    def on_plugin_active(self, before, r, name, on):
+        was_off = name.lower() in (before or {}).get("disabled", [])
+        if was_off == bool(on):                 # it changed
+            journal.record(self, "plugin_on" if on else "plugin_off", plugin=name)
+
+    def on_plugin_move(self, before, r, name, where):
+        now = _snapshot(self)
+        if before and now and (before["order"] != now["order"] or before["last"] != now["last"]):
+            journal.record(self, "plugin_move", plugin=name, where=where)
+
+    def on_deploy(self, before, r, *a, **k):
+        if isinstance(r, dict):
+            journal.record(self, "deploy", mods=len(self.enabled()), active=len(r.get("active") or []),
+                           problems=len(r.get("problems") or []) or None)
+
+    def on_profile(action):
+        def f(self, before, r, name, *a, **k):
+            if action == "renamed" and a:                  # the profile's journal goes with it
+                old, new = journal.path_for(self.dir, name), journal.path_for(self.dir, a[0])
+                if os.path.exists(old) and not os.path.exists(new):
+                    os.replace(old, new)
+                journal.record(self, "profile", action=action, name=f"{name} -> {a[0]}")
+                return
+            journal.record(self, "profile", action=action, name=name)
+        return f
+
+    for meth, fn in (("install", on_install), ("add_folder", on_add), ("remove", on_remove),
+                     ("set_enabled", on_enabled), ("move_after", on_move_after), ("reorder", on_reorder),
+                     ("set_note", on_note), ("add_tags", on_tags), ("set_tags", on_tags),
+                     ("set_plugin_active", on_plugin_active), ("move_plugin", on_plugin_move),
+                     ("deploy", on_deploy), ("create_profile", on_profile("created")),
+                     ("switch_profile", on_profile("switched to")), ("rename_profile", on_profile("renamed")),
+                     ("delete_profile", on_profile("deleted"))):
+        wrap(meth, fn)
+
+
+_journaled()

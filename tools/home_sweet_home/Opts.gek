@@ -1,0 +1,10 @@
+; MCM Hardcore page: a switch or the days slider changed. Apply or lift the weariness now.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    Call (CompileScript "HSH\Weary.gek")
+End

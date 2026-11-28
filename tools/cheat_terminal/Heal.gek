@@ -10,5 +10,5 @@ Begin Function {}
     player.RestoreAV RadiationRads 100000
     player.RestoreAV Dehydration 100000
     player.RestoreAV Hunger 100000
-    player.RestoreAV SleepDeprivation 100000
+    player.RestoreAV SleepDeprevation 100000
 End
