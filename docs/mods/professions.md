@@ -106,6 +106,8 @@ challenge (e.g. 5 merc quests unlock Mercenary). Uses the challenge machinery (p
 profession to decide.
 **Jack of All Trades (user, 2026-11-29):** a perk that unlocks the first rank of every profession. How it's earned
 is to decide.
+  **Decided (user):** a **level-up perk**, part way through the game, needing **S.P.E.C.I.A.L. requirements across
+  the board** (numbers to set; first idea: every stat at 5 or more, mid-game level).
 
 ## Perks (draft, 2026-11-28)
 
