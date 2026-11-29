@@ -64,7 +64,7 @@ Each package gets its own plan doc and its own stages; the perk rows are part of
 **Starts goes first (user, 2026-11-29), right after A0-A2:** it needs no challenge machinery, and it proves
 two systems every later package uses: **perk books** and **perk rewards from quests**. Its tests:
 1. **New Vegas start:** rank 1 from the book in the Goodsprings schoolhouse safe; rank 2 from Ringo or Joe Cobb
-   after the Powder Ganger fight; rank 3 from Trudy for the radio.
+   after the Powder Ganger fight; rank 3 on leaving Goodsprings (was Trudy's radio; user, 2026-11-29).
 2. **Fallout 3 life path (TTW Vault 101 start):** rank 1 at the 10th birthday, rank 2 at the G.O.A.T., rank 3
    stepping out of the vault.
 3. **Fallout 3 quick start:** all 3 ranks given before leaving the vault.

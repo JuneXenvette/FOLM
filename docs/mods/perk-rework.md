@@ -82,7 +82,7 @@ Examples to fill in together (the user has ideas):
 - **Gun Nut** becomes a challenge perk (one challenge per rank).
 - **Daddy's Boy / Daddy's Girl: three perk books, all in Goodsprings**, one rank each (the book gives the Boy or
   Girl version by the player's sex). Rank 1: in the schoolhouse safe. Rank 2: a reward from Ringo or from Joe Cobb,
-  whichever side you take in the Powder Ganger fight. Rank 3: from Trudy, for fixing her radio.
+  whichever side you take in the Powder Ganger fight. Rank 3: **on leaving Goodsprings** (user, 2026-11-29; was Trudy's radio, a side quest many skip). Only the book can be missed, and the safe stays there to recover it.
   **Vault 101 start (TTW's Fallout 3 start)**: the ranks come from growing up in the vault instead, as a thank-you for
   playing that start: rank 1 at the 10th birthday party, rank 2 when you take the G.O.A.T., rank 3 when you step out
   of the vault. What happens with the Goodsprings books on that start (when the player gets there later): to decide
