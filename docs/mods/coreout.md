@@ -146,8 +146,8 @@ exception).
 - **Traps are deadly** (user): no Perception/Explosives spotting bonus. Traps and mines should be one-hit-kill
   scary; trap damage goes up (numbers to set).
 - **Repair's parent stat: Perception** (user; vanilla uses Intelligence).
-- **Luck is pure chance** and ties to the world, not a skill. **Luck capped at 5** (user, 2026-11-29); whether the cap
-  also holds for implants / Intense Training is to decide.
+- **Luck is pure chance** and ties to the world, not a skill. **Luck stays 1-10, its effects are halved** (user, 2026-11-29;
+  replaces the earlier cap at 5). Implants and Intense Training can raise it as usual.
 
 ## Luck: what the engine does with it (fnv_decomp check, 2026-11-29)
 

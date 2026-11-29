@@ -74,13 +74,13 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 - **Open:** medium armor rules; how a script sees an unseen theft.
 
 ## 7. Luck  — status: audited (formulas found)
-- **Body:** pure chance, tied to the world, not a skill. **Halved** instead of capped (to confirm): crit
+- **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
   corrected while their menus are open. Table in `coreout.md`.
 - **World:** capture (planned), trade-good drop chance from cleared dungeons (proposal), casinos.
 - **Perks:** the critical-hit chain (Black Cat 25, Finesse 75, Better Criticals 150, Grim Reaper's Sprint 300,
   Silent Assassin 100 sneak crits). Cut: Mysterious Stranger, Miss Fortune (built).
-- **Open:** halve vs. cap; `fActorLuckSkillMult` and `fWortcraftChanceLuckDenom` still to trace.
+- **Open:** `fActorLuckSkillMult` and `fWortcraftChanceLuckDenom` still to trace.
 
 ## 8. General (no single stat)  — status: partly built
 - Challenge XP x5 / x3.7 (built), perk every 3 levels + cap 100 (built), 25 XP per skill check, cuts (built).
