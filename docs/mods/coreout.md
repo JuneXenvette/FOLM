@@ -119,6 +119,7 @@ race mod loading after CoreOut.esp drops the abilities.
 - **Sleep** builds faster at night, unless the player has Night Person.
 - **Thirst** climbs faster in the hottest hours of the day.
 - **Hunger** drains by Survival skill: the lower the skill, the faster it drains.
+- **Cyborg** (perk) also slows all needs by 5% (user, 2026-11-29).
 - Ties in with the planned Endurance rule (survival needs) above. To check when building: whether the Hardcore
   rates are game settings a script can change by the hour, or whether CoreOut adds/removes need points on a timer.
 
