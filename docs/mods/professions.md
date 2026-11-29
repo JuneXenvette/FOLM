@@ -101,6 +101,12 @@ not by stats. Their stat-like bonuses go to **skills only, never to S.P.E.C.I.A.
 (Luck +1 in casinos) becomes a skill bonus or a casino effect. Stacking with the stat sections: a profession's skill
 bonus adds on top of the skill; the stat ties (special-sections.md) still decide how well that skill works.
 
+**Unlocking (user idea, 2026-11-29):** a profession's first rank opens by doing its work, counted like a
+challenge (e.g. 5 merc quests unlock Mercenary). Uses the challenge machinery (perk-stages.md A5). Triggers per
+profession to decide.
+**Jack of All Trades (user, 2026-11-29):** a perk that unlocks the first rank of every profession. How it's earned
+is to decide.
+
 ## Perks (draft, 2026-11-28)
 
 Earned, not picked: each one switches on when your renown in that line of work reaches its rank (Life Path's
