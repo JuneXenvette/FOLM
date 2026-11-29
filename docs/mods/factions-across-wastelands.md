@@ -48,3 +48,16 @@ Republic of Dave. DLC: The Pitt (Ashur's raiders, trogs), Point Lookout (tribals
 
 Watch: every ending-dependent group needs the DLC's ending flag checked; groups at Hoover Dam must not break
 the battle's scripted fights.
+
+## Round 3 (user, 2026-11-29)
+
+- **Point Lookout:** groups stay home, but a few **special wild encounters with boss fights**, and a **Punga trader**
+  at the Capital Wasteland town closest to Point Lookout (town to pick).
+- **Brotherhood Outcasts in the Mojave:** not a fixed camp. They roam openly, the only ones who do; nobody knows
+  where they come from (fill in later). Their aim: keep the Brotherhood's original duties, unsure whether the
+  Mojave chapter still will.
+- **Honest Hearts endings, two values only:** the White Legs won -> White Legs at Cottonwood Cove; the player and
+  everyone ran away -> all the tribes are there (north of Vegas, the New Canaanites' church).
+- **Battle of Hoover Dam:** likely needs parts redone (fragile). Plus a **"blow up the dam" ending** (user). Vanilla
+  has no such ending as far as we know; if it's cut content or another mod's, find the source first, otherwise
+  it's a new ending we write. Big piece: its own plan.
