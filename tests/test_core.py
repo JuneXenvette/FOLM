@@ -511,6 +511,15 @@ class InstallerKinds(Temp):
         bain = self.zip("b.zip", {"00 Core/A.esp": "a", "10 Extra/B.esp": "b"})
         self.assertEqual(detect.detect(bain)["type"], "bain")
 
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_race_menu_presets_install(self):
+        """A pack of presets for Character Preset Menu is a Data folder of its own (mahPresetFemale, 2026-11-28)."""
+        from folm_core import detect
+        z = self.zip("presets.zip", {"RaceMenuPresets/rosa.preset": "x", "RaceMenuPresets/panam.preset": "y"})
+        self.assertEqual(detect.detect(z)["type"], "data")
+        name, r = self.m.install(z, "Presets")
+        self.assertTrue(os.path.exists(os.path.join(self.m.mods_dir, "Presets", "RaceMenuPresets", "rosa.preset")))
+
     def test_bare_plugin_installs_as_a_mod(self):
         """Some sites offer an update as just the .esp: it installs as a mod of its own."""
         esp = os.path.join(self.tmp, "Quest Mod.esp")

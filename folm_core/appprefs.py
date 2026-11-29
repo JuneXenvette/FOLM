@@ -9,6 +9,7 @@ import os
 
 DEFAULTS = {
     "watch_downloads": True,      # offer to install new mod files that appear in the download folders
+    "welcome_shown": False,       # the one-time thank-you on FOLM's first start
 }
 
 

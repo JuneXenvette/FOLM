@@ -29,6 +29,7 @@ DATA_DIRS = {
     "scripts", "strings", "video", "lodsettings", "trees", "facegen",
     "nvse", "fose", "config", "distantlod", "lsdata", "fonts", "grass",
     "landscape", "optionalmods", "characters",
+    "racemenupresets",          # Character Preset Menu's presets (Data\RaceMenuPresets\*.preset)
 }
 PLUGIN_EXTS = (".esm", ".esp")
 DATA_FILE_EXTS = PLUGIN_EXTS + (".bsa", ".override", ".ini", ".nam")

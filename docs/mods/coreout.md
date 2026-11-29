@@ -1,0 +1,115 @@
+# CoreOut (design, 2026-11-28)
+
+**CoreOut** is the immersion and difficulty mod (no adult content, so Nexus is fine). **Hardcore mode is always
+on**, and CoreOut is far beyond vanilla Very Hard. It has two presets:
+- **Core:** the brutal baseline. This is what Personal plays today: 2× lethality both ways, Hardcore, slow XP,
+  weapon Strength locks, reading, sex differences, pace.
+- **Grim:** even harsher on top of that: 3× lethality, hard skill barriers, Perception as accuracy, the reading
+  lock-out at low Intelligence, and the caps.
+
+**GrimOut** becomes the adult add-on: Sex Assault settings, safe autosave around scenes, and the capture system
+later. It sits on top of CoreOut and uses the Grim preset.
+
+## The start of the game: Core or Grim instead of Casual or Hardcore
+
+The vanilla prompt is the message `VCG01CasualHardcoreMessage` (FalloutNV.esm 11E661). It's shown by
+`VCG01CasualHardcoreMessageSCRIPT` at Doc Mitchell's, and by TTW's copy `TTWCG01CasualHardcoreMessageSCRIPT` at the
+Capital Wasteland start. Button 0 sets Hardcore off; button 1 sets it on.
+
+CoreOut.esp overrides **only the message**: new text ("How do you want to survive the wasteland? Hardcore is always
+on.") and the buttons **Core** (button 0) / **Grim** (button 1). Neither vanilla's script nor TTW's is touched.
+
+How the choice is read: the prompt's activator sets its script variable `bModeSet` once you've answered. The placed
+activators are FalloutNV.esm `11F293` and TaleOfTwoWastelands.esm `01C9F3`. CoreOut polls
+`GetRefVariable "bModeSet"` on both until one is set. Then `IsHardcore` tells the button (on = Grim, off = Core).
+CoreOut sets the preset global `COPreset` (0 Core, 1 Grim) and **turns Hardcore on** (`SetHardcore 1`) either way.
+
+Hardcore always on: on every load, if Hardcore is off, CoreOut turns it back on, with a message.
+
+On a save that started before CoreOut, there's no prompt. The preset defaults to Grim when GrimOut is installed,
+Core otherwise. The MCM can change it.
+
+## The same rules for NPCs: race abilities
+
+A **CoreOut ability** (SPEL, type Ability) goes into every human race's ability list (RACE `SPLO`). Every NPC and the
+player get it, and each effect switches on per actor through its conditions (the actor's own stats, its sex, and
+the `COPreset` global). It reuses the game's own effects:
+- `IncreaseStrength` / `ReduceStrength`;
+- `IncreasePerception` / `ReducePerception`;
+- `IncreaseAgility` / `ReduceAgility`;
+- `IncreaseMeleeDamage` / `IncreaseUnarmedDamage`;
+- `IncreaseSpeedMult`;
+- `IncreaseSkill*` / `ReduceSkill*` for the weapon skills.
+
+So there's one system for everyone, and the player's scripted bonuses move into it. The Conflict Patch learns to
+merge race `SPLO` lists, so other race mods keep their abilities.
+
+What stays player-only (scripts): weapon lock-outs (NPCs keep their loadouts, or they'd end up unarmed), reading,
+XP, pace, and base caps (an ability can only push a stat down, which is how caps work for NPCs).
+
+## The stats
+
+| Stat | Core (everyone) | Grim (everyone) |
+|---|---|---|
+| **Sex** | women: Agility +1, Speed +3%, Strength capped at 8; men: Strength +1, Speed −3%, Melee/Unarmed +2, Agility capped at 8 | same |
+| **Strength** | melee and unarmed damage +1 per point above 5 (−1 below 5); weapon Strength is a hard lock (player) | same |
+| **Perception** | hard locks need Perception 6, very hard need 8 (player) | **accuracy**: weapon skills −3 per point below 5, +2 per point above 5 (everyone) |
+| **Endurance** | — | survival needs build faster below 5 and slower above 5 (player, Hardcore) |
+| **Charisma** | companions: 1 below Charisma 4, the full roster from 7 (player) | same |
+| **Intelligence** | reading: can't read at 4 or lower, 9 doubles, 10 doubles + longer + 1 (player) | same, plus hard terminals need Intelligence 6 / 8 (player) |
+| **Agility** | — | low Agility: sneaking in heavy armor nearly impossible (everyone, via condition) |
+| **Luck** | — | the capture system's odds (later) |
+| **Skills** | vanilla requirements | **barriers**: weapon skill is a hard lock; Explosives 25 for grenades and mines; Medicine 50 for doctor's bags and super stimpaks; Science 50 to repair energy weapons |
+| **Lethality** | 2× damage both ways, at every difficulty | 3× both ways |
+| **XP** | quests 1.75×, other XP 0.5×, half skill points, 3 perks every 3 levels | the same |
+
+## Rule: quest items skip every requirement (user, 2026-11-29)
+
+Weapon requirements (Strength, skill) and trait locks must never block a quest item or a weapon a quest needs, or
+the quest can break. Check the quest-item flag, plus a list for quest weapons that aren't flagged.
+**Built 2026-11-29 (untested in game):** WeapCheck.gek skips any weapon with the quest-item flag (`IsQuestItem`)
+and the 15 quest tools in `QUEST_WEAPONS` (Euclid's C-Finder, the R9000 cameras, binoculars, shovels, the Honest
+Hearts and Lonesome Road detonators, the Transportalponder, Vault 101's BB gun, rolling pin and slasher knife),
+found by scanning every quest script for weapons it makes the player equip.
+
+## No compass markers (user, 2026-11-29)
+
+Remove the **quest markers** from the compass, and the **location ticks** along the bottom of the compass. You
+find your way with the map and the compass directions. How (to research): the HUD compass is the game's
+hudmainmenu; Vanilla UI Plus may have settings for it, else a UI tweak (SetUIFloat on the compass markers, or an
+XML override). Map markers stay.
+
+## Our own quick start (planned, user 2026-11-28)
+
+TTW Quick Start skips TTW's Capital/Mojave choice and the vault childhood. CoreOut gets its own quick start that
+keeps the choice and still gives what the skipped scenes would. Plan: [coreout-quick-start.md](coreout-quick-start.md).
+
+## Home Sweet Home joins CoreOut (user, 2026-11-28)
+
+Home Sweet Home stops being its own release and becomes part of CoreOut: a **Home** page in CoreOut's MCM, its
+scripts under CoreOut's folder, its record and settings kept (players who had HSH keep their home and record).
+- **Break-ins are off by default and only ever on by the player's choice.** No preset turns them on, Grim
+  included. Road weariness stays a switch too (off by default).
+- Still no plugin needed for the home part.
+- To do when building it: move HSH's .gek files and MCM page into make_coreout.py, carry over the saved
+  values from the "HSH" map and HSH's aux variables, retire the separate HSH mod in Personal, and fix HSH's
+  compile report the same way as CoreOut's.
+
+## Status (2026-11-28): built and installed in Personal, waiting on one full test session
+
+- `tools/make_coreout.py`: the scripts. Presets, Hardcore always on, the start prompt reader, lethality, XP, perks,
+  weapon requirements, reading, sex differences, pace, the free camera, the Perception lock gate, and for Grim the
+  Perception accuracy, the Medicine 50 gate (Doctor's Bag, Super Stimpak) and the Intelligence terminal gate.
+- `tools/make_coreout_esp.py`: CoreOut.esp. The reworded prompt (both starts use message 11E661), the globals
+  `COPreset` / `CONoSex`, three abilities on 21 human races (sex differences for NPCs; Strength to melee/unarmed
+  damage for everyone; Grim Perception accuracy for NPCs), and three "reduce" effects vanilla lacks.
+  The player's sex differences stay scripted (base values), so the sex ability skips the player.
+- GrimOut 2.0 (personal) keeps the adult parts and switches an automatic preset to Grim.
+- Conflict Patch: race `SPLO` merges as a list, also when the winning race has none.
+
+Not built yet from the table above: Endurance (survival needs), Charisma (companion limit), Agility (sneaking in
+heavy armor), Luck (capture), and the Grim skill barriers for Explosives and Science.
+
+Checks after the test session: NPC stat effects (`GetAV` in the console), the start prompt (new game), the preset
+switch, the gates. If CoreOut goes public later, the race overrides need a note: without FOLM's Conflict Patch, a
+race mod loading after CoreOut.esp drops the abilities.

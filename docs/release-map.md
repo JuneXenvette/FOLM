@@ -1,0 +1,23 @@
+# Release map (user, 2026-11-28)
+
+The order things go public in. It decides what we work on: whatever the next release needs comes first.
+
+| # | Release | Where | Needs | Deadline |
+|---|---|---|---|---|
+| 1 | **Second Wind, soft launch (alpha/beta)** | Nexus + GitHub | the Second Wind tool (the FPS/memory log) only, marked alpha/beta, credit to NVHR up front. The heap add-on comes later, once the tool has gathered enough data (user, 2026-11-28) | **end of December (2026-12-31)** |
+| 2 | **CoreOut** | Nexus | Second Wind (early release) and TTW as requirements; one full test session (CHECKLIST); the perk rework; a plain mod list and Stewie settings on the page | when finished |
+| 3 | **GrimOut** | LoversLab | CoreOut | when finished |
+
+**Lists:** [mods/coreout-release-list.md](mods/coreout-release-list.md) (CoreOut). GrimOut's list is private, in
+`~/FOLM-personal/grimout/release-list-loverslab.md`.
+
+**Later, not on the map yet:** NPC Perks (its own plugin; staged bosses), FOLM Camera, the CoreOut/GrimOut master
+patches (built by FOLM on each player's PC), Professions as its own release. (Home Sweet Home is no longer its own release: it's part of CoreOut, 2026-11-28.)
+
+## What "soft launch" means for Second Wind
+
+- Labelled alpha/beta on the page; known limits listed honestly.
+- Only what's tested in the game ships. Untested layers stay out until they are.
+- Linux first is the development order; a Windows player can still install it (it's a plain NVSE plugin), but the
+  page says where it's been tested.
+- The NVHR credit text from the road map goes on the page and in the README.

@@ -200,3 +200,17 @@ Prostitution for Fallout 3). The report names them, so it's clear how much hand 
   dark distant terrain. Fixed by hand with `tools/lod_brightness.py` (measure) and `tools/dxt1_brighten.c` (scale
   DXT1 end colors per world). FOLM's LOD step should do this after every generation: measure each world against
   the game's LOD, and offer to rebalance it.
+
+- **Cheat Terminal: find other mods' items quickly (user, 2026-11-28).** Item lists are one long sequence: scroll to
+  the bottom, not there, scroll up, Next, repeat. Group items by the plugin that adds them (a "From mod" page
+  listing mods, then that mod's items by category), plus a sort by name, so a mod's items are two clicks away.
+
+- **Done 2026-11-28:** ~~Installer doesn't recognize `RaceMenuPresets/`~~ (added to DATA_DIRS, test_race_menu_presets_install).
+  Was: mahPresetFemale (presets for Character Preset Menu,
+  read from Data\RaceMenuPresets) was refused as "not a New Vegas mod". Add RaceMenuPresets to the known Data
+  folders in detect.py.
+
+- **Lock the load order (user idea, 2026-11-28).** Today every deploy re-sorts with LOOT's rules: stable while nothing
+  changes, but a LOOT masterlist update could move plugins that were placed on purpose. A per-profile "locked
+  order": deploy keeps the saved order exactly, new plugins are slotted in by LOOT's rules and listed, and the lock
+  can be refreshed on purpose. Snapshot so far: ~/FOLM-personal/modlists/Personal 2026-11-28 plugins.txt.

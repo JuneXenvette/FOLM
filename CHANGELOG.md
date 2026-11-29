@@ -5,6 +5,9 @@ What changed in each FOLM release. The newest is on top.
 ## Next version (not released yet)
 
 ### New
+- **A thank-you on first start.** The first time FOLM opens, it thanks you and links to the Posts section
+  of FOLM's Nexus page for ideas and recommendations, asks you to share FOLM with other Linux players, and
+  says what's next (The Elder Scrolls; a fully modded Skyrim after a PC upgrade). It shows once, never again.
 - **The low-memory save says so in the game.** When FOLM has the game save itself because its memory
   is nearly full, a message in the corner of the screen now tells you ("memory nearly full, so your
   game was saved"). The desktop warning was easy to miss in fullscreen.

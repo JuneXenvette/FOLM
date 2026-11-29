@@ -29,6 +29,8 @@ from PySide6.QtWidgets import (                                         # noqa: 
 from folm_core.manager import CATEGORIES, EDITIONS, FolmError, Manager  # noqa: E402
 from folm_core import appprefs, helpdocs, look as look_mod, version                        # noqa: E402
 
+NEXUS_PAGE = "https://www.nexusmods.com/newvegas/mods/100583"   # FOLM on Nexus
+
 APP_NAME = "FOLM"
 EDITION_LABELS = {"courier": "Courier — New Vegas", "wanderer": "Wanderer — Fallout 3"}
 WIN, LOSE = QColor("#3fa34d"), QColor("#d08a2b")
@@ -946,6 +948,29 @@ class Main(QMainWindow):
         self.dl_queue = []
         self.statusBar().addPermanentWidget(self.dl_notice)
         self.statusBar().addPermanentWidget(QLabel("Drop a mod file anywhere on this window to install it "))
+
+    def welcome(self):
+        """Once ever (app.json): thank the player and point them to the mod page's Posts section."""
+        try:
+            if appprefs.get(self.m_home(), "welcome_shown"):
+                return
+            appprefs.set(self.m_home(), "welcome_shown", True)
+        except OSError:
+            return
+        box = QMessageBox(self)
+        box.setWindowTitle("Welcome to FOLM")
+        box.setIcon(QMessageBox.Information)
+        box.setTextFormat(Qt.RichText)
+        box.setText(f"<p><b>Thank you for downloading FOLM!</b></p><p>If you have any ideas or recommendations, please "
+                    f"post them in the <a href=\"{NEXUS_PAGE}?tab=posts\">Posts section</a> of FOLM's mod page.</p>"
+                    "<p>Know someone on Linux who wants to play Fallout 3 or New Vegas? Please share FOLM with them "
+                    "and with other Linux players.</p>"
+                    "<p>Coming next: The Elder Scrolls. Once my PC is upgraded, I'm taking on a fully modded "
+                    "Skyrim.</p>")
+        label = box.findChild(QLabel, "qt_msgbox_label")
+        if label is not None:
+            label.setOpenExternalLinks(True)
+        box.exec()
 
     # ---------------------------------------------------------------- look (Settings → Personalize…)
     def m_home(self):
@@ -2343,6 +2368,7 @@ def main():
     app.setDesktopFileName("folm")
     w = Main()
     w.show()
+    QTimer.singleShot(0, w.welcome)
     sys.exit(app.exec())
 
 

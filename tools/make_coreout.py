@@ -1,0 +1,978 @@
+#!/usr/bin/env python3
+"""Build "CoreOut": a brutal, immersive wasteland for Fallout: New Vegas and TTW. Hardcore mode is always on, and the
+game is far harder than vanilla Very Hard. No adult content (GrimOut is the adult add-on on top of it).
+
+Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Grim"), or in the MCM:
+- Core: the brutal baseline.
+- Grim: harsher still (GrimOut sets it).
+
+| | Core | Grim |
+|---|---|---|
+| Lethality (damage dealt and taken, every difficulty) | 2x | 3x |
+| Hardcore mode | always on | always on |
+| XP: quests / everything else | 1.75x / 0.5x | the same |
+| Skill points, perks | half; one perk every three levels, level cap 100 | the same |
+| Weapon requirements | Strength is a hard lock | Strength and skill are hard locks |
+| Locks | Hard needs Perception 6, Very Hard 8 | the same |
+| Terminals | vanilla | Hard needs Intelligence 6, Very Hard 8 |
+| Accuracy | vanilla | weapon skills -3 per Perception below 5, +2 above 5 |
+| Medicine | vanilla | Doctor's Bag and Super Stimpak need Medicine 50 |
+| Reading | Intelligence 4 or lower can't read; 9 doubles; 10 doubles, magazines last longer, books +1 | the same |
+| Companions | always essential (knocked out, never killed) | the same |
+| Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
+
+Also: pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
+carry slower backpedaling, harsher prices, half skill points, one perk point per perk level and the XP rate.
+
+How it fits together:
+- gr_coreout.txt (once per game start) registers the handlers; ln_coreout.txt (every load) applies this save's
+  settings.
+- The preset is player aux var COPreset (0 not set yet, 1 Core, 2 Grim). On a new game, Start.gek reads the
+  Hardcore prompt's answer from its activator (GetRefVariable "bModeSet"; FalloutNV.esm 11F293, TTW 01C9F3): Hardcore
+  on = Grim, off = Core. Then it turns Hardcore on either way. On an older save, the preset defaults to Core, and
+  GrimOut switches it to Grim. A save left without an answer for a game day (quick-start mods) gets Core.
+- CoreOut.esp (built separately: plugin records) rewords the prompt and gives every actor the same stat rules
+  through a race ability.
+- The aux var names (GOLeth, GOPace, GOWReq, GOSx...) are the ones GrimOut 1.8-1.13 used, so existing saves carry
+  their choices over.
+
+Pause menu > Mod Config > CoreOut. Handlers compile at game start; errors go to CoreOut-compile.txt in the game
+folder.
+usage: make_coreout.py [OUT_DIR]   (default ~/FOLM-uploads/build/coreout)
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_cheat_holotape as old  # noqa: E402  (check(): block balance + 512-char brackets)
+
+VERSION = "1.0-test"
+MAP = "CoreOut"
+DIFFS = ["VE", "E", "N", "H", "VH"]
+VANILLA_TO = [0.5, 0.75, 1.0, 1.5, 2.0]     # damage you take, per difficulty
+VANILLA_BY = [2.0, 1.5, 1.0, 0.75, 0.5]     # damage you deal
+# index 0 is the default (an unset value reads as 0)
+LETHAL = [("Core: 2x both ways", 2.0), ("Grim: 3x both ways", 3.0),
+          ("Hard: 1.5x both ways", 1.5), ("Vanilla (difficulty decides)", None)]
+# walking/running pace: the player's base SpeedMult (100 = vanilla); index 0 is the default
+PACE = [("Trek: 85% (a long walk across the wasteland)", 85), ("Slog: 75%", 75), ("Normal: 100%", 100)]
+
+
+def gmst_lines(indent):
+    out = []
+    for i, (_, mult) in enumerate(LETHAL):
+        out.append(f"{indent}{'if' if i == 0 else 'elseif'} iL == {i}")
+        for k, d in enumerate(DIFFS):
+            to = VANILLA_TO[k] if mult is None else mult
+            by = VANILLA_BY[k] if mult is None else mult
+            out.append(f'{indent}    SetNumericGameSetting "fDiffMultHPToPC{d}" {to}')
+            out.append(f'{indent}    SetNumericGameSetting "fDiffMultHPByPC{d}" {by}')
+    out.append(f"{indent}endif")
+    return "\n".join(out)
+
+
+GR = r"""; CoreOut: hook the pause menu and load screens, then check every handler compiles.
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\Open.gek") 1 1013
+Call (CompileScript "CoreOut\Diag.gek")
+SetOnKeyDownEventHandler (CompileScript "CoreOut\FreeCam.gek") 1 82
+SetEventHandler "OnActorEquip" (CompileScript "CoreOut\WeapEquip.gek")
+SetGameMainLoopCallback (CompileScript "CoreOut\WeapLoop.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\ReadLoop.gek") 1 120 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Start.gek") 1 60 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Team.gek") 1 300 1
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CCEF2")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4A4")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4A6")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4A7")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4A8")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4A9")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4AA")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4AB")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4AC")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4AD")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4AE")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4AF")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B0")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B1")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "135689")
+"""
+LN = r"""; CoreOut: apply this save's lethality on every load and new game.
+Call (CompileScript "CoreOut\Apply.gek")
+Call (CompileScript "CoreOut\Perks.gek")
+if IsModLoaded "TaleOfTwoWastelands.esm"
+    Call (CompileScript "CoreOut\TTWPerks.gek")
+endif
+Call (CompileScript "CoreOut\Pace.gek")
+Call (CompileScript "CoreOut\XP.gek")
+Call (CompileScript "CoreOut\Sex.gek")
+Call (CompileScript "CoreOut\Acc.gek")
+Call (CompileScript "CoreOut\Meds.gek")
+Call (CompileScript "CoreOut\Glob.gek")
+"""
+
+UDF = {}
+UDF["Apply.gek"] = f"""; Set the damage multipliers from this save's choice (player aux var GOLeth; 0 = Grim).
+int iL
+
+Begin Function {{}}
+    let iL := player.AuxVarGetFlt "GOLeth"
+{gmst_lines("    ")}
+End
+"""
+
+XP_SETTINGS = ['iXPRewardKillOpponentVeryEasy', 'iXPRewardKillOpponentEasy', 'iXPRewardKillOpponentAverage', 'iXPRewardKillOpponentHard', 'iXPRewardKillOpponentVeryHard', 'iXPRewardKillNPCVeryEasy', 'iXPRewardKillNPCEasy', 'iXPRewardKillNPCAverage', 'iXPRewardKillNPCHard', 'iXPRewardKillNPCVeryHard', 'iXPRewardPickLockVeryEasy', 'iXPRewardPickLockEasy', 'iXPRewardPickLockAverage', 'iXPRewardPickLockHard', 'iXPRewardPickLockVeryHard', 'iXPRewardHackComputerVeryEasy', 'iXPRewardHackComputerEasy', 'iXPRewardHackComputerAverage', 'iXPRewardHackComputerHard', 'iXPRewardHackComputerVeryHard', 'iXPRewardSpeechChallengeVeryEasy', 'iXPRewardSpeechChallengeEasy', 'iXPRewardSpeechChallengeAverage', 'iXPRewardSpeechChallengeHard', 'iXPRewardSpeechChallengeVeryHard', 'iXPRewardKillOpponent', 'iXPRewardPickLock', 'iXPRewardHackComputer', 'iXPRewardDiscoverMapMarker', 'iXPRewardDiscoverSecretArea']
+QUEST_XP = 1.75          # Stewie Tweaks fXPMultiplier: every scripted RewardXP (quests, scripted rewards)
+OTHER_XP = 0.5           # what kills, lockpicks, hacking, speech checks and discoveries should come to
+
+
+def xp_lines(indent):
+    """Scale the game's own XP settings so they net OTHER_XP under the QUEST_XP multiplier. The original values are
+    read once per game session (aux vars starting with * aren't saved), so loading again never compounds it."""
+    out = []
+    factor = round(OTHER_XP / QUEST_XP, 4)
+    for n in XP_SETTINGS:
+        out += [f'{indent}if eval (PlayerREF.AuxVarGetFlt "*GX{n[9:]}") == 0',
+                f'{indent}    PlayerREF.AuxVarSetFlt "*GX{n[9:]}" ((GetNumericGameSetting "{n}") + 0.001)',
+                f"{indent}endif",
+                f'{indent}SetNumericGameSetting "{n}" (Floor ((PlayerREF.AuxVarGetFlt "*GX{n[9:]}") * {factor} + 0.5))']
+    return "\n".join(out)
+
+
+UDF["XP.gek"] = f"""; Quests at 1.75x, everything else at half (1.11). Stewie Tweaks multiplies ALL XP by fXPMultiplier = 1.75;
+; this scales the game's own XP settings (kills, lockpicks, hacking, speech checks, discoveries) to {round(OTHER_XP/QUEST_XP, 4)} of
+; their originals, so they come to 0.5x. Scripted RewardXP (quest stages) keeps the full 1.75x.
+Begin Function {{}}
+{xp_lines("    ")}
+End
+"""
+
+# 1.12: weapon requirements. WREQ option: 0 = Strength only (default), 1 = Strength and skill, 2 = off.
+WREQ = [("Strength only (skill: vanilla penalties)", 0), ("Strength and skill", 1), ("Off (vanilla)", 2)]
+
+UDF["WeapCheck.gek"] = """; Can the player use this weapon? (1.12) Returns 1 if yes, else 0 after unequipping it with a message.
+; Strength is a hard requirement; skill too if the MCM says so (aux GOWReq: 0 strength only, 1 both, 2 off).
+; Buffs count (Buffout, power armor), so a weak courier can still use a heavy gun while they last.
+ref rWeap
+int iMode
+int iNeed
+int iAV
+int iQuest
+float fHave
+
+Begin Function {rWeap}
+    SetFunctionValue 1
+    if eval (IsFormValid rWeap) == 0
+        return
+    endif
+    if eval (GetObjectType rWeap) != 40
+        return
+    endif
+    ; quest items and the tools quests make you use never get locked (user rule, 2026-11-29)
+    if eval (IsQuestItem rWeap)
+        return
+    endif
+    let iQuest := Call (CompileScript "CoreOut\\QuestWeap.gek") rWeap
+    if iQuest
+        return
+    endif
+    let iMode := player.AuxVarGetFlt "GOWReq"
+    if iMode == 2
+        return
+    endif
+    let iNeed := GetWeaponRequiredStrength rWeap
+    if eval iNeed > 0 && (player.GetAV Strength) < iNeed
+        player.UnequipItem rWeap 0 1
+        MessageEx "Too heavy for you: %n needs Strength %g." rWeap iNeed
+        SetFunctionValue 0
+        return
+    endif
+    if iMode == 1
+        let iNeed := GetWeaponRequiredSkill rWeap
+        let iAV := GetWeaponSkill rWeap
+        let fHave := 100
+        if iAV == 32
+            let fHave := player.GetAV Barter
+        elseif iAV == 33
+            let fHave := player.GetAV BigGuns
+        elseif iAV == 34
+            let fHave := player.GetAV EnergyWeapons
+        elseif iAV == 35
+            let fHave := player.GetAV Explosives
+        elseif iAV == 36
+            let fHave := player.GetAV Lockpick
+        elseif iAV == 37
+            let fHave := player.GetAV Medicine
+        elseif iAV == 38
+            let fHave := player.GetAV MeleeWeapons
+        elseif iAV == 39
+            let fHave := player.GetAV Repair
+        elseif iAV == 40
+            let fHave := player.GetAV Science
+        elseif iAV == 41
+            let fHave := player.GetAV Guns
+        elseif iAV == 42
+            let fHave := player.GetAV Sneak
+        elseif iAV == 43
+            let fHave := player.GetAV Speech
+        elseif iAV == 44
+            let fHave := player.GetAV Survival
+        elseif iAV == 45
+            let fHave := player.GetAV Unarmed
+        endif
+        if iNeed > 0 && fHave < iNeed
+            player.UnequipItem rWeap 0 1
+            MessageEx "You don't know how to handle %n yet: it needs skill %g." rWeap iNeed
+            SetFunctionValue 0
+        endif
+    endif
+End
+"""
+
+# Weapons quests make the player use that aren't flagged as quest items (checked in the game data, 2026-11-29),
+# plus the flagged ones for safety. WeapCheck never locks these (user rule: quest items skip every requirement).
+QUEST_WEAPONS = [("FalloutNV.esm", "14EB3C"),   # Euclid's C-Finder
+                 ("FalloutNV.esm", "13621D"), ("FalloutNV.esm", "11A208"),   # R9000 camera, Codac R9000
+                 ("FalloutNV.esm", "0E6346"),   # Binoculars
+                 ("FalloutNV.esm", "11E46F"), ("FalloutNV.esm", "0F204A"),   # Shovels
+                 ("PointLookout.esm", "0082B5"), ("PointLookout.esm", "00D5A8"),   # Point Lookout shovels
+                 ("HonestHearts.esm", "010BEF"), ("HonestHearts.esm", "01031A"),   # Honest Hearts detonators
+                 ("LonesomeRoad.esm", "007670"),   # Laser Detonator
+                 ("OldWorldBlues.esm", "00E1B0"),   # Transportalponder
+                 ("FalloutNV.esm", "0C0327"),   # BB gun (Vault 101 birthday)
+                 ("Fallout3.esm", "029769"), ("Fallout3.esm", "02869C")]   # Rolling Pin, Slasher Knife (Vault 101)
+
+
+def questweap_gek():
+    out = ["; Returns 1 if this weapon is one a quest makes the player use (see QUEST_WEAPONS in make_coreout.py).",
+           "ref rWeap", "ref rQ", "", "Begin Function {rWeap}", "    SetFunctionValue 0"]
+    for mod, fid in QUEST_WEAPONS:
+        out += [f'    let rQ := GetFormFromMod "{mod}" "{fid}"',
+                "    if eval (IsFormValid rQ) && rQ == rWeap",
+                "        SetFunctionValue 1",
+                "        return",
+                "    endif"]
+    out += ["End", ""]
+    return "\n".join(out)
+
+
+UDF["WeapEquip.gek"] = """; JIP OnActorEquip: the player equips something; check weapons (1.12).
+ref rActor
+ref rItem
+
+Begin Function {rActor, rItem}
+    if eval rActor != PlayerREF
+        return
+    endif
+    if eval (GetObjectType rItem) == 40
+        Call (CompileScript "CoreOut\\WeapCheck.gek") rItem
+    endif
+End
+"""
+
+UDF["WeapLoop.gek"] = """; Every 300 frames: the weapon in hand still allowed? Strength can drop (Buffout wears off, power armor off),
+; and a save may load with a heavy weapon equipped (1.12).
+ref rWeap
+
+Begin Function {}
+    if MenuMode
+        return
+    endif
+    let rWeap := player.GetEquippedObject 5
+    if eval (IsFormValid rWeap)
+        Call (CompileScript "CoreOut\\WeapCheck.gek") rWeap
+    endif
+    Call (CompileScript "CoreOut\\Acc.gek")
+    Call (CompileScript "CoreOut\\Meds.gek")
+End
+"""
+
+UDF["WReq.gek"] = """; MCM: weapon requirements mode picked. Keep it with the save, check the weapon in hand now.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+ref rWeap
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    player.AuxVarSetFlt "GOWReq" (AuxStringMapGetFlt "CoreOut" "wreq")
+    let rWeap := player.GetEquippedObject 5
+    if eval (IsFormValid rWeap)
+        Call (CompileScript "CoreOut\\WeapCheck.gek") rWeap
+    endif
+End
+"""
+
+
+# 1.13: reading depends on Intelligence (current, so Mentats help). Tiers: 0 = INT <= 4 (can't read), 1 = 5-8 (vanilla),
+# 2 = 9 (double), 3 = 10+ (double; magazines last 1.5x; books +1 more point).
+MAGS = ["0EC4A4", "0EC4A6", "0EC4A7", "0EC4A8", "0EC4A9", "0EC4AA", "0EC4AB", "0EC4AC", "0EC4AD", "0EC4AE",
+        "0EC4AF", "0EC4B0", "0EC4B1", "135689"]
+SKILLS = [("Barter", "034042"), ("BigGuns", "034048"), ("EnergyWeapons", "034041"), ("Explosives", "06A80C"),
+          ("Lockpick", "034046"), ("Medicine", "034043"), ("MeleeWeapons", "034040"), ("Repair", "03403D"),
+          ("Science", "03403C"), ("Guns", "03403E"), ("Sneak", "034045"), ("Speech", "034044"),
+          ("Survival", "160227"), ("Unarmed", "03403F")]      # (actor value, a FalloutNV.esm skill book for it)
+MAG_MAG = [0, 1, 2, 2]     # magnitude multiplier per tier
+MAG_DUR = [1, 1, 1, 1.5]   # duration multiplier per tier
+
+
+def read_tier_lines(indent):
+    return "\n".join([f"{indent}let iInt := player.GetAV Intelligence",
+                      f"{indent}if iInt <= 4", f"{indent}    let iTier := 0",
+                      f"{indent}elseif iInt <= 8", f"{indent}    let iTier := 1",
+                      f"{indent}elseif iInt == 9", f"{indent}    let iTier := 2",
+                      f"{indent}else", f"{indent}    let iTier := 3", f"{indent}endif"])
+
+
+def mags_gek():
+    out = ["; Set every skill magazine's strength from the player's Intelligence tier (1.13). Originals are read once per",
+           "; session (*GOMm / *GOMd aux vars aren't saved), so it never compounds. Only acts when the tier changes.",
+           "int iInt", "int iTier", "ref rMag", "", "Begin Function {}", read_tier_lines("    "),
+           '    if eval iTier == (PlayerREF.AuxVarGetFlt "*GORdTier") - 1',
+           "        return",
+           "    endif",
+           '    PlayerREF.AuxVarSetFlt "*GORdTier" (iTier + 1)']
+    for i, fid in enumerate(MAGS):
+        out += [f'    let rMag := GetFormFromMod "FalloutNV.esm" "{fid}"',
+                "    if eval (IsFormValid rMag)",
+                f'        if eval (PlayerREF.AuxVarGetFlt "*GOMm{i}") == 0',
+                f'            PlayerREF.AuxVarSetFlt "*GOMm{i}" ((GetNthEffectTraitNumeric rMag 0 0) + 0.001)',
+                f'            PlayerREF.AuxVarSetFlt "*GOMd{i}" ((GetNthEffectTraitNumeric rMag 0 2) + 0.001)',
+                "        endif"]
+        for t in range(4):
+            out += [f"        {'if' if t == 0 else 'elseif'} iTier == {t}",
+                    f'            SetNthEffectTraitNumeric rMag 0 0 (Floor ((PlayerREF.AuxVarGetFlt "*GOMm{i}") * {MAG_MAG[t]}))',
+                    f'            SetNthEffectTraitNumeric rMag 0 2 (Floor ((PlayerREF.AuxVarGetFlt "*GOMd{i}") * {MAG_DUR[t]}))']
+        out += ["        endif", "    endif"]
+    out += ["End", ""]
+    return "\n".join(out)
+
+
+def readloop_gek():
+    out = ["; Every 120 frames (1.13): magazines follow the Intelligence tier; a skill book just read (Books Read went up)",
+           "; gets adjusted: INT <= 4 takes its points back and returns the book, 9 doubles them, 10 doubles them +1.",
+           "int iInt", "int iTier", "float fBooks", "float fNow", "float fOld", "float fGot", "ref rBook", "",
+           "Begin Function {}",
+           "    if MenuMode",
+           "        return",
+           "    endif",
+           '    Call (CompileScript "CoreOut\\Mags.gek")',
+           '    set fBooks to GetPCMiscStat "Books Read"',
+           '    if eval (PlayerREF.AuxVarGetFlt "*GOBooks") > 0 && fBooks > ((PlayerREF.AuxVarGetFlt "*GOBooks") - 1)',
+           read_tier_lines("        ")]
+    for av, book in SKILLS:
+        out += [f"        let fNow := player.GetBaseAV {av}",
+                f'        let fOld := PlayerREF.AuxVarGetFlt "*GOSk{av}"',
+                "        let fGot := fNow - fOld",
+                "        if fGot >= 3 && fGot <= 8",
+                "            if iTier == 0",
+                f"                player.ModBaseAV {av} (0 - fGot)",
+                f'                player.AddItem (GetFormFromMod "FalloutNV.esm" "{book}") 1 1',
+                '                MessageEx "The words swim on the page. You can\'t make sense of it."',
+                "            elseif iTier == 2",
+                f"                player.ModBaseAV {av} fGot",
+                '                MessageEx "You take in every word: double the skill from that book."',
+                "            elseif iTier == 3",
+                f"                player.ModBaseAV {av} (fGot + 1)",
+                '                MessageEx "You take in every word, and then some: double the skill from that book, +1."',
+                "            endif",
+                "        endif"]
+    out += ["    endif",
+            '    PlayerREF.AuxVarSetFlt "*GOBooks" (fBooks + 1)']
+    out += [f'    PlayerREF.AuxVarSetFlt "*GOSk{av}" (player.GetBaseAV {av})' for av, _ in SKILLS]
+    out += ["End", ""]
+    return "\n".join(out)
+
+
+UDF["ReadUse.gek"] = """; JIP: a skill magazine was used (1.13). Too dim to read it (Intelligence 4 or lower): it's handed back.
+ref rItem
+
+Begin Function {rItem}
+    if eval (player.GetAV Intelligence) <= 4
+        player.AddItem rItem 1 1
+        MessageEx "The words swim on the page. You can't make sense of it."
+    endif
+End
+"""
+
+# 1.13: sex differences. Women: Agility +1, Strength base capped at 8, a little faster (Pace +3).
+# Men: Strength +1, Melee and Unarmed damage +2, Agility base capped at 8, a little slower (Pace -3).
+UDF["Sex.gek"] = """; Sex differences (1.13). Bonuses are tracked (aux GOSx: 0 none, 1 female set, 2 male set) so they never stack;
+; the caps trim the base value. MCM key nosex = 1 switches it all off (and removes the bonuses).
+int iWant
+int iHave
+float fBase
+
+Begin Function {}
+    if eval (IsFormValid (player.GetParentCell)) == 0
+        return
+    endif
+    let iWant := 2
+    if eval (player.GetIsSex Female)
+        let iWant := 1
+    endif
+    if eval (AuxStringMapGetFlt "CoreOut" "nosex") == 1
+        let iWant := 0
+    endif
+    let iHave := player.AuxVarGetFlt "GOSx"
+    if iHave != iWant
+        if iHave == 1
+            player.ModAV Agility -1
+        elseif iHave == 2
+            player.ModAV Strength -1
+            player.ModAV MeleeDamage -2
+            player.ModAV UnarmedDamage -2
+        endif
+        if iWant == 1
+            player.ModAV Agility 1
+        elseif iWant == 2
+            player.ModAV Strength 1
+            player.ModAV MeleeDamage 2
+            player.ModAV UnarmedDamage 2
+        endif
+        player.AuxVarSetFlt "GOSx" iWant
+    endif
+    if iWant == 1
+        let fBase := player.GetBaseAV Strength
+        if fBase > 8
+            player.ModBaseAV Strength (8 - fBase)
+            MessageEx "Your Strength can't go past 8."
+        endif
+    elseif iWant == 2
+        let fBase := player.GetBaseAV Agility
+        if fBase > 8
+            player.ModBaseAV Agility (8 - fBase)
+            MessageEx "Your Agility can't go past 8."
+        endif
+    endif
+End
+"""
+
+UDF["SexSet.gek"] = """; MCM: sex differences switched (1.13). Apply now, and the walking pace with it.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    Call (CompileScript "CoreOut\\Sex.gek")
+    Call (CompileScript "CoreOut\\Pace.gek")
+    Call (CompileScript "CoreOut\\Glob.gek")
+End
+"""
+
+
+PRESETS = [("Core: the brutal baseline", 1), ("Grim: harsher still", 2)]
+PROMPTS = [("FalloutNV.esm", "11F293"), ("TaleOfTwoWastelands.esm", "01C9F3")]   # Hardcore prompt activators
+MEDS = [("0CB05C", "Doctor's Bag"), ("0CCEF2", "Super Stimpak")]
+ACC_SKILLS = ["Guns", "EnergyWeapons", "BigGuns", "Explosives"]
+
+
+def start_gek():
+    out = ["; Every 60 frames: read the start-of-game choice, keep Hardcore on. Preset aux COPreset: 0 not set, 1 Core,",
+           "; 2 Grim. COPauto = 1 when the preset was set automatically (an older save), so GrimOut may switch it to Grim.",
+           "ref rAct", "ref rFn", "int iSet", "", "Begin Function {}",
+           "    if MenuMode",
+           "        return",
+           "    endif",
+           '    if eval (player.AuxVarGetFlt "COPreset") == 0',
+           "        let iSet := 0"]
+    for mod, fid in PROMPTS:
+        out += [f'        let rAct := GetFormFromMod "{mod}" "{fid}"',
+                "        if eval (IsFormValid rAct)",
+                '            if eval (GetRefVariable "bModeSet" rAct) == 1',
+                "                let iSet := 1",
+                "            endif",
+                "        endif"]
+    out += ["        if iSet",
+            "            if eval (IsHardcore)",
+            '                player.AuxVarSetFlt "COPreset" 2',
+            '                MessageEx "CoreOut: Grim. Hardcore is always on."',
+            "            else",
+            '                player.AuxVarSetFlt "COPreset" 1',
+            '                MessageEx "CoreOut: Core. Hardcore is always on."',
+            "            endif",
+            '            player.AuxVarSetFlt "COPauto" 0',
+            '            Call (CompileScript "CoreOut\\Preset.gek")',
+            "        else",
+            "            ; no answer yet: an older save (level 2+) or a quick start that skipped the prompt (a game day in;",
+            "            ; character creation at Doc Mitchell's takes far less)",
+            '            if eval (PlayerREF.AuxVarGetFlt "*COSeen") == 0',
+            '                PlayerREF.AuxVarSetFlt "*COSeen" GameDaysPassed',
+            "            endif",
+            '            if eval (player.GetLevel) > 1 || (GameDaysPassed - (PlayerREF.AuxVarGetFlt "*COSeen")) > 1',
+            '                player.AuxVarSetFlt "COPreset" 1',
+            '                player.AuxVarSetFlt "COPauto" 1',
+            '                Call (CompileScript "CoreOut\\Preset.gek")',
+            "            endif",
+            "        endif",
+            "        return",
+            "    endif",
+            "    if eval (IsHardcore) == 0",
+            "        SetHardcore 1",
+            "        ; TTW's own Hardcore setup, which its prompt runs only on Yes (TTWHardcoreFunctionScript)",
+            '        let rFn := GetFormFromMod "TaleOfTwoWastelands.esm" "009266"',
+            "        if eval (IsFormValid rFn)",
+            "            Call rFn",
+            "        endif",
+            '        MessageEx "CoreOut: Hardcore mode is always on."',
+            "    endif",
+            "End", ""]
+    return "\n".join(out)
+
+
+UDF["Preset.gek"] = """; Apply the preset (1.0): lethality and weapon requirements follow it. Core: 2x, Strength locks. Grim: 3x,
+; Strength and skill lock. The MCM can still change each one afterwards.
+int iP
+
+Begin Function {}
+    let iP := player.AuxVarGetFlt "COPreset"
+    if iP == 2
+        player.AuxVarSetFlt "GOLeth" 1
+        player.AuxVarSetFlt "GOWReq" 1
+    elseif iP == 1
+        player.AuxVarSetFlt "GOLeth" 0
+        player.AuxVarSetFlt "GOWReq" 0
+    endif
+    Call (CompileScript "CoreOut\\\\Apply.gek")
+    Call (CompileScript "CoreOut\\\\Acc.gek")
+    Call (CompileScript "CoreOut\\\\Meds.gek")
+    Call (CompileScript "CoreOut\\\\Glob.gek")
+End
+"""
+
+UDF["Team.gek"] = """; Every 300 frames: companions are always essential (1.0). Out of Hardcore the game treats every teammate as
+; essential; in Hardcore only actors flagged essential themselves (Actor::GetEssential, 0x87F3D0). So each
+; teammate's base gets the flag. SetEssential is kept in the save, so they stay essential after being dismissed.
+array_var aTeam
+array_var aEl
+ref rRef
+ref rBase
+
+Begin Function {}
+    if MenuMode
+        return
+    endif
+    let aTeam := GetTeammates
+    if eval (Ar_Size aTeam) < 1     ; no companions: GetTeammates gives no array (foreach would error each pass)
+        return
+    endif
+    foreach aEl <- aTeam
+        let rRef := *aEl
+        if eval (IsFormValid rRef)
+            let rBase := rRef.GetBaseObject
+            SetEssential rBase 1
+        endif
+    loop
+End
+"""
+
+UDF["Glob.gek"] = """; Keep CoreOut.esp's globals in step with this save (1.0): the NPC abilities follow them. In its own file:
+; without CoreOut.esp only this one fails to compile.
+Begin Function {}
+    let COPreset := player.AuxVarGetFlt "COPreset"
+    let CONoSex := AuxStringMapGetFlt "CoreOut" "nosex"
+End
+"""
+
+UDF["PresetSet.gek"] = """; MCM: preset picked (0 Core, 1 Grim). Keep it with the save, apply it now.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    player.AuxVarSetFlt "COPreset" ((AuxStringMapGetFlt "CoreOut" "preset") + 1)
+    player.AuxVarSetFlt "COPauto" 0
+    Call (CompileScript "CoreOut\\\\Preset.gek")
+End
+"""
+
+
+def acc_gek():
+    out = ["; Grim: Perception is accuracy (1.0). Weapon skills -3 per Perception point below 5, +2 per point above 5.",
+           "; Tracked in aux GOAcc (the amount applied), so it never stacks and follows the current Perception.",
+           "float fWant", "float fHave", "float fD", "int iPer", "", "Begin Function {}",
+           "    let fWant := 0",
+           '    if eval (player.AuxVarGetFlt "COPreset") == 2',
+           "        let iPer := player.GetAV Perception",
+           "        if iPer < 5",
+           "            let fWant := (iPer - 5) * 3",
+           "        else",
+           "            let fWant := (iPer - 5) * 2",
+           "        endif",
+           "    endif",
+           '    let fHave := player.AuxVarGetFlt "GOAcc"',
+           "    if fWant == fHave",
+           "        return",
+           "    endif",
+           "    let fD := fWant - fHave"]
+    out += [f"    player.ModAV {sk} fD" for sk in ACC_SKILLS]
+    out += ['    player.AuxVarSetFlt "GOAcc" fWant', "End", ""]
+    return "\n".join(out)
+
+
+def meds_gek():
+    out = ["; Grim: Doctor's Bag and Super Stimpak need Medicine 50 (1.0). Below that their effects are set to nothing",
+           "; (originals per session in *GOMe aux), and MedUse.gek hands the item back with a message.",
+           "int iBlock", "int iN", "ref rMed", "", "Begin Function {}",
+           "    let iBlock := 0",
+           '    if eval (player.AuxVarGetFlt "COPreset") == 2 && (player.GetAV Medicine) < 50',
+           "        let iBlock := 1",
+           "    endif",
+           '    if eval iBlock == (PlayerREF.AuxVarGetFlt "*GOMedB") - 1',
+           "        return",
+           "    endif",
+           '    PlayerREF.AuxVarSetFlt "*GOMedB" (iBlock + 1)']
+    for k, (fid, name) in enumerate(MEDS):
+        out += [f"    ; {name}", f'    let rMed := GetFormFromMod "FalloutNV.esm" "{fid}"',
+                "    if eval (IsFormValid rMed)",
+                "        let iN := GetNumEffects rMed"]
+        for e in range(4):
+            a = f'"*GOMe{k}{e}"'
+            out += [f"        if iN > {e}",
+                    f"            if eval (PlayerREF.AuxVarGetFlt {a}) == 0",
+                    f"                PlayerREF.AuxVarSetFlt {a} ((GetNthEffectTraitNumeric rMed {e} 0) + 0.001)",
+                    "            endif",
+                    "            if iBlock",
+                    f"                SetNthEffectTraitNumeric rMed {e} 0 0",
+                    "            else",
+                    f"                SetNthEffectTraitNumeric rMed {e} 0 (Floor (PlayerREF.AuxVarGetFlt {a}))",
+                    "            endif",
+                    "        endif"]
+        out += ["    endif"]
+    out += ["End", ""]
+    return "\n".join(out)
+
+
+UDF["MedUse.gek"] = """; JIP: a Doctor's Bag or Super Stimpak was used (1.0). In Grim with Medicine below 50 it did nothing (see Meds.gek):
+; hand it back.
+ref rItem
+
+Begin Function {rItem}
+    if eval (player.AuxVarGetFlt "COPreset") == 2 && (player.GetAV Medicine) < 50
+        player.AddItem rItem 1 1
+        MessageEx "You don't know how to use this properly. (Medicine 50)"
+    endif
+End
+"""
+
+UDF["LockGate.gek"] = """; Lockpicking opened (1.0): Hard locks need Perception 6, Very Hard 8. You can't feel the tumblers.
+int iMenuID
+ref rT
+int iLv
+int iNeed
+
+Begin Function {iMenuID}
+    let rT := GetMenuTargetRef 1014
+    if eval (IsFormValid rT) == 0
+        return
+    endif
+    let iLv := rT.GetLockLevel
+    let iNeed := 0
+    if iLv >= 100
+        let iNeed := 8
+    elseif iLv >= 75
+        let iNeed := 6
+    endif
+    if eval iNeed > 0 && (player.GetAV Perception) < iNeed
+        CloseActiveMenu 1014
+        MessageEx "You can't feel the tumblers on this lock. (Perception %g)" iNeed
+    endif
+End
+"""
+
+UDF["HackGate.gek"] = """; Grim: hacking opened (1.0): Hard terminals need Intelligence 6, Very Hard 8.
+int iMenuID
+ref rT
+int iLv
+int iNeed
+
+Begin Function {iMenuID}
+    if eval (player.AuxVarGetFlt "COPreset") != 2
+        return
+    endif
+    let rT := GetMenuTargetRef 1055
+    if eval (IsFormValid rT) == 0
+        return
+    endif
+    ; JIP: the terminal's difficulty from its base form, 0 Very Easy .. 4 Very Hard
+    let iLv := GetTerminalLock (rT.GetBaseObject)
+    let iNeed := 0
+    if iLv == 4
+        let iNeed := 8
+    elseif iLv == 3
+        let iNeed := 6
+    endif
+    if eval iNeed > 0 && (player.GetAV Intelligence) < iNeed
+        CloseActiveMenu 1055
+        MessageEx "This system is beyond you. (Intelligence %g)" iNeed
+    endif
+End
+"""
+
+UDF["Perks.gek"] = """; One perk every 3 levels (user, 2026-11-28; Stewie Tweaks iPerksPerLevel = 1). Level cap 100 (TTW's GMST says
+; 60, vanilla 30-50; nothing else sets it). The rest of the perks come from challenges, which grant them outright.
+; No TTW names in here: without TTW this file must still compile (TTW's own global is in TTWPerks.gek).
+Begin Function {}
+    SetNumericGameSetting iLevelsPerPerk 3
+    SetNumericGameSetting iMaxCharacterLevel 100
+End
+"""
+
+UDF["TTWPerks.gek"] = """; TTW only (called when TaleOfTwoWastelands.esm is loaded): TTW's Hardcore handler resets iLevelsPerPerk from
+; its global TTWHardcoreLevelsPerPerk, so that has to say 3 as well.
+Begin Function {}
+    set TTWHardcoreLevelsPerPerk to 3
+End
+"""
+
+UDF["FreeCam.gek"] = """; Numpad 0: free camera for screenshots, with the HUD hidden; again to come back. Shift+Numpad 0 also
+; freezes the world (tfc 1). Player aux var *GOCam (not saved): 1 while the free camera is on.
+; Stewie Tweaks' Better Flycam adds Z/C to roll, the reload key for a smooth camera, run/scroll for speed.
+int iKey
+Begin Function {iKey}
+    if MenuMode
+        return
+    endif
+    if eval (PlayerREF.AuxVarGetFlt "*GOCam") == 0
+        if IsKeyPressed 42 || IsKeyPressed 54
+            Console "tfc 1"
+        else
+            Console "tfc"
+        endif
+        Console "tm"
+        PlayerREF.AuxVarSetFlt "*GOCam" 1
+    else
+        Console "tfc"
+        Console "tm"
+        PlayerREF.AuxVarSetFlt "*GOCam" 0
+    endif
+End
+"""
+
+def pace_lines(indent):
+    out = []
+    for i, (_, v) in enumerate(PACE):
+        out.append(f"{indent}{'if' if i == 0 else 'elseif'} iP == {i}")
+        out.append(f"{indent}    let fWant := {v}")
+    out.append(f"{indent}endif")
+    return "\n".join(out)
+
+
+UDF["Pace.gek"] = f"""; The player's walking/running pace from this save's choice (player aux var GOPace; 0 = Trek).
+; Only touches a base SpeedMult that is one of ours or vanilla, so a mod holding the player in place is left alone.
+int iP
+float fWant
+float fBase
+
+Begin Function {{}}
+    let iP := player.AuxVarGetFlt "GOPace"
+    let fWant := 85
+{pace_lines("    ")}
+    ; 1.13: women a touch faster, men a touch slower (unless sex differences are off)
+    if eval (AuxStringMapGetFlt "CoreOut" "nosex") != 1
+        if eval (player.GetIsSex Female)
+            let fWant := fWant + 3
+        else
+            let fWant := fWant - 3
+        endif
+    endif
+    let fBase := player.GetBaseAV SpeedMult
+    if fBase == fWant
+        return
+    endif
+    if fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72
+        player.SetAV SpeedMult fWant
+        ; speed is only recalculated when the inventory changes
+        player.AddItem Caps001 1 1
+        player.RemoveItem Caps001 1 1
+    endif
+End
+"""
+
+UDF["PaceSet.gek"] = """; MCM: pace picked. Keep it with the save, apply it now.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iP
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    let iP := AuxStringMapGetFlt "CoreOut" "pace"
+    player.AuxVarSetFlt "GOPace" iP
+    Call (CompileScript "CoreOut\\Pace.gek")
+End
+"""
+
+UDF["Leth.gek"] = """; MCM: lethality picked. Keep it with the save, apply it now.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iL
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    let iL := AuxStringMapGetFlt "CoreOut" "leth"
+    player.AuxVarSetFlt "GOLeth" iL
+    Call (CompileScript "CoreOut\\Apply.gek")
+End
+"""
+
+UDF["Open.gek"] = """; Pause menu opened: show this save's choices on the CoreOut page.
+int iMenuID
+
+Begin Function {iMenuID}
+    if eval (IsFormValid (player.GetParentCell)) == 0
+        return
+    endif
+    AuxStringMapSetFlt "CoreOut" "preset" ((player.AuxVarGetFlt "COPreset") - 1)
+    AuxStringMapSetFlt "CoreOut" "leth" (player.AuxVarGetFlt "GOLeth")
+    AuxStringMapSetFlt "CoreOut" "pace" (player.AuxVarGetFlt "GOPace")
+    AuxStringMapSetFlt "CoreOut" "wreq" (player.AuxVarGetFlt "GOWReq")
+End
+"""
+
+UDF["Diag.gek"] = """; Compile every CoreOut file with the console written to CoreOut-compile.txt in the game folder.
+array_var aFiles
+array_var aEl
+ref rScript
+int iBad
+int iSkip
+string_var sPath
+
+Begin Function {}
+    Console "scof CoreOut-compile.txt"
+    let aFiles := GetFilesInFolder "NVSE\\user_defined_functions\\CoreOut" "*.gek"
+    foreach aEl <- aFiles
+        let sPath := "CoreOut\\" + (*aEl)
+        let iSkip := 0
+        if eval (*aEl) == "TTWPerks.gek"
+            if IsModLoaded "TaleOfTwoWastelands.esm" == 0
+                let iSkip := 1      ; TTW only
+            endif
+        endif
+        if iSkip == 0
+            let rScript := CompileScript (sPath)
+            if eval (IsFormValid rScript) == 0
+                PrintC "CoreOut: FAILED %z" sPath
+                let iBad += 1
+            endif
+        endif
+    loop
+    PrintC "CoreOut: compile check done, %g failed" iBad
+End
+"""
+
+
+def live(key):
+    return {"auxStringMap": MAP, "key": key}
+
+
+def head(title):
+    return {"title": title, "type": 0, "enable": 1}
+
+
+def button(title, gek, mouse=""):
+    return {"title": title, "type": 5, "enable": 1, "mouse": mouse,
+            "call": {"type": "file", "value": f"CoreOut\\{gek}"},
+            "vars": [{"auxStringMap": MAP + "B", "key": "b", "default": 0}]}
+
+
+def menu():
+    pages = {
+        "Preset": [
+            {"title": "Preset", "type": 1, "enable": 1,
+             "mouse": "Core: the brutal baseline. Grim: harsher (3x lethality, skill locks, Perception accuracy, Medicine and terminal gates). Sets lethality and weapon requirements; you can change those afterwards.",
+             "call": {"type": "file", "value": "CoreOut\\PresetSet.gek"},
+             "strings": [n for n, _ in PRESETS],
+             "vars": [{"auxStringMap": MAP, "key": "preset", "default": 0}]},
+            head("Hardcore mode is always on with CoreOut."),
+            head("Locks: Hard needs Perception 6, Very Hard 8."),
+            head("Grim: Hard terminals need Intelligence 6, Very Hard 8;"),
+            head("Doctor's Bag and Super Stimpak need Medicine 50;"),
+            head("weapon skills follow Perception (-3 per point below 5, +2 above)."),
+        ],
+        "Combat": [
+            {"title": "Lethality", "type": 1, "enable": 1,
+             "mouse": "How hard bullets hit, you and them alike, at any difficulty. Kept with each save.",
+             "call": {"type": "file", "value": "CoreOut\\Leth.gek"},
+             "strings": [n for n, _ in LETHAL],
+             "vars": [{"auxStringMap": MAP, "key": "leth", "default": 0}]},
+            {"title": "Weapon requirements", "type": 1, "enable": 1,
+             "mouse": "Strength is a hard requirement: too weak and you can't use the weapon. Buffs count. Skill can be too.",
+             "call": {"type": "file", "value": "CoreOut\\WReq.gek"},
+             "strings": [n for n, _ in WREQ],
+             "vars": [{"auxStringMap": MAP, "key": "wreq", "default": 0}]},
+            head("Fast travel and enemy markers on the compass are off"),
+            head("(Stewie Tweaks: Esc > Tweaks to change them)."),
+        ],
+        "Character": [
+            {"title": "Sex differences", "type": 1, "enable": 1,
+             "mouse": "Women: Agility +1, a touch faster, Strength up to 8. Men: Strength +1, Melee/Unarmed damage +2, a touch slower, Agility up to 8.",
+             "call": {"type": "file", "value": "CoreOut\\SexSet.gek"},
+             "strings": ["On", "Off"],
+             "vars": [{"auxStringMap": MAP, "key": "nosex", "default": 0}]},
+            head("Reading: Intelligence 4 or lower can't read skill books or magazines."),
+            head("Intelligence 9 doubles what you get from them; 10 also makes magazines"),
+            head("last longer and adds one more point per book. Mentats count."),
+        ],
+        "Movement": [
+            {"title": "Pace", "type": 1, "enable": 1,
+             "mouse": "How fast you walk and run. Kept with each save.",
+             "call": {"type": "file", "value": "CoreOut\\PaceSet.gek"},
+             "strings": [n for n, _ in PACE],
+             "vars": [{"auxStringMap": MAP, "key": "pace", "default": 0}]},
+            head("Walking backwards is slower (50%), and so is aiming"),
+            head("(Stewie Tweaks: Esc > Tweaks > Slower Backpedaling)."),
+        ],
+        "Economy": [
+            head("Buying: weapons and armor 4x, weapon mods 3x,"),
+            head("ammo and aid 2x, everything else 1.5x."),
+            head("Selling anything: half price."),
+            head("(Stewie Tweaks: Esc > Tweaks > Barter Prices)."),
+        ],
+    }
+    subs = {"0": {"listTitle": "", "pageTitle": "", "columns": 1, "enable": 1, "active": 1,
+                  "options": {"1": head(f"CoreOut {VERSION}"),
+                              "2": head("Hardcore, and far beyond Very Hard. Pick a page on the left."),
+                              "3": head("Numpad 0: free camera for screenshots (Shift: freeze the world).")}}}
+    for n, (title, opts) in enumerate(pages.items(), 1):
+        subs[str(n)] = {"listTitle": title, "pageTitle": title, "columns": 1, "enable": 1,
+                        "options": {str(i): o for i, o in enumerate(opts, 1)}}
+    return {"modName": MAP, "displayName": "CoreOut", "description": "A brutal, immersive wasteland. Hardcore always on.",
+            "saveFile": "CoreOut.ini", "minMCMVersion": 1.00, "minModVersion": 1.00, "submenus": subs}
+
+
+def main():
+    out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/coreout")
+    files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
+             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__}
+    UDF["Mags.gek"] = mags_gek()
+    UDF["Start.gek"] = start_gek()
+    UDF["QuestWeap.gek"] = questweap_gek()
+    UDF["Acc.gek"] = acc_gek()
+    UDF["Meds.gek"] = meds_gek()
+    UDF["ReadLoop.gek"] = readloop_gek()
+    for fn, text in UDF.items():
+        files[f"NVSE/user_defined_functions/CoreOut/{fn}"] = text
+    for rel, text in files.items():
+        if rel.endswith((".gek", ".txt")) and "README" not in rel:
+            old.check(text)
+        path = os.path.join(out, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", newline="\r\n" if not rel.endswith(".json") else "\n") as f:
+            f.write(text)
+    print(f"built {out} ({len(files)} files)")
+
+
+if __name__ == "__main__":
+    main()
