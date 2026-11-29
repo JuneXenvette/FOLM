@@ -143,3 +143,8 @@ exception).
 - **Charisma:** general charm. Haggle odds +/-1% per point from 5; GrimOut reads the same value.
 - **Perception:** locks (built), Grim aim (built). **Intelligence:** books, terminals, medicine (built, Grim).
 - **Luck:** capture (planned); proposal: scales the trade-good drop from cleared dungeons.
+- **Traps are deadly** (user): no Perception/Explosives spotting bonus. Traps and mines should be one-hit-kill
+  scary; trap damage goes up (numbers to set).
+- **Repair's parent stat: Perception** (user; vanilla uses Intelligence).
+- **Luck is pure chance** and ties to the world, not a skill. **Luck capped at 5** (user, 2026-11-29); whether the cap
+  also holds for implants / Intense Training is to decide.
