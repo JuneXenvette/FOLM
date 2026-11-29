@@ -113,3 +113,17 @@ heavy armor), Luck (capture), and the Grim skill barriers for Explosives and Sci
 Checks after the test session: NPC stat effects (`GetAV` in the console), the start prompt (new game), the preset
 switch, the gates. If CoreOut goes public later, the race overrides need a note: without FOLM's Conflict Patch, a
 race mod loading after CoreOut.esp drops the abilities.
+
+## Needs and time of day (user idea, 2026-11-29; not built)
+
+- **Sleep** builds faster at night, unless the player has Night Person.
+- **Thirst** climbs faster in the hottest hours of the day.
+- **Hunger** drains by Survival skill: the lower the skill, the faster it drains.
+- Ties in with the planned Endurance rule (survival needs) above. To check when building: whether the Hardcore
+  rates are game settings a script can change by the hour, or whether CoreOut adds/removes need points on a timer.
+
+## Story-break watch (user, 2026-11-29)
+
+A few CoreOut gates could block a main quest. Anything that does goes to the top of the list. Candidates to
+watch in testing: quest-required locks (Perception gate), quest terminals (Intelligence gate), quest weapons and
+armor (Strength, exempt today), the Medicine 50 gate when a quest hands over a Doctor's Bag or Super Stimpak.
