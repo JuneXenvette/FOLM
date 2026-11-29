@@ -148,3 +148,16 @@ exception).
 - **Repair's parent stat: Perception** (user; vanilla uses Intelligence).
 - **Luck is pure chance** and ties to the world, not a skill. **Luck capped at 5** (user, 2026-11-29); whether the cap
   also holds for implants / Intense Training is to decide.
+
+## Luck: what the engine does with it (fnv_decomp check, 2026-11-29)
+
+| Effect | Formula (decomp) | Can CoreOut halve it? |
+|---|---|---|
+| Critical chance | `fAVDCritLuckBase (0) + Luck x fAVDCritLuckMult (1.0)` (aiformulas.cpp) | Yes: `SetNumericGameSetting fAVDCritLuckMult 0.5` |
+| Skill bonus | `ceil(Luck x fAVDSkillLuckBonusMult)` added to every skill (CalculateSkillValue) | Yes: the setting (0.5 today) to 0.25. Rounds up: Luck 1-4 = +1, 5-8 = +2, 9-10 = +3 |
+| Blackjack | reads Luck directly (a "luck pool" when drawing cards, blackjackmenu.cpp) | Not by setting: CoreOut lowers Luck while the menu is open, puts it back on close |
+| Roulette | reads Luck as a whole number when the menu opens (roulettemenu.cpp) | Same menu trick |
+| Slots | no Luck read found in the slot machine menu | Nothing to do (to confirm in game) |
+| Other | `fActorLuckSkillMult` (GamePlayFormulas, use not traced yet); `fWortcraftChanceLuckDenom` (Wild Wasteland/ingredients, to check) | Check during the audit |
+
+So halving Luck is doable: two game settings plus a casino-menu correction. No engine patch needed.
