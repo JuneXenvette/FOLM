@@ -161,3 +161,12 @@ exception).
 | Other | `fActorLuckSkillMult` (GamePlayFormulas, use not traced yet); `fWortcraftChanceLuckDenom` (Wild Wasteland/ingredients, to check) | Check during the audit |
 
 So halving Luck is doable: two game settings plus a casino-menu correction. No engine patch needed.
+
+## Harder combat (user idea, 2026-11-29; not built)
+
+- **Enemies take cover more and keep firing back.** Combat styles (CSTY records) set cover use, aggression,
+  dodging and how long NPCs keep shooting; CoreOut.esp can override them like the other records.
+- **Powder Gangers throw far fewer explosives.** Two levers: fewer sticks of dynamite in their inventory / leveled
+  lists, and their combat style's throw chance. Ammo they can't throw can't be spammed.
+- Watch: tougher AI plus CoreOut's 2x / 3x lethality stacks fast; test on Core first.
+- NPC leaning around cover: dropped (no animations, heavy per-frame scripting).
