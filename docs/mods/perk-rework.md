@@ -113,19 +113,19 @@ starting from today's prices (0%):
 |---|---|
 | Critical success | 5% discount |
 | Success | 3% discount |
-| Fail | 10% markup |
-| Critical fail | 20% markup |
+| Fail | 5% markup (was 10%; user, 2026-11-29) |
+| Critical fail | 10% markup (was 20%; user, 2026-11-29) |
 
 The odds scale with Barter (first formula, user's targets at 100; s = Barter/100):
 critical success 33.3%*s; success 15% + 18.3%*s; critical fail 40% - 23.3%*s; fail = the rest.
 
 | Barter | Crit success | Success | Fail | Crit fail | Average price change |
 |---|---|---|---|---|---|
-| 0 | 0% | 15% | 45% | 40% | +12.1% |
-| 50 | 16.7% | 24.2% | 30.8% | 28.3% | +7.2% |
-| 100 | 33.3% | 33.3% | 16.7% | 16.7% | +2.3% |
+| 0 | 0% | 15% | 45% | 40% | +5.8% |
+| 50 | 16.7% | 24.2% | 30.8% | 28.3% | +2.8% |
+| 100 | 33.3% | 33.3% | 16.7% | 16.7% | -0.2% |
 
-Note: with these numbers a haggle costs money on average even at Barter 100 (the markups are bigger than the
+With the softer markups (2026-11-29) a haggle breaks even at Barter 100, and Scoundrel's ranks push it into profit; the grind pays off. Earlier note: with the old numbers a haggle cost money on average even at Barter 100 (the markups are bigger than the
 discounts). Haggling is mainly the road to **Master Trader**, earned by grinding haggles (a challenge perk now):
 a flat **10% discount at every vendor**, whatever the haggle does, plus **10% more with your favourite faction**
 (the one you have the best reputation with). A passed haggle gives the flat 25 XP like any skill check.
