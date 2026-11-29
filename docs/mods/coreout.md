@@ -176,6 +176,7 @@ So halving Luck is doable: two game settings plus a casino-menu correction. No e
 - Expand the leveled lists so Mojave weapons, armor and items turn up in the Capital Wasteland and the other way
   round (TTW keeps the two apart). CoreOut.esp overrides the leveled lists (LVLI) and adds the other side's
   entries; FOLM's Conflict Patch already merges lists, so other mods' additions survive.
-- To decide: everything mixes, or only what makes sense (traders' goods travel, faction gear stays home: no NCR
-  armor on Capital raiders); and how rare the other side's items are.
+- **Decided (user):** common goods mix into the loot; **faction gear crosses only through merchants**: the NCR
+  caravan in the Capital Wasteland (`ncr-caravans-capital.md`) sells NCR gear there. Merchants are essential
+  (travelling ones too), except those a quest needs dead. Still to set: how rare the other side's items are.
 - Part of the Combat / loot package with the harder combat AI.
