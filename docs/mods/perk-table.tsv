@@ -1,0 +1,71 @@
+# CoreOut perk table: one row per perk, read by the CoreOut builder. Source of truth for the words: perk-rework.md.
+# Columns (tab-separated): perk	action	earned	numbers	done
+# action: keep | cut | rework | merge:<perk> | chain
+# earned: levelup | challenge | book | reward | companion | system
+# done: no | yes (built AND tested in game) | built (built, not tested)
+# Traits (perk-rework.md "Traits") are not in this table yet.
+perk	action	earned	numbers	done
+Challenge XP (system)	rework	system	x5 for challenges paying <=250 XP (212); x3.7 for the 500 and 1000 XP ones (39); 47 perk/no-XP ones unchanged	built
+Skill check XP (system)	rework	system	25 XP flat per passed skill check (locks, terminals, dialogue)	no
+Perk rate (system)	rework	system	iLevelsPerPerk 3; level cap 100; TTWHardcoreLevelsPerPerk 3	built
+Haggle (system)	rework	system	Barter dialogue check, once a day per vendor; crit success -5%, success -3%, fail +10%, crit fail +20%; s=Barter/100: crit success 33.3%*s, success 15%+18.3%*s, crit fail 40%-23.3%*s, fail rest; pass = 25 XP	no
+Intense Training	rework	levelup	5 ranks (was 10)	no
+Karmic Payback	rework	levelup	good karma: +4 DT vs evil NPCs; evil karma: +10 damage vs good NPCs	no
+Pyrotechnics	merge:Pyromaniac	levelup	becomes Pyromaniac rank 2	no
+Karmic Rebalance	cut	-	-	built
+Gunslinger	keep	levelup	-	no
+Chemist	keep	levelup	-	no
+Forced Entry	keep	levelup	-	no
+Gun Fu	keep	levelup	-	no
+Ninja	keep	levelup	-	no
+The Professional	keep	levelup	-	no
+Companion's Insight: Clover	keep	companion	earned by travelling with Clover	no
+Supercharged	rework	challenge	challenge (unique, check no overlap) + Energy Weapons skill requirement; numbers TBD	no
+Gun Nut	rework	challenge	one challenge per rank; numbers TBD	no
+Thief	rework	challenge	r1 pick 15 pockets; r2 steal 100 items; r3 unseen night store robbery worth 5000 caps (numbers not final)	no
+Black Widow	rework	challenge	woman: win 25 speech checks vs men	no
+Lady Killer	rework	challenge	man: win 25 speech checks vs women	no
+Confirmed Bachelor	rework	challenge	man: win 25 speech checks vs men	no
+Cherchez La Femme	rework	challenge	woman: win 25 speech checks vs women	no
+Jury Rigging	rework	challenge	tied to "Fixin' Things" (30 repairs NV, 50 TTW)	no
+Tribal Wisdom	rework	challenge	hunt one of every creature kind; checklist like quest objectives	no
+Moonlighting (was Bounty Hunter)	rework	challenge	complete 25 bounties; NPCs drop fingers (evil) / ears (good), caps+karma+25 XP each; see bounties.md	no
+Scoundrel	chain	challenge	3 ranks at 10/25/50 haggles; each +5 Barter and +5% haggle roll; 4th step (100 haggles) gives Master Trader	no
+Master Trader	rework	challenge	step 4/4 of Scoundrel (100 haggles): 10% off at every vendor, +10% more with best-reputation faction	no
+Black Cat	chain	challenge	crit chain 1/5: 25 critical hits	no
+Finesse	chain	challenge	crit chain 2/5: 75 critical hits (crit chance as if +5 Luck)	no
+Better Criticals	chain	challenge	crit chain 3/5: 150 critical hits (+50% crit damage)	no
+Grim Reaper's Sprint	chain	challenge	crit chain 4/5: 300 critical hits (draft)	no
+Silent Assassin	chain	challenge	crit chain 5/5: 100 sneak-attack criticals (+100% sneak crit damage)	no
+Mysterious Stranger	cut	-	-	built
+Miss Fortune	cut	-	-	built
+Friendly Help	cut	-	-	built
+Fast Times	cut	-	-	built
+Almost Perfect	cut	-	-	built
+No Weakness	cut	-	-	built
+Puppies!	cut	-	cut unless it gets a new job (companions are essential)	built
+Barter Town	rework	challenge	+5% haggle roll; vendors carry 10% more caps (was 10% off per rank)	no
+Camel of the Wastes	rework	challenge	10 ranks, last at 1000 drinks; +2% hydration per rank; Vault 13 canteen counts	no
+Tough Guy	rework	challenge	5 ranks; r1-4 limbs ~1.5% tougher each; r5 crippled limbs return to 1 point outside combat	no
+Day Tripper	rework	challenge	chems last longer AND addiction comes easier; numbers TBD	no
+Free Radical	rework	challenge	5 ranks, +5% RadAway effect each (25% at r5)	no
+DNAvenger	rework	challenge	+20% / +40% / +60% vs cazadores (was 10/20/30)	no
+Nuke it From Orbit	keep	challenge	-	no
+Beautiful Beatdown	keep	challenge	-	no
+Melee Hacker	keep	challenge	-	no
+I Dismember You	keep	challenge	-	no
+Auto Axpert	keep	challenge	-	no
+Reckless Pacifist	keep	challenge	500-XP group: x3.7 (9250 XP over the chain)	no
+Lord Death	keep	challenge	+1% / +2% / +4% vs everything	no
+Animal Control	keep	challenge	+3% / +6% / +10%	no
+Abominable	keep	challenge	+3% / +6% / +10%	no
+Machine Head	keep	challenge	+3% / +6% / +10%	no
+Mutant Massacrer	keep	challenge	+3% / +6% / +10%	no
+Bug Stomper	keep	challenge	+3% / +6% / +10%	no
+Ghoul Grinder	keep	challenge	+3% / +6% / +10%	no
+Xenophobe	keep	challenge	+20% vs aliens (1 rank)	no
+Daddy's Boy / Daddy's Girl	rework	book	3 books in Goodsprings: r1 schoolhouse safe; r2 Ringo or Joe Cobb reward; r3 Trudy for the radio. Vault 101 start: 10th birthday, G.O.A.T., leaving the vault	no
+Certified Tech	rework	book	perk book at a RobCo location or Capital Wasteland merchant; make CW merchants essential	no
+Quantum Chemist	rework	book	perk book in DLC03CitadelStart (Broken Steel wake-up room)	no
+Wrath Of The Bull	rework	reward	Legion max rep: Dale Barton repairs to 100% (Repair 100)	no
+Triumph Of The Bear	rework	reward	NCR max rep: free repairs at Mojave Outpost + Major Knight's full store	no

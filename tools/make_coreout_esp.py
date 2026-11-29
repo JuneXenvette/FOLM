@@ -27,6 +27,7 @@ usage: make_coreout_esp.py FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
 """
 
 import os
+import re
 import struct
 import sys
 
@@ -255,9 +256,127 @@ def build(nv_path, ttw_path, dst):
     g.children.append(r)
     groups.append(g)
 
+    scpt, perk, chal = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
+    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"PERK", perk, b"SPEL"), (b"CHAL", chal, b"MESG")):
+        g = Group(typ, 0, 0, 0, 0, 0)
+        g.children += recs
+        at = next(i for i, x in enumerate(groups) if x.label == after) + 1
+        groups.insert(at, g)   # keep the engine's group order
+
     n = sum(len(x.children) for x in groups)
     Plugin(header(n), groups, name=os.path.basename(dst)).save(dst)
     check(dst)
+
+
+# ---- Perk rework stages A1-A2 (docs/mods/perk-stages.md, perk-table.tsv) ----
+# A1 cuts: playable flag off (DATA byte 3), so they leave the level-up screen and saves that have one keep it.
+CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03Puppies", "DLC03AlmostPerfect",
+             "DLC03KarmicRebalance"}
+# Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
+# script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
+CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
+LOW_XP_SCRIPT = 0x15EAAA                      # ChallengeLowXPSCRIPT, FalloutNV.esm: player.RewardXP 50
+# A2 challenge XP (user, 2026-11-29): x5 up to 250 XP, x3.7 for the 500 and 1000 XP ones.
+REWARD_XP = bytes.fromhex("77110700 01006e".replace(" ", ""))   # RewardXP opcode, 7 bytes of params, 1 int
+
+
+def new_xp(xp):
+    if xp <= 250:
+        return xp * 5
+    if xp in (500, 1000):
+        return round(xp * 3.7)
+    return xp
+
+
+def edid(r):
+    return next((s.data.rstrip(b"\0").decode("latin1") for s in r.subrecords if s.type == b"EDID"), "")
+
+
+def perk_pass(data_dir):
+    """Winning copies (last master wins, like the game) of challenge reward scripts, cut perks and cut challenges."""
+    win = {}                                  # CoreOut form id -> record, for the record types we need
+    for idx, name in enumerate(MASTERS):
+        p = Plugin.load(os.path.join(data_dir, name))
+        own = [MASTERS.index(m) for m in p.masters] + [idx]
+        for r in p.records():
+            if r.type in (b"SCPT", b"PERK", b"CHAL"):
+                fid = (own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)
+                win[fid] = (r, own)
+        del p
+
+    def remap(raw, own):
+        i = struct.unpack("<I", raw)[0]
+        return (own[i >> 24] << 24) | (i & 0xFFFFFF)
+
+    reward = {}                               # script form id -> CHAL count, scripts any challenge runs
+    chal = []
+    for fid, (r, own) in win.items():
+        if r.type != b"CHAL":
+            continue
+        scri = next((s.data for s in r.subrecords if s.type == b"SCRI"), None)
+        if scri:
+            reward[remap(scri, own)] = reward.get(remap(scri, own), 0) + 1
+        if edid(r) in CUT_CHALLENGES:
+            c, subs = copy(r, fid)
+            for i, s in enumerate(subs):      # every form id inside must use CoreOut's master numbering
+                if s.type == b"SCRI":
+                    subs[i] = Subrecord(b"SCRI", struct.pack("<I", LOW_XP_SCRIPT))
+            assert own == list(range(len(own))), f"{edid(r)}: copy needs form id remapping"
+            c.raw = build_subrecords(subs)
+            c._subs = None
+            chal.append(c)
+
+    scpt, changes = [], {}
+    for fid in sorted(reward):
+        if fid not in win:
+            continue
+        r, own = win[fid]
+        c, subs = copy(r, fid)
+        changed = False
+        for i, s in enumerate(subs):
+            if s.type == b"SCDA":
+                d, at = bytearray(s.data), 0
+                while (at := d.find(REWARD_XP, at)) >= 0:
+                    p = at + len(REWARD_XP)
+                    old = struct.unpack_from("<i", d, p)[0]
+                    if new_xp(old) != old:
+                        struct.pack_into("<i", d, p, new_xp(old))
+                        changes[old] = changes.get(old, 0) + 1
+                        changed = True
+                    at = p + 4
+                subs[i] = Subrecord(b"SCDA", bytes(d))
+            elif s.type == b"SCTX":
+                t = re.sub(r"(?i)(RewardXP\s+)(\d+)", lambda m: m.group(1) + str(new_xp(int(m.group(2)))),
+                           s.data.decode("latin1"))
+                subs[i] = Subrecord(b"SCTX", t.encode("latin1"))
+        if not changed:
+            continue
+        if own != list(range(len(own))):      # SCRO refs point into the source file's own master list
+            subs = [Subrecord(b"SCRO", struct.pack("<I", remap(s.data, own))) if s.type == b"SCRO" else s
+                    for s in subs]
+        c.raw = build_subrecords(subs)
+        c._subs = None
+        scpt.append(c)
+
+    perk = []
+    for fid, (r, own) in win.items():
+        if r.type == b"PERK" and edid(r) in CUT_PERKS:
+            c, subs = copy(r, fid)
+            assert own == list(range(len(own))) or not any(s.type in (b"CTDA", b"PRKE", b"EPFT") for s in subs), \
+                f"{edid(r)}: copy needs form id remapping"
+            i = next(i for i, s in enumerate(subs) if s.type == b"DATA")
+            d = bytearray(subs[i].data)
+            d[3] = 0                          # playable off
+            subs[i] = Subrecord(b"DATA", bytes(d))
+            c.raw = build_subrecords(subs)
+            c._subs = None
+            perk.append(c)
+    found = {edid(r) for r in perk}
+    if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
+        sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
+    print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
+          f"cut {len(perk)} perks, {len(chal)} challenges re-pointed")
+    return scpt, perk, chal
 
 
 def check(dst):

@@ -1,0 +1,81 @@
+# Perk rework: build stages (2026-11-29)
+
+The decisions are in `perk-rework.md`; the per-perk rows are in `perk-table.tsv` (its `done` column tracks progress).
+One stage per session, started fresh. Each stage ends with an in-game test before the next one starts.
+Sizes are rough: S = a small part of a session, M = most of a session, L = maybe more than one session.
+
+**Rule (user, 2026-11-29): a perk that belongs to an overhaul system ships with that system, not on its own.**
+So the perk work splits in two: perk-only stages (A) that touch nothing else, and system packages (B) where
+the system and its perks are built and tested together.
+
+## A0 answer (2026-11-29)
+
+**Record edits go in CoreOut.esp** (`tools/make_coreout_esp.py`, `perk_pass`): it already has every base master
+(NV, its DLC, FO3 + DLC, TTW), so it can override any of their records. The pass loads all 13 masters, keeps the
+winning copy of each record (last master wins), and remaps form ids from DLC files. Load-time scripts stay for
+what records can't do. Mod-added perks/challenges (plugins that aren't masters, e.g. Fatigue Overhaul's Reckless
+Pacifist) are not covered: they need their own patch or a script.
+- A1 built: 6 perks lose the playable flag; Friendly Help and Fast Times (challenge perks) are cut by pointing
+  their 3 challenges (NVChallengeFast, NVChallengeMysterious, NVChallengeMissFort) at ChallengeLowXPSCRIPT.
+- A2 built: 117 reward scripts patched in the compiled bytecode (RewardXP's int) and in the source text.
+  Not covered: challenges in non-master plugins (Reckless Pacifist).
+
+## A. Perk-only stages
+
+| Stage | What | Size | Done when (in game) |
+|---|---|---|---|
+| A0 | **Groundwork.** Builder reads `perk-table.tsv`. Check which changes a script can make at load (xNVSE/JIP) and which need a generated "CoreOut Perks" plugin. Write the answer here. | S | Builder prints the table back; script/plugin split written down |
+| A1 | **Cuts.** The 8 cut perks lose the playable flag. | S | Gone from the level-up screen; an old save keeps one it had |
+| A2 | **Challenge XP.** x5 up to 250 XP, x3.7 for 500/1000. Goes into the CoreOut 1.0-test build. | S-M | A 50 XP challenge pays 250 |
+| A3 | **Debug MCM page.** Give a perk, add XP, complete a challenge, set a stat. | M | Each button works |
+| A4 | **Simple number changes.** Intense Training 5 ranks, Free Radical, DNAvenger, Karmic Payback, Tough Guy r1-4, Camel of the Wastes, Day Tripper. | M | Spot-check 3-4 with the debug page |
+| A5 | **Challenge machinery + crit chain.** New Pip-Boy challenge, counter script, grant-on-complete; first user is the 5-step crit chain. Every package below reuses it. | L | 25 crits -> Black Cat with a message; step 2 appears |
+| A6 | **Standalone challenge perks, in groups.** a) Gun Nut, Jury Rigging, Supercharged; b) Tribal Wisdom checklist; c) Tough Guy r5. | M each | Each group tested before the next |
+
+## B. System packages (system + its perks together)
+
+Each package gets its own plan doc and its own stages; the perk rows are part of its "done".
+
+| Package | System | Perks that ship with it | Plan |
+|---|---|---|---|
+| Bounties | Bounty quests built on NPCs already in each wasteland (Mojave: Cottonwood Cove, Camp Golf; Capital Wasteland: to pick); named targets, finger/ear drops and turn-ins | Moonlighting (25 bounties; merges Bounty Hunter, Lawbringer, Contract Killer) | `bounties.md` |
+| Economy / haggle | Vendor haggle line, daily roll, trade-screen prices, vendor caps | Scoundrel -> Master Trader chain, Barter Town | `perk-rework.md` (Haggle) |
+| Skill checks | 25 XP per passed check: locks, terminals, then dialogue | Black Widow, Lady Killer, Confirmed Bachelor, Cherchez La Femme (speech checks vs sex) | `perk-rework.md` |
+| Stealth / theft | Seeing unseen thefts and their value | Thief (3 ranks) | `perk-rework.md` |
+| Factions / reputation | Max-reputation rewards | Wrath Of The Bull, Triumph Of The Bear | `perk-rework.md` |
+| Starts / Goodsprings | Perk books placed in the world, Vault 101 start ranks | Daddy's Boy/Girl, Certified Tech, Quantum Chemist | `perk-rework.md`, `coreout-quick-start.md` |
+| Professions | 14 professions x 3 ranks | Profession perks | `professions.md` |
+| Traits | Add traits to the table first | Traits | `perk-rework.md` (Traits) |
+
+### Where packages cross
+
+- **Everything** uses the challenge machinery (A5).
+- **Skill checks -> Economy:** a haggle is a Barter dialogue check, so it needs the "saw a passed dialogue check"
+  detection from Skill checks (and pays its 25 XP). Build Skill checks first.
+- **Skill checks -> speech-check perks:** same detection, plus who you're talking to.
+- **Economy <-> Factions:** Master Trader's +10% with your best-reputation faction and Bear's Major Knight store
+  both go through the trade-screen price hook.
+- **Bounties <-> Factions:** givers at Cottonwood Cove (Legion) and Camp Golf (NCR); turn-ins pay karma.
+  Fingers/ears use the same good/evil NPC test as Karmic Payback (A4), so write that test once.
+- **Stealth/theft <-> Economy:** Thief rank 3 needs item values in caps; Barter Town changes vendor caps.
+- **Starts <-> quests:** Daddy's Boy/Girl rank 2 hooks the Powder Ganger outcome, rank 3 Trudy's radio.
+- **Tribal Wisdom (A6) <-> Bounties:** both count kills by kind; one kill counter can serve both.
+
+**Starts goes first (user, 2026-11-29), right after A0-A2:** it needs no challenge machinery, and it proves
+two systems every later package uses: **perk books** and **perk rewards from quests**. Its tests:
+1. **New Vegas start:** rank 1 from the book in the Goodsprings schoolhouse safe; rank 2 from Ringo or Joe Cobb
+   after the Powder Ganger fight; rank 3 from Trudy for the radio.
+2. **Fallout 3 life path (TTW Vault 101 start):** rank 1 at the 10th birthday, rank 2 at the G.O.A.T., rank 3
+   stepping out of the vault.
+3. **Fallout 3 quick start:** all 3 ranks given before leaving the vault.
+Still to decide while building: what the Goodsprings books do on a Vault 101 start (the player already has all 3
+ranks).
+
+Suggested package order after Starts: Skill checks -> Economy -> Factions -> Bounties; Stealth, Professions and
+Traits fit anywhere after A5.
+
+**After the whole project (user, 2026-11-29):** a compatibility patch for a bounty hunter mod, and looking for a
+contract-killing mod. Third-party mods stay frozen until then.
+
+Order: A0-A2 first (one session), then A3, A5 (packages need the challenge machinery), then packages by
+release priority. A4 and A6 can slot in anywhere after A3.
