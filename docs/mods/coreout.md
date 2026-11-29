@@ -170,3 +170,12 @@ So halving Luck is doable: two game settings plus a casino-menu correction. No e
   lists, and their combat style's throw chance. Ammo they can't throw can't be spammed.
 - Watch: tougher AI plus CoreOut's 2x / 3x lethality stacks fast; test on Core first.
 - NPC leaning around cover: dropped (no animations, heavy per-frame scripting).
+
+## Mixed loot across the wastelands (user idea, 2026-11-29; not built)
+
+- Expand the leveled lists so Mojave weapons, armor and items turn up in the Capital Wasteland and the other way
+  round (TTW keeps the two apart). CoreOut.esp overrides the leveled lists (LVLI) and adds the other side's
+  entries; FOLM's Conflict Patch already merges lists, so other mods' additions survive.
+- To decide: everything mixes, or only what makes sense (traders' goods travel, faction gear stays home: no NCR
+  armor on Capital raiders); and how rare the other side's items are.
+- Part of the Combat / loot package with the harder combat AI.
