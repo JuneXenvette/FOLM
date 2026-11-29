@@ -96,6 +96,11 @@ to it. Core mod: any setup, Nexus. Adult professions live in the separate GrimOu
   pass: it's the perk Stewie Tweaks' buy/sell check lets through (`sPerkEditorID`), and that check is switched on
   with the vendor types.
 
+**Rule (user, 2026-11-29): professions sit apart from S.P.E.C.I.A.L.** They are earned by work (jobs, renown),
+not by stats. Their stat-like bonuses go to **skills only, never to S.P.E.C.I.A.L.** To fix: Gambler's Lucky Streak
+(Luck +1 in casinos) becomes a skill bonus or a casino effect. Stacking with the stat sections: a profession's skill
+bonus adds on top of the skill; the stat ties (special-sections.md) still decide how well that skill works.
+
 ## Perks (draft, 2026-11-28)
 
 Earned, not picked: each one switches on when your renown in that line of work reaches its rank (Life Path's

@@ -87,3 +87,4 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 - Enemy-type challenge perks kept as they are (Lord Death, Animal Control, ...; DNAvenger raised).
 - Economy: trade goods with locked prices, perk books 25-50k, perk-point books 75k, cleared dungeons.
 - Bounties + Moonlighting (`bounties.md`), Professions (`professions.md`), Traits (still to list).
+- **Professions stay apart from the stats** (user): earned by work; bonuses to skills only, never S.P.E.C.I.A.L.
