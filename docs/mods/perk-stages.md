@@ -39,7 +39,7 @@ Each package gets its own plan doc and its own stages; the perk rows are part of
 | Package | System | Perks that ship with it | Plan |
 |---|---|---|---|
 | Bounties | Bounty quests built on NPCs already in each wasteland (Mojave: Cottonwood Cove, Camp Golf; Capital Wasteland: to pick); named targets, finger/ear drops and turn-ins | Moonlighting (25 bounties; merges Bounty Hunter, Lawbringer, Contract Killer) | `bounties.md` |
-| Economy / haggle | Vendor haggle line, daily roll, trade-screen prices, vendor caps | Scoundrel -> Master Trader chain, Barter Town | `perk-rework.md` (Haggle) |
+| Economy / haggle | Vendor haggle line, daily roll, trade-screen prices, vendor caps; **trade goods** (below) | Scoundrel -> Master Trader chain, Barter Town | `perk-rework.md` (Haggle) |
 | Skill checks | 25 XP per passed check: locks, terminals, then dialogue | Black Widow, Lady Killer, Confirmed Bachelor, Cherchez La Femme (speech checks vs sex) | `perk-rework.md` |
 | Stealth / theft | Seeing unseen thefts and their value | Thief (3 ranks) | `perk-rework.md` |
 | Factions / reputation | Max-reputation rewards | Wrath Of The Bull, Triumph Of The Bear | `perk-rework.md` |
@@ -79,3 +79,18 @@ contract-killing mod. Third-party mods stay frozen until then.
 
 Order: A0-A2 first (one session), then A3, A5 (packages need the challenge machinery), then packages by
 release priority. A4 and A6 can slot in anywhere after A3.
+
+## Prices and trade goods (user, 2026-11-29)
+
+- **Perk books cost 25,000-50,000 caps; perk-point books 75,000.** Deliberately out of reach of plain loot: buying
+  one takes trade goods.
+- **Trade goods (to add):** items worth caps and nothing else, such as medical supplies, ammo boxes, gun parts.
+- **Cleared dungeons:** clearing a location (like Skyrim's "Cleared") gives a 10% chance of a trade good. Needs a
+  "cleared" check for chosen locations first. Part of the Economy package.
+
+## Starts package, piece 1 built (2026-11-29)
+
+"Daddy's Lessons, Vol. 1" (CoreOut.esp ALCH CODaddyBook1, 25,000 caps) is in the Goodsprings schoolhouse safe
+(base container LootSafeGoodspringsSchoolhouse). Reading it gives one rank of Daddy's Girl (women) or Daddy's Boy
+(men) (`PerkBook.gek`). Both perks are off the level-up screen now. Only a safe the save hasn't opened yet gets the
+book: test on a new game or a save that hasn't been in the schoolhouse. Ranks 2-3 and the Vault 101 start: Friday.

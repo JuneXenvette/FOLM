@@ -72,7 +72,7 @@ EQ, GE = 0x00, 0x60
 # own form ids
 ID = {name: FIRST_ID + i for i, name in enumerate(
     ["COPreset", "CONoSex", "COReduceMeleeDamage", "COReduceUnarmedDamage", "COReduceSpeedMult",
-     "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility"])}
+     "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1"])}
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
             ("COReduceSpeedMult", "CO Reduce Speed", INC_SPEED)]
@@ -184,7 +184,7 @@ def header(n):
 
 
 def build(nv_path, ttw_path, dst):
-    need = {PROMPT, *RACES, *(m[2] for m in NEW_MGEF)}
+    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF)}
     nv = Plugin.load(nv_path)
     src = {r.form_id: r for r in nv.records() if r.form_id in need}
     del nv
@@ -256,8 +256,10 @@ def build(nv_path, ttw_path, dst):
     g.children.append(r)
     groups.append(g)
 
-    scpt, perk, chal = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
-    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"PERK", perk, b"SPEL"), (b"CHAL", chal, b"MESG")):
+    scpt, perk, chal, cont = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
+    book = perk_book(src[MAGAZINE])
+    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont, b"SPEL"), (b"ALCH", [book], b"CONT"),
+                             (b"PERK", perk, b"ALCH"), (b"CHAL", chal, b"MESG")):
         g = Group(typ, 0, 0, 0, 0, 0)
         g.children += recs
         at = next(i for i, x in enumerate(groups) if x.label == after) + 1
@@ -272,6 +274,8 @@ def build(nv_path, ttw_path, dst):
 # A1 cuts: playable flag off (DATA byte 3), so they leave the level-up screen and saves that have one keep it.
 CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03Puppies", "DLC03AlmostPerfect",
              "DLC03KarmicRebalance"}
+# Daddy's Boy / Daddy's Girl leave the level-up screen too: their ranks come from books and quests (Starts package).
+CUT_PERKS |= {"DaddysBoy", "DaddysGirl"}
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -299,7 +303,7 @@ def perk_pass(data_dir):
         p = Plugin.load(os.path.join(data_dir, name))
         own = [MASTERS.index(m) for m in p.masters] + [idx]
         for r in p.records():
-            if r.type in (b"SCPT", b"PERK", b"CHAL"):
+            if r.type in (b"SCPT", b"PERK", b"CHAL") or (r.type == b"CONT" and r.form_id == SCHOOL_SAFE):
                 fid = (own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)
                 win[fid] = (r, own)
         del p
@@ -371,12 +375,50 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs)
             c._subs = None
             perk.append(c)
+    r, own = win[SCHOOL_SAFE]
+    assert own == list(range(len(own))), "safe copy needs form id remapping"
+    c, subs = copy(r, SCHOOL_SAFE)
+    at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
+    subs[at:at] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["CODaddyBook1"], 1))]
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    cont = [c]
+
     found = {edid(r) for r in perk}
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
           f"cut {len(perk)} perks, {len(chal)} challenges re-pointed")
-    return scpt, perk, chal
+    return scpt, perk, chal, cont
+
+
+# ---- Starts package, first piece: the Daddy's Boy/Girl book in the Goodsprings schoolhouse safe ----
+# The book is an aid item like the skill magazines (copy of one, effects removed), so CoreOut's scripts see it
+# being read (OnUseAidItem, PerkBook.gek in make_coreout.py) and add the Boy or Girl rank by the player's sex.
+MAGAZINE = 0x0EC4A4                            # a skill magazine, FalloutNV.esm: model, icons, sounds
+SCHOOL_SAFE = 0x1164C1                         # LootSafeGoodspringsSchoolhouse (only base of the schoolhouse safe)
+BOOK_NAME = "Daddy's Lessons, Vol. 1"
+BOOK_VALUE = 25000                             # perk books 25k-50k caps (user, 2026-11-29)
+
+
+def perk_book(mag):
+    r, subs = copy(mag, ID["CODaddyBook1"])
+    keep = []
+    for s in subs:
+        if s.type in (b"EFID", b"EFIT", b"CTDA"):
+            continue
+        if s.type == b"EDID":
+            s = Subrecord(b"EDID", z("CODaddyBook1"))
+        elif s.type == b"FULL":
+            s = Subrecord(b"FULL", z(BOOK_NAME))
+        elif s.type == b"ENIT":
+            d = bytearray(s.data)
+            struct.pack_into("<i", d, 0, BOOK_VALUE)
+            s = Subrecord(b"ENIT", bytes(d))
+        keep.append(s)
+    r.raw = build_subrecords(keep)
+    r._subs = None
+    return r
 
 
 def check(dst):

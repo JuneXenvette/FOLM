@@ -99,6 +99,7 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFrom
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B0")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B1")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "135689")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\PerkBook.gek") 1 (GetFormFromMod "CoreOut.esp" "000808")
 """
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
@@ -387,6 +388,25 @@ def readloop_gek():
     out += ["End", ""]
     return "\n".join(out)
 
+
+UDF["PerkBook.gek"] = """; JIP: a CoreOut perk book was read (Starts package). Daddy's Lessons, Vol. 1: one rank of Daddy's Girl
+; (women) or Daddy's Boy (men). AddPerk adds the next rank; at 3 ranks the book does nothing more.
+ref rItem
+ref rPerk
+
+Begin Function {rItem}
+    let rPerk := GetFormFromMod "Fallout3.esm" "044948"
+    if eval (player.GetIsSex Female)
+        let rPerk := GetFormFromMod "Fallout3.esm" "069310"
+    endif
+    if eval (player.GetPerkRank rPerk) >= 3
+        MessageEx "You already know everything this book teaches."
+        return
+    endif
+    player.AddPerk rPerk
+    MessageEx "You read %n. You learned %n." rItem rPerk
+End
+"""
 
 UDF["ReadUse.gek"] = """; JIP: a skill magazine was used (1.13). Too dim to read it (Intelligence 4 or lower): it's handed back.
 ref rItem
