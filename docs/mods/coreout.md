@@ -129,3 +129,17 @@ race mod loading after CoreOut.esp drops the abilities.
 A few CoreOut gates could block a main quest. Anything that does goes to the top of the list. Candidates to
 watch in testing: quest-required locks (Perception gate), quest terminals (Intelligence gate), quest weapons and
 armor (Strength, exempt today), the Medicine 50 gate when a quest hands over a Doctor's Bag or Super Stimpak.
+
+## S.P.E.C.I.A.L. on the body (user, 2026-11-29; in discussion)
+
+Each stat ties to the player's body, and each skill leans on two stats (Guns: Agility for skill, Strength to hold
+the gun). Rule: the second stat slows or weakens you, it never locks you out (Strength for weapons is the chosen
+exception).
+- **Strength:** weapon requirements (built); melee/unarmed **damage or attack speed**, picked by a CoreOut perk
+  (two perks, one each; names to decide).
+- **Agility:** light armor / no armor, **medium armor** and **sneaking** (sneaking in heavier armor).
+- **Endurance:** anything tank-like: **heavy armor**. Also the **immune system**: each point below 5 raises the
+  chance of getting sick, each point above 5 fights it. Needs a sickness system (causes to decide).
+- **Charisma:** general charm. Haggle odds +/-1% per point from 5; GrimOut reads the same value.
+- **Perception:** locks (built), Grim aim (built). **Intelligence:** books, terminals, medicine (built, Grim).
+- **Luck:** capture (planned); proposal: scales the trade-good drop from cleared dungeons.
