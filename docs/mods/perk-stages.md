@@ -85,6 +85,8 @@ release priority. A4 and A6 can slot in anywhere after A3.
 - **Perk books cost 25,000-50,000 caps; perk-point books 75,000.** Deliberately out of reach of plain loot: buying
   one takes trade goods.
 - **Trade goods (to add):** items worth caps and nothing else, such as medical supplies, ammo boxes, gun parts.
+  **Locked prices (user):** a trade good sells and buys at its set value everywhere. Barter skill, haggle results,
+  Master Trader and faction discounts don't touch it, so it works like a steady second currency.
 - **Cleared dungeons:** clearing a location (like Skyrim's "Cleared") gives a 10% chance of a trade good. Needs a
   "cleared" check for chosen locations first. Part of the Economy package.
 
