@@ -9,3 +9,5 @@ Not built. NCR trade caravans travel the Capital Wasteland too, with **scripted 
   (vendor types) and the preset.
 - To decide: routes and stops (Megaton, Rivet City, Canterbury Commons...), how often, guards (fights and
   robberies?), and whether they also carry perk books (`perk-rework.md`).
+
+**Merchants essential (user, 2026-11-29):** travelling merchants (this caravan included) and all other merchants are essential, except those a quest needs dead. The caravan is also how NCR faction gear reaches the Capital Wasteland (mixed loot, `coreout.md`).
