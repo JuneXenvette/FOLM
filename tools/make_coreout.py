@@ -743,6 +743,11 @@ UDF["Perks.gek"] = """; One perk every 3 levels (user, 2026-11-28; Stewie Tweaks
 Begin Function {}
     SetNumericGameSetting iLevelsPerPerk 3
     SetNumericGameSetting iMaxCharacterLevel 100
+    ; Luck stays 1-10, its effects are halved (user, 2026-11-29; formulas from fnv_decomp aiformulas.cpp):
+    ; crit chance = Luck x fAVDCritLuckMult (1.0), skill bonus = ceil(Luck x fAVDSkillLuckBonusMult (0.5)).
+    ; Casinos read Luck directly: their correction comes with the Luck section.
+    SetNumericGameSetting fAVDCritLuckMult 0.5
+    SetNumericGameSetting fAVDSkillLuckBonusMult 0.25
 End
 """
 

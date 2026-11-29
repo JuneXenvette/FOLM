@@ -74,7 +74,7 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 - **Open:** medium armor rules; how a script sees an unseen theft.
 
 ## 7. Luck  — status: audited (formulas found)
-- **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap): crit
+- **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
   corrected while their menus are open. Table in `coreout.md`.
 - **World:** capture (planned), trade-good drop chance from cleared dungeons (proposal), casinos.
