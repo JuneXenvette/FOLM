@@ -195,3 +195,4 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 - **Camp Searchlight** (user): after its quest, the NCR comes and clears it a week later.
 - **REPCONN Test Site** (behind Novac; user): after you clear it, scavengers move in a week later and keep
   respawning there, sometimes fighting prospectors. Only after "Come Fly With Me" is done (the ghouls live there).
+- **Sloan** (user): after the Quarry Junction deathclaws are dealt with, more miners and traders settle in.
