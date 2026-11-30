@@ -58,6 +58,7 @@ the battle's scripted fights.
   Mojave chapter still will.
 - **Honest Hearts endings, two values only:** the White Legs won -> White Legs at Cottonwood Cove; the player and
   everyone ran away -> all the tribes are there (north of Vegas, the New Canaanites' church).
-- **Battle of Hoover Dam:** likely needs parts redone (fragile). Plus a **"blow up the dam" ending** (user). Vanilla
-  has no such ending as far as we know; if it's cut content or another mod's, find the source first, otherwise
-  it's a new ending we write. Big piece: its own plan.
+- **Battle of Hoover Dam:** likely needs parts redone (fragile). Plus the **"blow up the dam" choice** (user): it is
+  vanilla. In the power plant Yes Man offers to blow up the dam's generators (FalloutNV.esm INFO 160735, 160723,
+  15E496) or route the power elsewhere (INFO 1554D6). To do: make sure our Hoover Dam changes keep it, and give
+  it its own outcome for our factions. Big piece: its own plan.
