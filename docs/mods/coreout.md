@@ -222,6 +222,8 @@ scavengers pick through it -> a few days after that a small raider camp settles 
   junk in containers; ammo, chems and food moderate; good weapons and armor from enemies and placed finds.
   **Trade goods** (medical supplies, ammo boxes, gun parts; locked prices) go in the pool too: rare, from cleared
   dungeons (**35-50% chance**, rolled per clear: often, never certain), enemies and placed finds.
+  **Scaled by difficulty** (user): an easy spot like REPCONN ~35%, up to the dangerous lairs; a **deathclaw nest is a
+  sure thing**. Two roads to trade goods: luck in easy places, or a planned assault on the deadly ones.
 - **Enemies too** (user): the creature and NPC leveled lists (LVLC / LVLN) get the same treatment, so Mojave
   creatures and gangs can show up in the Capital Wasteland and the other way round. Estimated about a week of work
   (rules per region and level, balance, quest-placed enemies left alone). Its own package.

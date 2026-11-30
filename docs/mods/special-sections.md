@@ -74,6 +74,11 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 - **Skills:** Guns, Sneak.
 - **Perks:** Gunslinger, The Professional, Gun Fu, Auto Axpert, Thief (3 ranks: pockets, items, unseen store robbery).
 - **Gates:** stealth-required quest sections with heavy armor on.
+- **Stealth rework (user, 2026-11-29):** creatures (animals, insects, mutants, **ghouls, friendly ones too**) detect
+  you far more easily than humans: sneaking past them is a bad plan, kill them from afar. Humans can overlook you
+  by mistake (by Sneak skill), but anyone close enough to swing a bat at you detects you at once.
+  **Research:** with a ghoul companion, does "ghouls detect you easily" leave you constantly detected? (likely a
+  bug to design around: the rule must ignore your own companions).
 - **Open:** medium armor rules; how a script sees an unseen theft.
 
 ## 7. Luck  — status: audited (formulas found)
