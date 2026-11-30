@@ -66,3 +66,5 @@ the battle's scripted fights.
   Capital story first, then travels to the Mojave for this one. So any "after the dam" content (dam destroyed,
   faction outcomes) is only seen in the ending slides, unless CoreOut later lets play continue past the ending
   (Broken Steel did that for Fallout 3). To decide.
+- **Post-ending play: built bit by bit** (user, 2026-11-29). Whenever a section or package touches a place, quest or
+  faction, note (or build) what it needs after the dam. No big standalone project; our own version, clean-room.
