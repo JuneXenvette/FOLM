@@ -189,3 +189,6 @@ scavengers pick through it -> a few days after that a small raider camp settles 
   the cleared-dungeons idea) and the game day, and switches the next stage on when its time comes.
 - Pairs with cleared dungeons (Economy) and the factions plan (raider packs, Vipers/Jackals/Fiends).
 - Watch: a stage must never land on a quest that's still running there.
+- **Fiends stay in the Vegas area** (user): places there rotate between Fiends, Great Khans and NCR control.
+- **Camp Nelson** (user): after its quest (either side, or both), control swaps between NCR and the Legion every
+  few days.
