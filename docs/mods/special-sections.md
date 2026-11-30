@@ -63,6 +63,9 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 - **Perks:** Intense Training (5 ranks), Chemist, Quantum Chemist (book), Certified Tech (book),
   Daddy's Boy / Daddy's Girl (book r1 built; quests r2-3).
 - **Gates:** quest terminals (Intelligence gate); Medicine 50 gate vs. quests that hand over medicine.
+- **Chemistry stations (user idea, 2026-11-29):** placed through the game (clinics, the Followers, settlements,
+  a few ruins), for making chems, **detoxing** (curing an addiction yourself) and making meds and medical supplies
+  (trade goods). Recipes by Medicine / Science; ties to the sickness system (Endurance) and the Economy.
 - **Open:** Medicine + Agility (surgery) tie; chem analysis.
 
 ## 6. Agility  — status: waiting
