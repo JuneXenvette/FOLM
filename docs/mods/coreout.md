@@ -214,8 +214,12 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 | Nipton, Novac | **Sexout Breeder** | Nipton town hall, hotel, houses; Novac motel, diner, fire station, NCR tent; a Powder Ganger camp | Breeder's Deathclaw Promontory line turns Nipton into a deathclaw nest over time (Deathclaw Breeders, Dragon Disciples, nurses; a "Nipton week" timer). **Suggest: Nipton's stages CoreOut-only**, like Westside |
 | Westside | **Kidnapped by Fiends** | A Westside liquor store cell, Westside quests | **Decided (user): the Westside takeover is CoreOut-only**: it runs only when Kidnapped by Fiends isn't loaded |
 | Novac, Primm, Sloan, Goodsprings | **Sexout Soliciting** | Dialogue and NPCs (jobs) in those towns | NPCs, not town state: should sit fine next to our changes |
-- **Loot: everything can spawn everywhere** (user, 2026-11-29): one rule-based pass over the ~4,500 leveled item
+- **Loot: one shared pool** (user, 2026-11-29): the loot tables are spread **evenly across Fallout 3, New Vegas and
+  the DLCs**: the same kinds of items can turn up on either side. One rule-based pass over the ~4,500 leveled item
   lists (FalloutNV 2,738, TTW 1,759). Faction gear still crosses only through merchants (decided above).
+- **Loot as reward** (user): cheap junk is simple and everywhere; **a decent weapon comes off someone or is found
+  somewhere** (carried by enemies, or placed in a spot worth reaching), not out of random containers. So tiers:
+  junk in containers; ammo, chems and food moderate; good weapons and armor from enemies and placed finds.
 - **Enemies too** (user): the creature and NPC leveled lists (LVLC / LVLN) get the same treatment, so Mojave
   creatures and gangs can show up in the Capital Wasteland and the other way round. Estimated about a week of work
   (rules per region and level, balance, quest-placed enemies left alone). Its own package.
