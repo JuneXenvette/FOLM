@@ -269,3 +269,12 @@ Left alone completely: Anchorage and Zeta (user), and quest-placed enemies. Orde
   both sides), and their spawns get redistributed across both wastelands.
 - **Item lists:** go through the DLC items **and items from installed mods** (e.g. Classic Fallout Weapons): which
   ones join the loot lists everywhere, which stay rare or DLC-only. Mod items only when that mod is loaded.
+
+## Compass: the dial only (user, 2026-11-30)
+
+Nothing on the compass but the dial: no quest markers, no NPCs, no locations. The dial is the only navigation tool.
+- **Done in Personal:** quest markers hidden (Stewie Tweaks INI: bDistanceBasedQuestMarkerVisibilty = 1, both
+  max quest marker distances 0). Enemies were already hidden (bHideEnemyMarkers = 1).
+- **To do:** friendly/neutral NPC icons and location icons. Stewie has no switch for them; likely a HUD menu
+  override that hides the compass marker tiles (check Vanilla UI Plus's compass first). For CoreOut: maybe a
+  Grim preset rule, or a switch.
