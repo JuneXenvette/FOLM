@@ -196,3 +196,6 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 - **REPCONN Test Site** (behind Novac; user): after you clear it, scavengers move in a week later and keep
   respawning there, sometimes fighting prospectors. Only after "Come Fly With Me" is done (the ghouls live there).
 - **Sloan** (user): after the Quarry Junction deathclaws are dealt with, more miners and traders settle in.
+- **Westside** (user): the open ground outside its entrance is where Fiend raids come from. **Side with the Fiends
+  in the Westside quest and they take over Westside.** Otherwise Fiends raid from that ground now and then.
+  Watch: Westside has quest NPCs; the takeover waits until their quests are done, or spares them.
