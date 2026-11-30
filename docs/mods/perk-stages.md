@@ -27,7 +27,7 @@ Pacifist) are not covered: they need their own patch or a script.
 | A0 | **Groundwork.** Builder reads `perk-table.tsv`. Check which changes a script can make at load (xNVSE/JIP) and which need a generated "CoreOut Perks" plugin. Write the answer here. | S | Builder prints the table back; script/plugin split written down |
 | A1 | **Cuts.** The 8 cut perks lose the playable flag. | S | Gone from the level-up screen; an old save keeps one it had |
 | A2 | **Challenge XP.** x5 up to 250 XP, x3.7 for 500/1000. Goes into the CoreOut 1.0-test build. | S-M | A 50 XP challenge pays 250 |
-| A3 | **Debug MCM page.** Give a perk, add XP, complete a challenge, set a stat. | M | Each button works |
+| A3 | **Debug MCM page = the Cheat Terminal, merged into CoreOut** (user, 2026-11-30). Give a perk, add XP, complete a challenge, set a stat; plus a **storage box** (a CoreOut.esp container in a hidden cell) the terminal opens from anywhere. | M | Each button works |
 | A4 | **Simple number changes.** Intense Training 5 ranks, Free Radical, DNAvenger, Karmic Payback, Tough Guy r1-4, Camel of the Wastes, Day Tripper. | M | Spot-check 3-4 with the debug page |
 | A5 | **Challenge machinery + crit chain.** New Pip-Boy challenge, counter script, grant-on-complete; first user is the 5-step crit chain. Every package below reuses it. | L | 25 crits -> Black Cat with a message; step 2 appears |
 | A6 | **Standalone challenge perks, in groups.** a) Gun Nut, Jury Rigging, Supercharged; b) Tribal Wisdom checklist; c) Tough Guy r5. | M each | Each group tested before the next |

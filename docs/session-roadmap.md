@@ -19,7 +19,7 @@ Weekly reset is Friday; the heavy rows go right after it. Sizes are % of a Pro w
 | 3 | Dec 11 | **Starts package:** perk books + quest rewards (Daddy's Boy/Girl) **+ our Vault 101 skip** (coreout-quick-start.md) | "Build the Starts package from docs/mods/perk-stages.md" | Opus | 8-15% | The three tests in perk-stages.md (NV, FO3 life path, FO3 quick start) | no |
 | 4 | Dec 11 | **Second Wind:** fixes from the alpha test | "Fix what the Second Wind alpha test found: <results>" | Opus | 5-10% | Re-test | no |
 | 5 | Dec 18 | **Second Wind release prep:** README, Nexus page text, package | "Prepare the Second Wind soft launch (release-map.md)" | Sonnet | 3-5% | User reads the page | no |
-| 6 | Dec 18 | **Perks A3:** debug MCM page | "Do stage A3 from docs/mods/perk-stages.md" | Sonnet | 3-5% | Each button works | no |
+| 6 | Dec 18 | **Perks A3:** debug MCM page = **FOLM Cheat Terminal merged into CoreOut** (user, 2026-11-30: a debug tool for players; cheating is their choice) **+ a storage box** it can open | "Do stage A3 from docs/mods/perk-stages.md" | Sonnet | 3-5% | Each button works | no |
 | 7 | Dec 25 | **Second Wind launch** (by Dec 31) + launch fixes | "Second Wind launch: <status>" | Opus | as needed | Released | no |
 | 8 | Dec 25 | **Perks A4:** simple number changes (if budget left) | "Do stage A4 from docs/mods/perk-stages.md" | Sonnet | 3-5% | Spot-check with the debug page | no |
 | 9 | Jan 1 | **Perks A5:** challenge machinery + crit chain | "Do stage A5 from docs/mods/perk-stages.md" | Opus | 10-15% | 25 crits grant Black Cat | no |
