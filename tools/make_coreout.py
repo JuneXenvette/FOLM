@@ -391,10 +391,16 @@ def readloop_gek():
 
 UDF["PerkBook.gek"] = """; JIP: a CoreOut perk book was read (Starts package). Daddy's Lessons, Vol. 1: one rank of Daddy's Girl
 ; (women) or Daddy's Boy (men). AddPerk adds the next rank; at 3 ranks the book does nothing more.
+; Intelligence 4 or lower: too dim to read it, like the magazines; the book is handed back.
 ref rItem
 ref rPerk
 
 Begin Function {rItem}
+    if eval (player.GetAV Intelligence) <= 4               ; same rule as skill magazines (user, 2026-11-29)
+        player.AddItem rItem 1 1
+        MessageEx "The words swim on the page. You can't make sense of it."
+        return
+    endif
     let rPerk := GetFormFromMod "Fallout3.esm" "044948"
     if eval (player.GetIsSex Female)
         let rPerk := GetFormFromMod "Fallout3.esm" "069310"
