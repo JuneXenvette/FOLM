@@ -199,3 +199,5 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 - **Westside** (user): the open ground outside its entrance is where Fiend raids come from. **Side with the Fiends
   in the Westside quest and they take over Westside.** Otherwise Fiends raid from that ground now and then.
   Watch: Westside has quest NPCs; the takeover waits until their quests are done, or spares them.
+  **Decided (user):** the takeover comes **a week after the quest**. Westside's merchants and every NPC a quest
+  needs stay alive (essential) and wear **slave gear**: they now work for the Fiends.
