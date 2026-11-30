@@ -212,5 +212,5 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 |---|---|---|---|
 | Primm, Goodsprings | **Sexout Tryout** (SexoutTryout.esm) | The pro-Powder-Ganger questline: "Powder Ganger Quest", "Run Goodsprings Run" (VMS16b), "Have It Your Way" and "... And The Horse You Rode In On" in Primm, Vikki and Vance winnings, "Let's Go To Prison!"; 31 Primm NPCs, Powder Ganger factions | Primm reopening and pro-Ganger Goodsprings: with Tryout loaded, let its questline decide Primm's state; CoreOut's version only runs without it |
 | Nipton, Novac | **Sexout Breeder** | Nipton town hall, hotel, houses; Novac motel, diner, fire station, NCR tent; a Powder Ganger camp | Nipton's scavenger/raider stages must not land in Breeder's cells |
-| Westside | **Kidnapped by Fiends** | A Westside liquor store cell, Westside quests | The Fiend takeover of Westside must check it first |
+| Westside | **Kidnapped by Fiends** | A Westside liquor store cell, Westside quests | **Decided (user): the Westside takeover is CoreOut-only**: it runs only when Kidnapped by Fiends isn't loaded |
 | Novac, Primm, Sloan, Goodsprings | **Sexout Soliciting** | Dialogue and NPCs (jobs) in those towns | NPCs, not town state: should sit fine next to our changes |
