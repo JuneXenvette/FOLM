@@ -239,7 +239,8 @@ merged into a neighbour to go faster.
 | 10 | Big threats | Deathclaws | Deathclaws |
 | 11 | Water | Mirelurks | Lakelurks |
 | 12 | Armies (New Vegas only, merged) | (none) | NCR, Caesar's Legion |
-| 13 | Wasteland folk (user) | Wastelanders, scavengers, wandering traders and caravans, drifters, settlers | Prospectors, scavengers, caravaneers, drifters, travellers, refugees |
+| 13 | Wasteland folk, Fallout 3 (user) | Wastelanders, scavengers, wandering traders and caravans, drifters, settlers | (none) |
+| 14 | Wasteland folk, New Vegas (user) | (none) | Prospectors, scavengers, caravaneers, drifters, travellers, refugees |
+| 15 | DLC enemies (user) | Point Lookout (tribals, swampfolk, its creatures) | Dead Money, Honest Hearts, Old World Blues, Lonesome Road |
 
-Left alone: DLC-only enemies (Anchorage, Zeta, Point Lookout's tribals and swampfolk, Dead Money, Honest Hearts,
-Old World Blues, Lonesome Road) and quest-placed enemies. Order and grouping are the user's to adjust.
+Left alone completely: Anchorage and Zeta (user), and quest-placed enemies. Order and grouping are the user's to adjust.
