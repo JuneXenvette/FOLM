@@ -2,6 +2,10 @@
 
 Our own quick start, to replace "TTW Quick Start" (Nexus mod). Not built yet.
 
+**Wanted (user, 2026-11-30):** TTW Quick Start is switched off now, so every Capital Wasteland start plays Vault 101
+in full. The user doesn't want that every time: build this skip together with the Starts package (Daddy's Boy/Girl
+ranks), since both hook the same Vault 101 moments.
+
 ## Why
 
 TTW Quick Start replaces TTW's start script (`TTWStartSCPT`): on the first frame it sets "start in the Capital
