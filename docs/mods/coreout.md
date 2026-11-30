@@ -180,3 +180,12 @@ So halving Luck is doable: two game settings plus a casino-menu correction. No e
   caravan in the Capital Wasteland (`ncr-caravans-capital.md`) sells NCR gear there. Merchants are essential
   (travelling ones too), except those a quest needs dead. Still to set: how rare the other side's items are.
 - Part of the Combat / loot package with the harder combat AI.
+
+## Dynamic wasteland (user idea, 2026-11-29; not built)
+
+Places change over time after the player has been there. Example: first visit to Nipton -> a week later
+scavengers pick through it -> a few days after that a small raider camp settles in.
+- How: groups placed in the world but switched off; a script notes the first visit (or the "cleared" state from
+  the cleared-dungeons idea) and the game day, and switches the next stage on when its time comes.
+- Pairs with cleared dungeons (Economy) and the factions plan (raider packs, Vipers/Jackals/Fiends).
+- Watch: a stage must never land on a quest that's still running there.
