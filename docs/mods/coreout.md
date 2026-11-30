@@ -201,3 +201,7 @@ scavengers pick through it -> a few days after that a small raider camp settles 
   Watch: Westside has quest NPCs; the takeover waits until their quests are done, or spares them.
   **Decided (user):** the takeover comes **a week after the quest**. Westside's merchants and every NPC a quest
   needs stay alive (essential) and wear **slave gear**: they now work for the Fiends.
+- **Primm** (user): after it gets a new sheriff, the town slowly reopens (more people, a trader at Vikki and
+  Vance). **Check first:** one of the Sexout plugins in the personal collection already does something similar
+  for Primm, and for Goodsprings when you side with the Powder Gangers. Read what it changes before building, so
+  CoreOut doesn't double it or clash with it in the personal setup (CoreOut itself must not need Sexout).
