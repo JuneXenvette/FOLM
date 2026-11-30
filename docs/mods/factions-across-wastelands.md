@@ -68,3 +68,13 @@ the battle's scripted fights.
   (Broken Steel did that for Fallout 3). To decide.
 - **Post-ending play: built bit by bit** (user, 2026-11-29). Whenever a section or package touches a place, quest or
   faction, note (or build) what it needs after the dam. No big standalone project; our own version, clean-room.
+
+## Round 4 (user, 2026-11-29)
+
+- **Children of Atom:** their own joinable faction (Megaton's Church of Atom and the Crater of Atom group).
+- **Capital Wasteland reputation:** a reputation system for the Fallout 3 settlements and towns, like the Mojave's
+  (Megaton, Rivet City, Tenpenny Tower, Underworld, Paradise Falls, Big Town, Canterbury Commons...). Check first
+  what TTW already adds.
+- **Caravan work:** a Mercenary (profession) can be hired to escort a caravan from one stop to the next, walking
+  with it the whole way; short legs. Needs a **caravan rework** (routes, stops, pay, ambushes on the road), shared
+  with the NCR caravan and the dynamic wasteland.
