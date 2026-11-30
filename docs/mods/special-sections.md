@@ -90,6 +90,14 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
   Silent Assassin 100 sneak crits). Cut: Mysterious Stranger, Miss Fortune (built).
 - **Open:** `fActorLuckSkillMult` and `fWortcraftChanceLuckDenom` still to trace.
 
+## 0. Character creation (user, 2026-11-30)
+- **Every S.P.E.C.I.A.L. starts at 3** instead of 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.
+  Open: do the 5 free points stay (3 x 7 + 5 = 26)? How: the player's base stats (player record or a script at the
+  vault book / the Vit-o-Matic), to research; TTW edits the player record, so check it first.
+- Knock-on effects to check: Intelligence 3 can't read books or perk books (gate is 4 or lower); starting skills
+  drop (2 + 2 x 3 = 8 instead of 12); Strength requirements bite harder; carry weight (150 + 10 x Strength) and health
+  (Endurance) drop.
+
 ## 8. General (no single stat)  — status: partly built
 - Challenge XP x5 / x3.7 (built), perk every 3 levels + cap 100 (built), 25 XP per skill check, cuts (built).
 - Enemy-type challenge perks kept as they are (Lord Death, Animal Control, ...; DNAvenger raised).
