@@ -276,5 +276,9 @@ Nothing on the compass but the dial: no quest markers, no NPCs, no locations. Th
 - **Done in Personal:** quest markers hidden (Stewie Tweaks INI: bDistanceBasedQuestMarkerVisibilty = 1, both
   max quest marker distances 0). Enemies were already hidden (bHideEnemyMarkers = 1).
 - **To do:** friendly/neutral NPC icons and location icons. Stewie has no switch for them; likely a HUD menu
-  override that hides the compass marker tiles (check Vanilla UI Plus's compass first). For CoreOut: maybe a
-  Grim preset rule, or a switch.
+  override that hides the compass marker tiles (check Vanilla UI Plus's compass first).
+- **Decided (user, 2026-11-30): a switch in CoreOut's MCM page** ("Compass: dial only / markers"). How (findings):
+  Stewie Tweaks has no script command to change its settings, and reads its INI only at game start, so the switch
+  should hide the compass icon tiles in the HUD at runtime (JIP SetUIFloat on the HUD's compass marker tiles; tile
+  names to find in the HUD menu XML, which lives in the game's BSA / Vanilla UI Plus). That covers quest, NPC and
+  location icons in one place, and works without Stewie. The Stewie quest-marker setting stays as Personal's backup.
