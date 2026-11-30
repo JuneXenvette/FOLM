@@ -244,3 +244,20 @@ merged into a neighbour to go faster.
 | 15 | DLC enemies (user) | Point Lookout (tribals, swampfolk, its creatures) | Dead Money, Honest Hearts, Old World Blues, Lonesome Road |
 
 Left alone completely: Anchorage and Zeta (user), and quest-placed enemies. Order and grouping are the user's to adjust.
+
+### Group 15 (DLC) details and list rules (user, 2026-11-29)
+
+- **Point Lookout:** a few minor spawns in the Capital Wasteland, plus a vendor (Punga and Point Lookout goods) in
+  the closest friendly town.
+- **Dead Money:** after the DLC, Sierra Madre ghost spawns (night only; daylight kills them). The player can go back
+  to the Sierra Madre: the user will place a door for it in or near the Abandoned BoS Bunker (how: to work out).
+- **Honest Hearts:** spawns for its NPCs after the DLC, on the ending (see factions-across-wastelands.md); the user
+  picks spots that are safe for them.
+- **Old World Blues:** after the DLC, lobotomites spawn in the Mojave **around the Mojave Drive-In** (where the DLC
+  starts), and in the wild elsewhere.
+- **Lonesome Road (ideas):** after the DLC, travel to the place that was *not* nuked, for serious gear; or a small
+  settlement at the DLC's start after you beat it. To decide.
+- **Groups 13 / 14 (wasteland folk):** the Fallout 3 and New Vegas lists must **match** (same kinds of people on
+  both sides), and their spawns get redistributed across both wastelands.
+- **Item lists:** go through the DLC items too: which ones join the loot lists everywhere, which stay rare or
+  DLC-only.
