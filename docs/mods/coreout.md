@@ -252,12 +252,12 @@ Left alone completely: Anchorage and Zeta (user), and quest-placed enemies. Orde
 - **Dead Money:** after the DLC, Sierra Madre ghost spawns (night only; daylight kills them). The player can go back
   to the Sierra Madre: the user will place a door for it in or near the Abandoned BoS Bunker (how: to work out).
 - **Honest Hearts:** spawns for its NPCs after the DLC, on the ending (see factions-across-wastelands.md); the user
-  picks spots that are safe for them.
+  picks spots that are safe for them. Also: **returning to Zion** after the DLC (check what vanilla allows first).
 - **Old World Blues:** after the DLC, lobotomites spawn in the Mojave **around the Mojave Drive-In** (where the DLC
   starts), and in the wild elsewhere.
 - **Lonesome Road (ideas):** after the DLC, travel to the place that was *not* nuked, for serious gear; or a small
-  settlement at the DLC's start after you beat it. To decide.
+  settlement at the DLC's start after you beat it. To decide; must be smart and **lore-friendly** (user).
 - **Groups 13 / 14 (wasteland folk):** the Fallout 3 and New Vegas lists must **match** (same kinds of people on
   both sides), and their spawns get redistributed across both wastelands.
-- **Item lists:** go through the DLC items too: which ones join the loot lists everywhere, which stay rare or
-  DLC-only.
+- **Item lists:** go through the DLC items **and items from installed mods** (e.g. Classic Fallout Weapons): which
+  ones join the loot lists everywhere, which stay rare or DLC-only. Mod items only when that mod is loaded.
