@@ -219,3 +219,26 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 - **Enemies too** (user): the creature and NPC leveled lists (LVLC / LVLN) get the same treatment, so Mojave
   creatures and gangs can show up in the Capital Wasteland and the other way round. Estimated about a week of work
   (rules per region and level, balance, quest-placed enemies left alone). Its own package.
+
+### Enemy lists by group (user, 2026-11-29; first draft of the groups)
+
+Work the enemy lists one group at a time. A group found in both games is one piece; small single-game groups get
+merged into a neighbour to go faster.
+
+| # | Group | Fallout 3 side | New Vegas side |
+|---|---|---|---|
+| 1 | Raiders and gangs | Raiders, The Pitt raiders | Fiends, Vipers, Jackals, Powder Gangers, Scorpions |
+| 2 | Brotherhood | Lyons' Brotherhood, Outcasts | Mojave chapter (Hidden Valley) |
+| 3 | Enclave | Enclave | Enclave Remnants |
+| 4 | Super mutants | Super mutants, behemoths | Super mutants, nightkin |
+| 5 | Ghouls | Feral ghouls, glowing ones | Feral ghouls, glowing ones |
+| 6 | Hired guns | Talon Company, Regulators, slavers | Legion assassins, NCR hit squads, bounty hunters |
+| 7 | Robots | Robots, turrets | Robots, turrets |
+| 8 | Insects | Radscorpions, giant ants, bloatflies, mantises | Radscorpions, giant ants, cazadores, bloatflies, mantises |
+| 9 | Animals | Mole rats, dogs, yao guai, brahmin | Mole rats, dogs, coyotes, geckos, bighorners, brahmin |
+| 10 | Big threats | Deathclaws | Deathclaws |
+| 11 | Water | Mirelurks | Lakelurks |
+| 12 | Armies (New Vegas only, merged) | (none) | NCR, Caesar's Legion |
+
+Left alone: DLC-only enemies (Anchorage, Zeta, Point Lookout's tribals and swampfolk, Dead Money, Honest Hearts,
+Old World Blues, Lonesome Road) and quest-placed enemies. Order and grouping are the user's to adjust.
