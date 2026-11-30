@@ -220,6 +220,8 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 - **Loot as reward** (user): cheap junk is simple and everywhere; **a decent weapon comes off someone or is found
   somewhere** (carried by enemies, or placed in a spot worth reaching), not out of random containers. So tiers:
   junk in containers; ammo, chems and food moderate; good weapons and armor from enemies and placed finds.
+  **Trade goods** (medical supplies, ammo boxes, gun parts; locked prices) go in the pool too: rare, from cleared
+  dungeons (10%), enemies and placed finds, so they stay valuable.
 - **Enemies too** (user): the creature and NPC leveled lists (LVLC / LVLN) get the same treatment, so Mojave
   creatures and gangs can show up in the Capital Wasteland and the other way round. Estimated about a week of work
   (rules per region and level, balance, quest-placed enemies left alone). Its own package.
