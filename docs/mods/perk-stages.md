@@ -87,7 +87,8 @@ release priority. A4 and A6 can slot in anywhere after A3.
 - **Trade goods (to add):** items worth caps and nothing else, such as medical supplies, ammo boxes, gun parts.
   **Locked prices (user):** a trade good sells and buys at its set value everywhere. Barter skill, haggle results,
   Master Trader and faction discounts don't touch it, so it works like a steady second currency.
-- **Cleared dungeons:** clearing a location (like Skyrim's "Cleared") gives a 10% chance of a trade good. Needs a
+- **Cleared dungeons:** clearing a location (like Skyrim's "Cleared") gives a **35-50% chance** of a trade good
+  (user, 2026-11-29; was 10%): a random roll per clear, so it pays often but is never certain. Needs a
   "cleared" check for chosen locations first. Part of the Economy package.
 
 ## Starts package, piece 1 built (2026-11-29)
