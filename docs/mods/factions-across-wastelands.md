@@ -62,3 +62,7 @@ the battle's scripted fights.
   vanilla. In the power plant Yes Man offers to blow up the dam's generators (FalloutNV.esm INFO 160735, 160723,
   15E496) or route the power elsewhere (INFO 1554D6). To do: make sure our Hoover Dam changes keep it, and give
   it its own outcome for our factions. Big piece: its own plan.
+- **The game ends after the Battle of Hoover Dam** (user). With TTW's Capital Wasteland start the player does the
+  Capital story first, then travels to the Mojave for this one. So any "after the dam" content (dam destroyed,
+  faction outcomes) is only seen in the ending slides, unless CoreOut later lets play continue past the ending
+  (Broken Steel did that for Fallout 3). To decide.
