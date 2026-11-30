@@ -192,3 +192,4 @@ scavengers pick through it -> a few days after that a small raider camp settles 
 - **Fiends stay in the Vegas area** (user): places there rotate between Fiends, Great Khans and NCR control.
 - **Camp Nelson** (user): after its quest (either side, or both), control swaps between NCR and the Legion every
   few days.
+- **Camp Searchlight** (user): after its quest, the NCR comes and clears it a week later.
