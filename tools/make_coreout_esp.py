@@ -20,7 +20,7 @@ What's in it:
   - CoreOutGrimAbility (NPCs, Grim preset only): weapon skills (Guns, Energy Weapons, Big Guns) -3 per point of base
     Perception below 5, +2 per point above.
   Base values are used, so the abilities never feed back into their own conditions.
-- Trap lists for the "traps are one-hit kills" rule (Perception section): COTrapList, COTrapHurtList, COTrapBlastList,
+- Trap lists for the "traps hit harder" rule (Perception section): COTrapList, COTrapHurtList, COTrapBlastList,
   COTrapPlaceList, COTrapWeaponList, COMineList, built from the game data (trap_lists()); the scripts do the killing.
 - Three effects vanilla lacks (copies of the Increase ones, flagged detrimental): CO Reduce Melee Damage, CO Reduce
   Unarmed Damage, CO Reduce Speed.
@@ -534,10 +534,10 @@ def heavy_armor_perk():
                     [0, 0, 1, 0, 1], [], entries)
 
 
-# ---- Perception section, decision c: traps are one-hit kills (docs/mods/special-sections.md, 2026-11-30) ----
+# ---- Perception section, decision c: traps hit 50% harder (docs/mods/special-sections.md, 2026-11-30) ----
 # Traps share their explosions with the player's own explosives (MineFragExplosion, GrenadeFragExplosion...) and
 # hurt in four ways, so nothing here changes a trap record: CoreOut's scripts (TrapHit.gek, TrapDmg.gek, TrapNear.gek
-# in make_coreout.py) kill the player when a hit or a loss of health comes from a trap, using these lists.
+# in make_coreout.py) add damage when a hit or a loss of health comes from a trap, using these lists.
 # A trap is an activator whose editor id, or its script's, says "trap" (not "trapped") and that can hurt:
 # - FireWeapon (shotgun traps, pitching machines, laser tripwires): the projectile's source ref is the trap.
 # - destruction stages (grenade bouquets, buried mines, gas fire traps, mailbox bombs, baby carriages): the

@@ -79,7 +79,8 @@ class TrapLists(unittest.TestCase):
         for name, text in (("COTrapWeaponList", hit), ("COMineList", hit), ("COTrapList", hit),
                            ("COTrapBlastList", near), ("COTrapPlaceList", near), ("COTrapHurtList", near)):
             self.assertIn(f'"{esp.ID[name] & 0xFFFFFF:06X}"', text, name)
-        for text in (hit, near, make_coreout.UDF["TrapDmg.gek"], make_coreout.UDF["TrapKill.gek"]):
+        for text in (hit, near, make_coreout.trapadd_gek(), make_coreout.UDF["TrapDmg.gek"],
+                     make_coreout.UDF["TrapHurt.gek"]):
             old.check(text)
         self.assertNotIn("\\\\", make_coreout.UDF["TrapDmg.gek"])
 
