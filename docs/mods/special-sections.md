@@ -214,12 +214,17 @@ At Endurance 10 every cause is 0% (the -25 cancels the highest base): the immune
 **Boiling (user, 2026-11-30):** campfire recipe "Boiled Water", 1 Dirty Water -> 1 Purified Water, Survival 25
 (CoreOut.esp CORecipeBoilWater, Campfire / Aid). Irradiated Water can't be boiled clean.
 
-**Clean water in towns (planned, user 2026-11-30; not built):** make the drinking sources clean (no rads, so no
-"Dirty water" marker and no roll) in Goodsprings, Vegas (the Strip, Freeside, Westside), Red Rock Canyon (Great
-Khans), the Fort, Cottonwood Cove and a few more to pick (candidates: Jacobstown, Novac, Primm, the NCR camps; in the
-Capital Wasteland: Megaton, Rivet City, Tenpenny Tower). How: the town's sinks, fountains and pumps are refs of the
-50 drink activators, whose water type sets the drink spell; override those refs' base to a clean twin (or give the
-town cells a clean water type), found by a search of the cells' placed refs.
+**Clean water in towns (user, 2026-11-30; built, untested):** drinking from sinks, fountains, pumps and open water
+in these places gives **no rads and no sickness roll**: Goodsprings, Vegas (the Strip, Freeside with the Old Mormon
+Fort, Westside), Red Rock Canyon (Great Khans), the Fort, Cottonwood Cove, plus Novac, Primm, Jacobstown, Camp
+McCarran and Camp Golf; in the Capital Wasteland the insides of Rivet City and Tenpenny Tower (the Potomac outside
+stays dirty). Megaton left out (its water is the story's problem). How: no placed objects are changed (that would
+fight TTW's cell edits). CleanZone.gek says whether you're in a clean place: a listed worldspace (the Strip, Freeside,
+the Fort), one of 114 listed interiors (by editor id: GS*, Gomorrah, UL*, TOPS, Lucky38, Freeside*, Westside*,
+4BRRC*, CottonwoodCove*, Novac*, Primm*, Jacobstown*, CampMC*, 2CCampGolf*, RC*, Tenpenny*), or within 5000 units
+of a listed town's map marker. CleanWater.gek (from SickLoop, every 60 frames) then sets the dirty drink spells'
+rads (effect 0) to 0 and the "Dirty water" marker's duration to 0, and puts both back when you leave. Lists:
+COSickDrinkSpells, COCleanCells, COCleanWorlds, COCleanMarkers.
 
 **Stages** (abilities on the player; it worsens at day 2 and day 4, and **from day 10 untreated you're dying**
 (user, 2026-11-30): 10 health per game hour, sleep and waiting included, until a doctor or Antibiotics cure it):
@@ -277,6 +282,9 @@ list, so they follow it when branches merge.
 6. While sick: wait or `set gamedayspassed to gamedayspassed + 2`: Sick, then Fevered at day 4, then at day 10 "The
    fever is killing you" and 10 health lost per game hour (wait 3 hours: -30). Antibiotics then: all gone.
 6b. In the Anchorage simulation: no rolls (drink dirty water there), and a sickness you bring in doesn't advance.
+6e. Clean water: drink from Goodsprings' pump or a sink in the Prospector Saloon, the Strip, Freeside: no rads, no
+   "Dirty water" effect. Walk a little out of Goodsprings (past 5000 units) and drink from a puddle: rads and the
+   marker are back. Rivet City inside: clean; the Potomac beside it: dirty.
 6d. Sierra Madre vending machine: Purified Water for 5 chips, Antibiotics for 20 (no vending code needed).
 6c. At a campfire with Survival 25 and a Dirty Water: Boiled Water makes a Purified Water; Survival 24: not listed.
 7. Talk to Doc Mitchell while sick with 100+ caps: "I've been feeling sick..." appears; it takes 100 caps and cures.
