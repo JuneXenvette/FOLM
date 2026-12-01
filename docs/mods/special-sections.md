@@ -17,13 +17,13 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 
 ---
 
-## 1. Strength  — status: audited 2026-11-30, waiting on decisions
+## 1. Strength  — status: decided 2026-11-30 (perk names open); b + f built, untested; next: g, h, i, new perks
 - **Body:** weapon requirements, guns included (built). Melee/unarmed damage by Strength (built).
 - **Skills:** Melee Weapons, Unarmed; Guns' second stat (holding the gun).
 - **New:** two CoreOut perks, Strength goes to melee/unarmed **damage** or **attack speed** (names to decide).
 - **Perks:** Ninja, Melee Hacker, Beautiful Beatdown, the two new Strength perks.
 - **Gates:** quest weapons (exempt today; confirm). Carry weight (fAVDCarryWeightMult 10, base 150).
-- **Open:** perk names; does heavy armor also need Strength, or only Endurance?
+- **Open:** perk names.
 
 ### Audit (2026-11-30: fnv_decomp formulas, TTW's FalloutNV.esm / Fallout3.esm / DLC data)
 
@@ -47,11 +47,12 @@ It stacks with vanilla's melee part: Str 10 = +10 melee, Str 3 = -1 melee, Str 1
 raise the vanilla half and unlock weapons, but not CoreOut's half (base value).
 
 **Problems found:**
-1. **Capital Wasteland weapons have no Strength requirement at all.** All 225 weapons in Fallout3.esm and its
-   five DLCs (Chinese Assault Rifle, Railway Rifle, Gauss Rifle, the Pitt's Auto Axe...) read 0 in TTW; only
-   Broken Steel's Tesla Cannon Prototype has one (8). Shared weapons use the NV forms and are locked. So in
-   the Capital a Strength 1 character can swing anything FO3-only. Fix: a CoreOut data patch giving them NV-style
-   numbers (each matched to its closest NV weapon), which also brings the vanilla spread penalty and the red STR.
+1. ~~Capital Wasteland weapons have no Strength requirement.~~ **Wrong, corrected the same day:** the original
+   Fallout3.esm records read 0, but TaleOfTwoWastelands.esm overrides them with NV-style numbers (Railway Rifle 8,
+   Chinese Assault Rifle 6, Auto Axe 7...), and TTW's values are what the game uses. No patch needed. TTW also gave
+   numbers to **quest weapons** our exemption list missed: the whole Operation: Anchorage simulation kit
+   (Minigun 10, Flamer 7...; the sim takes your gear, so a weak character couldn't finish it), the Repellent
+   Stick (Wasteland Survival Guide) and Tranquility Lane's Frag Mine. Now exempt (built).
 2. **Our lock ignores Weapon Handling.** WeapCheck compares plain Strength, so the perk's -2 does nothing under
    CoreOut, and the Pip-Boy can show a weapon as fine that we then unequip. Fix: count the perk's -2 (it's the
    Mercenary profession perk now, so it becomes a real reward).
@@ -69,14 +70,27 @@ raise the vanilla half and unlock weapons, but not CoreOut's half (base value).
 effect per Strength value, like ours); speed = the perk "attack speed" entry point (what Slayer uses) with a
 condition per Strength value. Both are plain data, no script.
 
-**Proposed decisions (user to confirm):**
-- a. FO3-only weapons get NV-style Strength requirements (patch). 
-- b. The lock counts Weapon Handling.
-- c. Keep both melee bonuses stacked (vanilla half + ours), so Strength really reads on weak weapons.
-- d. Heavy armor stays Endurance-only (the engine has no armor Strength; Strength stays about weapons and carry).
-- e. Add the missing perks from problem 3 to this section's list.
-- f. Vault 101 10mm: nothing extra; the normal "Too heavy for you: needs Strength 4" message covers it.
-- g. Names for the two new perks (suggestions: **Heavy Hitter** for damage, **Quick Hands** for speed).
+**Decisions (user, 2026-11-30):**
+- a. ~~FO3 weapon patch~~: not needed, TTW already sets them (see problem 1). The missed quest weapons are exempt (built).
+- b. **Weapon Handling stays** (Mercenary profession perk; "such a useful perk") and **the lock counts its -2** (built).
+- c. Melee: both bonuses stay stacked (vanilla floor(Str x 0.5) + ours).
+- d. **Armor (decided 2026-11-29, earlier chat):** no armor / light / medium armor fall under **Agility**; heavy
+  armor and anything tank-like under **Endurance**. Strength has no armor tie.
+- e. The melee/unarmed perks (Super Slam, Slayer, Unstoppable Force, Stonewall, Hardened Warrior, Iron Fist chain +
+  Paralyzing Palm, Purifier, Duelist, Swing For The Fences, Strong Back, Solar Powered, Weapon Handling) are this
+  section's; their numbers stay as perk-rework.md has them.
+- f. **Quest items never have restrictions**, including items a quest hands you that aren't flagged: Amata's 10mm
+  Pistol in Escape! must be usable at any Strength. Built: any 10mm Pistol is allowed while Escape! (TTW's CG04)
+  runs, since it's the shared NV form.
+- g. **Unarmed:** Strength gives **+0.2% unarmed damage per point** (a tiny amount; replaces our flat +1/-1 per
+  point for unarmed). A percent needs a perk entry point (player) rather than the race ability.
+- h. **Starting carry weight: 80 for women, 110 for men** (at the starting Strength 3; vanilla gives 180).
+  Proposed formula: base 50 + 10 per Strength point (women 3 -> 80); men's +1 Strength gives 90, so men get
+  +20 more carry weight with the sex differences -> 110. To confirm: does it keep growing 10 per point?
+- i. **Companion damage: +1% per player level** (not the engine's 5%; user, 2026-11-30). The 5% is a number
+  inside the game's code, not a game setting: needs a counter effect on companions or a code patch (Second Wind
+  or CoreOut's plugin). At level 100: 2x instead of 6x.
+- j. Names for the two new perks still open (suggestions: **Heavy Hitter** for damage, **Quick Hands** for speed).
 
 ## 2. Perception  — status: waiting
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
@@ -107,8 +121,8 @@ condition per Strength value. Both are plain data, no script.
   Triumph Of The Bear.
 - **Gates:** quest purchases vs. markups (lock their prices?); haggle line on vendors in special dialogue states;
   Speech + Charisma could double-gate quest checks.
-- **Open:** quest purchase prices; Speech's second stat; companion damage (engine: +5% per player level, so 6x at
-  our level cap 100; found in the Strength audit).
+- **Open:** quest purchase prices; Speech's second stat; companion damage set to +1% per level
+  (decided in the Strength section, item i).
 
 ## 5. Intelligence  — status: waiting
 - **Body:** books are wasted on a dim mind (built), hard terminals and advanced medicine on Grim (built),

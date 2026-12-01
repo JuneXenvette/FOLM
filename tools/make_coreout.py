@@ -158,6 +158,7 @@ UDF["WeapCheck.gek"] = """; Can the player use this weapon? (1.12) Returns 1 if 
 ; Strength is a hard requirement; skill too if the MCM says so (aux GOWReq: 0 strength only, 1 both, 2 off).
 ; Buffs count (Buffout, power armor), so a weak courier can still use a heavy gun while they last.
 ref rWeap
+ref rQ
 int iMode
 int iNeed
 int iAV
@@ -180,11 +181,24 @@ Begin Function {rWeap}
     if iQuest
         return
     endif
+    ; Amata's 10mm Pistol (the shared NV form) while Escape! runs: a quest hands it over (user, 2026-11-30)
+    if eval rWeap == (GetFormFromMod "FalloutNV.esm" "00434F")
+        let rQ := GetFormFromMod "Fallout3.esm" "014E86"
+        if eval (IsFormValid rQ)
+            if eval (GetQuestRunning rQ)
+                return
+            endif
+        endif
+    endif
     let iMode := player.AuxVarGetFlt "GOWReq"
     if iMode == 2
         return
     endif
     let iNeed := GetWeaponRequiredStrength rWeap
+    ; Weapon Handling lowers every Strength requirement by 2, as in vanilla (user, 2026-11-30: the perk stays)
+    if eval (player.HasPerk WeaponHandling)
+        let iNeed := iNeed - 2
+    endif
     if eval iNeed > 0 && (player.GetAV Strength) < iNeed
         player.UnequipItem rWeap 0 1
         MessageEx "Too heavy for you: %n needs Strength %g." rWeap iNeed
@@ -244,7 +258,18 @@ QUEST_WEAPONS = [("FalloutNV.esm", "14EB3C"),   # Euclid's C-Finder
                  ("LonesomeRoad.esm", "007670"),   # Laser Detonator
                  ("OldWorldBlues.esm", "00E1B0"),   # Transportalponder
                  ("FalloutNV.esm", "0C0327"),   # BB gun (Vault 101 birthday)
-                 ("Fallout3.esm", "029769"), ("Fallout3.esm", "02869C")]   # Rolling Pin, Slasher Knife (Vault 101)
+                 ("Fallout3.esm", "029769"), ("Fallout3.esm", "02869C"),   # Rolling Pin, Slasher Knife (Tranquility Lane)
+                 ("Fallout3.esm", "028172"),   # Frag Mine (Tranquility Lane)
+                 ("Fallout3.esm", "02D3B7"),   # Repellent Stick (Wasteland Survival Guide)
+                 # Operation: Anchorage simulation: it takes your gear and hands out only these (TTW gives them
+                 # Strength 2-10; Strength audit, 2026-11-30). The Wasteland copies you keep afterwards stay locked.
+                 ("Anchorage.esm", "003A04"), ("Anchorage.esm", "003F3E"), ("Anchorage.esm", "003F3F"),
+                 ("Anchorage.esm", "003F40"), ("Anchorage.esm", "003F41"), ("Anchorage.esm", "003F42"),
+                 ("Anchorage.esm", "003F43"), ("Anchorage.esm", "003F44"), ("Anchorage.esm", "003F45"),
+                 ("Anchorage.esm", "003F46"), ("Anchorage.esm", "003F47"), ("Anchorage.esm", "003F48"),
+                 ("Anchorage.esm", "003F49"), ("Anchorage.esm", "003F4A"), ("Anchorage.esm", "003F72"),
+                 ("Anchorage.esm", "00AF7D"), ("Anchorage.esm", "00B554"), ("Anchorage.esm", "00C6F0"),
+                 ("Anchorage.esm", "00C7C2"), ("Anchorage.esm", "00CBFC")]
 
 
 def questweap_gek():
