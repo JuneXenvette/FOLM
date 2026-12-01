@@ -288,7 +288,7 @@ Fallout 3 lines, some NV).
 - c. Chemistry stations as planned, built later with the Economy package.
 - d. **Test:** level up once at Intelligence 3 and count the skill points (11 or 12 expected; TTW's
   `iLevelUpSkillPointsBase` 8 may be ignored by the code).
-## 6. Agility  — status: decided 2026-11-30; reload + move speed built (untested)
+## 6. Agility  — status: decided 2026-11-30; reload, move speed, stealth rework built (untested)
 - **Body:** no armor, light and medium armor, sneaking (heavier armor sneaks worse). Action Points
   (fAVDActionPointsMult 3, base 65).
 - **Skills:** Guns, Sneak.
@@ -331,7 +331,91 @@ reads Agility. Governs **Guns and Sneak**. Sneak: armor matters only through boo
 - d. Creatures, mutants and ghouls detect you easily, your own companions excluded (proposal, not objected to).
   Not built. Creatures aren't races, so no race ability reaches them; the engine's detection formula
   (Actor::GetDetectionLevelAgainstActor: detector Perception, light, distance, armor, boot weight, two perk hooks)
-  needs a careful read to find the right lever before building.
+  needs a careful read to find the right lever before building. **Researched 2026-11-30, see below.**
+- e. **Melee range: Sneak is cut near anyone awake** (user, 2026-11-30: "would suck if someone detected you while
+  they slept"). Sleeping, unconscious, knocked-down and dead actors and companions don't count. Accepted cost: no
+  pickpocketing or melee sneak criticals on awake people; sleepers stay fair game.
+  **Built (untested), with d:** COSensesAbility (CoreOut.esp, on every human race; Senses.gek adds it to creatures
+  near you) and Senses.gek (every 30 frames). Details at the end of the research below.
+
+### Detection research (2026-11-30)
+Source: `Actor::GetDetectionLevelAgainstActor` (0x008A0D10) and `AiFormulas::GetActorDetectedTarget` (0x00642ED0,
+named ComputeDamageResult in the decomp). Values: FalloutNV.esm GMSTs where it sets them, otherwise the defaults
+read out of Geck.exe (the Steam FalloutNV.exe is DRM-wrapped). A score above 0 means detected.
+
+```
+score = fSneakBaseValue (-35)
+      + sound  : only when moving: (12 + 0.5 x boot weight) x 1.5 running, x 0.1 with no line of sight, x dist
+      + sight  : only when you're in the detector's 190-degree view cone, in line of sight, not invisible:
+                 dist x light (0-100) x 1.4 x detector size (x1.01 moving, x1.2 running)
+      + skill  : 0.5 x (P x dist - S)        (S subtracted only while you sneak)
+  P    = 10 + 8 x detector Perception (Perception clamped 1-10: 18 to 90), x 0.6 if it's fighting someone else
+         (fSneakCombatMod); sleeping and in-combat detectors have their own modifiers
+  S    = your Sneak + 5 x (your level - detector level) + max(50 - 10 x your level, 0) - armor penalty
+  dist = ((max - distance) / max)^2,  max 2500 units indoors, 5000 outdoors
+```
+
+What a mod can change per detector, and what it can't:
+- **Perception** works (ability on the detector) but is **clamped to 10** before the formula: at most P 90, so at
+  point blank +20 score over a Perception 5 human, less with distance.
+- **Night Eye** on the detector (actor value 50) multiplies the light at your position by 3 (fDetectionNightEyeBonus,
+  capped 100). Only the sight term, so only when they're facing you. This is the strong lever: a creature looking
+  your way sees you in the dark.
+- **Level** is per detector but no ability changes it: every level you are above the detector is +5 Sneak
+  (iSneakLevelBonus). At level 20 against a level 10 creature that's +50, more than any Perception boost.
+- **Perk hooks don't reach creatures.** Has Improved Detection (entry point 69, detector side: forces line of sight,
+  ignores your sneaking, distance x 0.25) only ever reads the **player's** perk list, used for the player and their
+  companions (BGSEntryPoint::HandleEntryPoint swaps any teammate for the player). Ignore Running During Detection
+  (31) is player side (Silent Running).
+- **Game settings** are global: they change humans and creatures alike.
+- **Your Sneak** is one value used by every detector at once.
+
+**Companions:** the engine already skips teammates for [DETECTED] (PlayerCharacter::IsPlayerDetectedByNonTeammates),
+so a ghoul companion never leaves you flagged. CoreOut's abilities still get a "not a teammate" condition so a
+companion's own fights aren't changed.
+
+**Creatures detect easily: buildable cleanly.** One ability (Perception +10, so the cap of 10; Night Eye),
+conditions: not the player, not a teammate, creature or Ghoul race. Ghoul-race NPCs get it as a race ability like
+CoreOut's others. Creatures (super mutants, nightkin and feral ghouls are creature records in New Vegas) aren't
+races, so a CoreOut script adds it to creatures near the player (AddSpell if not HasSpell); no creature record is
+overridden. Worked numbers (indoors, sneaking, standing still, same level, the detector facing you; score > 0 =
+  detected):
+
+  | Sneak | distance | light | human (Perception 5) | creature (Perception 10 + Night Eye) |
+  |---|---|---|---|---|
+  | 50 | 300 | 15 (dark) | -24 | **+24** |
+  | 50 | 700 | 40 | -18 | **+36** |
+  | 100 | 300 | 40 | -22 | **+58** |
+  | 100 | 700 | 15 (dark) | -61 | -29 |
+  | 100 | 1200 | 40 | -63 | -35 |
+
+  So: close in, or in any light, creatures facing you spot you where humans don't; far off in the dark a
+  master sneak still slips by. From behind, only the Perception part helps (about +10 to +20). Optional global lever: lower iSneakLevelBonus (5) so a high
+level doesn't make you invisible to everything (humans too).
+
+**Melee range = detected at once: no clean per-detector lever.** Perception is clamped, Night Eye needs them facing
+you, the perk hook doesn't reach NPCs. At point blank a Perception 10 creature still misses a level 20 player with
+Sneak 80 standing behind it (score about -55). The only working route is player side: a script cuts your Sneak to 0
+while any awake, non-teammate actor is within about 150 units. That raises **every** detector's chance at once, not
+only the close one, and it **breaks pickpocketing, sneak attacks on sleepers (Mister Sandman) and melee sneak
+criticals**, which the Thief / Swiper plans need. **User's call: do it, near anyone awake (decision e).**
+
+**One more catch, found while building:** Sneak 0 alone isn't enough. The level parts of S stay (a level 20 player
+next to a level 10 actor still has S 50), and a Perception 5 human at point blank scores only -35 + 0.5 x 50 = -10.
+So while someone is that close, Senses.gek also sets iSneakLevelBonus and iSneakStartBonus to 0, and the ability
+gives anyone awake within 150 units Perception +10: at 150 units the close actor scores about -35 + 0.5 x 90 x 0.88
+= **+5** from behind, more facing you. A thin margin: an actor fighting someone else (x 0.6) can still miss you.
+
+**Built (2026-11-30, untested):**
+- `COSensesAbility` (CoreOut.esp, on all 21 human races, ghouls included): Perception +10 and `CO Night Eye`
+  (a copy of IncreasePerception on actor value 50) for creatures and the Ghoul race; Perception +10 for anyone awake
+  within 150 units (GetDistance to the player). Every effect: not the player, not a teammate (GetPlayerTeammate 0).
+- `Senses.gek` (every 30 frames, the player's cell and the cells around it): adds the ability to creatures that
+  lack it (AddSpell, kept in the save; no creature record overridden). If any actor alive, awake, conscious, standing
+  and not a companion is within 150 units: player Sneak -100 (aux COSnk, removed as soon as no one is), and
+  iSneakLevelBonus / iSneakStartBonus 0 (restored to the session's own values afterwards). Game settings aren't
+  saved, so a reload never keeps them at 0.
+- Side effect, accepted with e: while someone is that close, every other detector also sees you as unsneaking.
 ## 7. Luck  — status: audited (formulas found)
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
