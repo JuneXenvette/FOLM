@@ -282,3 +282,6 @@ Nothing on the compass but the dial: no quest markers, no NPCs, no locations. Th
   should hide the compass icon tiles in the HUD at runtime (JIP SetUIFloat on the HUD's compass marker tiles; tile
   names to find in the HUD menu XML, which lives in the game's BSA / Vanilla UI Plus). That covers quest, NPC and
   location icons in one place, and works without Stewie. The Stewie quest-marker setting stays as Personal's backup.
+- **Perception unlocks (user, 2026-11-30; special-sections.md, Perception a):** quest markers at Perception 8,
+  map/location markers at 10; enemies and NPCs never. So the tile switch is per marker type and reads Perception;
+  the Stewie quest-marker INI setting has to go (it would keep quest markers hidden at 8).
