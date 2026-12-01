@@ -145,7 +145,7 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
   traps) must stay survivable with care; a disarmed trap is always safe.
 - d. **Perception perks stay as perk-rework.md decided** (user, 2026-11-30); each ships with its system package.
 
-## 3. Endurance  — status: heavy armor decided; sickness, needs, implants open
+## 3. Endurance  — status: decided 2026-11-30; nothing built yet
 - **Body:** heavy armor and anything tank-like. **Immune system:** each point below 5 raises the chance of
   sickness, each point above fights it (needs a sickness system). Health (fAVDHealthEnduranceMult 20).
 - **Skills:** Survival (hunger drains slower with skill, 20% slower at 100), Unarmed.
@@ -180,7 +180,16 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
   and sprint costs / regen), and **armor wear** (how fast its condition drops). Endurance 3 = -6% each,
   Endurance 10 = +6% each. (The 2% scale is read as applying to all three; user to correct if speed only.)
   Not built; needs the light/medium/heavy check from problem 3.
-- Still open: b. sickness (causes, chance per point, cures), c. needs by the hour, d. implant limit.
+- b. **Sickness (our own system; the game has none):** causes = dirty water, raw meat, bites from ghouls,
+  radroaches and rats, sleeping on the ground. Chance **+5% per Endurance point below 5, -5% per point above**
+  (Endurance 3: +10%, Endurance 10: -25%). Cures: **any doctor** (for caps) or a new **Antibiotics** item (sold by
+  the Followers, made at the chemistry stations). Never blocks a quest. Not built; base chances per cause and the
+  sickness effects themselves are to set when building.
+- c. **Needs by the hour:** sleep builds faster at night (not with Night Person), thirst climbs faster at midday,
+  hunger drains 20% slower at Survival 100, Cyborg slows all needs 5%, needs run at half rate in Dead Money (it
+  takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and thirst's rate every game hour.
+  Not built.
+- d. **Implants:** Doc Usanagi keeps one per Endurance point (3 at the start). Nothing to build.
 ## 4. Charisma  — status: audited 2026-11-30, waiting on decisions
 - **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion limit (planned).
 - **Skills:** Barter (haggle; Charisma +/-1% per point from 5), Speech.
