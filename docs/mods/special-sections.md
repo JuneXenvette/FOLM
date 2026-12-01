@@ -191,9 +191,11 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
   radroaches and rats, sleeping on the ground. Chance **+5% per Endurance point below 5, -5% per point above**
   (Endurance 3: +10%, Endurance 10: -25%). Cures: **any doctor** (for caps) or a new **Antibiotics** item (sold by
   the Followers, made at the chemistry stations). Never blocks a quest. Not built; base chances per cause and the
-  sickness effects themselves are to set when building. **Design below (2026-11-30), numbers awaiting the user.**
+  sickness effects themselves are to set when building. **Built (untested), design below; numbers confirmed by the
+  user 2026-11-30** (open points taken as proposed: chance in percentage points, mole rats count as rats, Antibiotics
+  sold by the Followers only).
 
-**Sickness design (proposal, 2026-11-30).** One illness, "Wasteland Fever". Each cause rolls once; the chance is the
+**Sickness design (confirmed 2026-11-30; built, untested).** One illness, "Wasteland Fever". Each cause rolls once; the chance is the
 cause's base **plus 5 points per Endurance point below 5, minus 5 per point above** (never below 0). While sick, no
 new rolls.
 
@@ -201,7 +203,7 @@ new rolls.
 |---|---|---|---|---|
 | Dirty Water / Irradiated Water (items) | 15% | 25% | 0% | JIP aid-use event on a CoreOut list of the two items |
 | Drinking from a dirty source (sinks, toilets, fountains, rivers, puddles: any water with rads) | 15%, one roll per game hour | 25% | 0% | the game casts the water's drink spell; CoreOut adds a 2-second "Dirty water" marker effect to every drink spell that gives rads, and a loop sees it |
-| Raw meat (21 meats: gecko, coyote, brahmin, bighorner, rat, radroach, mole rat, ant, mirelurk...) | 20% | 30% | 0% | aid-use event on a list; cooked food, steaks and canned meat are safe |
+| Raw meat (20 meats: gecko, coyote, brahmin, bighorner, rat, radroach, mole rat, ant, mirelurk...) | 20% | 30% | 0% | aid-use event on a list; cooked food, steaks and canned meat are safe |
 | Strange Meat, Ghost People Flesh | 20%, **0% with Cannibal** | | | same list; the Cannibal perk skips it (perk-rework: cannibals don't get sick from people) |
 | Bites: radroaches, giant rats and mole rats | 10%, one roll per 30 game minutes | 20% | 0% | JIP hit event on the player; attacker's base is on a CoreOut list (by creature model, templates followed) |
 | Bites: feral ghouls (glowing ones too) | 15%, same cooldown | 25% | 0% | same |
@@ -223,9 +225,9 @@ a message when it starts, worsens and ends.
 
 **Cures:**
 - **Any doctor:** a new top-level line, "I've been feeling sick. Can you treat it? (100 caps)", on every doctor with a
-  paid heal service (21 found in NV + TTW: Doc Mitchell, Julie Farkas, Usanagi, Ada Straus, Markland, Hannigan, Alex
-  Richards, Daniel, Church, Banfield, Barrows, Lucy, Cutter, Red, ...). Shown only while sick and with the caps.
-  JIP's dialog-topic event takes the caps and cures. **Also: paying for any doctor's vanilla heal service cures it**
+  paid heal service (19 in NV + TTW: Doc Mitchell, Julie Farkas, Usanagi, Ada Straus, Markland, Hannigan, Alex
+  Richards, Kemp, Daniel, Church, Banfield, Barrows, Preston, Lucy, Cutter, Red, Nola, ...). Shown only while sick and with the caps.
+  JIP's dialog-topic event takes the caps and cures. **Also: paying for any doctor's vanilla heal service cures it** (21 paid heal topics)
   (the same JIP event on those topics), so it never costs twice. The topic lives in the vanilla Doctors / VDoctors
   quests (no new quest); no voice, subtitles only.
 - **Antibiotics** (new aid item, 75 caps, a pill bottle copied from Rad-X with its effects removed): cures on use.
@@ -236,6 +238,35 @@ a message when it starts, worsens and ends.
 Antibiotics are always on offer. Old World Gourmet's "never sick from food or drink" (perk-rework) plugs into the same
 check once the rework builds that perk (it isn't in NV + TTW's data). Corpse eating (perk-rework: open to everyone)
 calls the same roll with the Cannibal exemption when it's built.
+
+**How it's built (2026-11-30):** CoreOut.esp (`sickness()` in `tools/make_coreout_esp.py`): global COSick, the
+"Dirty water" marker MGEF, abilities COSickStage1-3, Antibiotics (COAntibiotics), lists COSickWaterList,
+COSickMeatList, COSickHumanMeatList, COSickVerminList (195 bases), COSickGhoulList (181), COGroundBedList (16),
+COSickHealTopics (21), the doctor topic COSickCure + its INFO, the six dirty drink spells (WaterHeal2Good to
+5Terrible, Rads500, the Pitt's) with the marker added, and 3 Antibiotics in Julie Farkas's and Usanagi's vendor
+containers. Scripts (`sick_udfs()` in `tools/make_coreout.py`): SickReg (registers the JIP aid-use, hit and
+dialog-topic events), SickRoll, SickSet, SickLoop (60 frames: drink marker, stage clock), SickFood, SickBite,
+SleepOpen/SleepClose (menu 1012), SickCure, SickDoc, SickHeal. Script form ids come from the plugin builder's `ID`
+list, so they follow it when branches merge.
+
+**In-game test list (sickness):**
+1. `player.setav endurance 1`, drink a Dirty Water a few times (35% each): "That water tasted wrong", then the
+   Pip-Boy effects show Wasteland Fever: Queasy (End -1, AP -10). `player.setav endurance 10`: never.
+2. Drink from a sink or river: "Dirty water" shows briefly in effects; at most one roll per game hour. A clean
+   (purified) fountain: no marker.
+3. Eat raw Gecko Meat (roll) and a Gecko Steak (none). With the Cannibal perk, Strange Meat never rolls.
+4. Get bitten by radroaches / giant rats / feral ghouls: at most one roll per 30 game minutes; a human hitting you
+   never rolls.
+5. Sleep on a floor mattress or bedroll (roll on waking), then in a proper bed (none); waiting without sleeping in a
+   bed: none.
+6. While sick: `set gamedayspassed to gamedayspassed + 2` (or wait): Sick, then Fevered at day 4, "The fever breaks"
+   at day 6 with all stage abilities gone.
+7. Talk to Doc Mitchell while sick with 100+ caps: "I've been feeling sick..." appears; it takes 100 caps and cures.
+   Not sick, or under 100 caps: the line is hidden.
+8. Pay a doctor's normal heal service while sick: "The doctor treats your fever too."
+9. Julie Farkas sells Antibiotics (3); using one cures; using one while well says so.
+10. Save while sick, reload: same stage, same day count; CoreOut-compile.txt shows no errors in Sick*.gek /
+    Sleep*.gek.
 - c. **Needs by the hour:** sleep builds faster at night (not with Night Person), thirst climbs faster at midday,
   hunger drains 20% slower at Survival 100, Cyborg slows all needs 5%, needs run at half rate in Dead Money (it
   takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and `fHCDehydrationRate` every

@@ -21,6 +21,9 @@ Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Gr
 | Companions | always essential (knocked out, never killed) | the same |
 | Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
 
+Sickness (Endurance): dirty water, raw meat, vermin and ghoul bites and sleeping on the ground can give you
+Wasteland Fever (three stages over six days, chance by Endurance); any doctor (100 caps) or Antibiotics cure it.
+
 Also: pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
 carry slower backpedaling, harsher prices, half skill points, one perk point per perk level and the XP rate.
 
@@ -46,6 +49,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cheat_holotape as old  # noqa: E402  (check(): block balance + 512-char brackets)
+from make_coreout_esp import ID as ESP_ID  # noqa: E402  (CoreOut.esp's own form ids)
+
+
+def esp_form(name):
+    """GetFormFromMod for one of CoreOut.esp's records, from the plugin builder's own id list (ids shift if another
+    branch appends first, so never hard-code them)."""
+    return f'GetFormFromMod "CoreOut.esp" "{ESP_ID[name] & 0xFFFFFF:06X}"'
+
 
 VERSION = "1.0-test"
 MAP = "CoreOut"
@@ -100,6 +111,10 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFrom
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B1")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "135689")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\PerkBook.gek") 1 (GetFormFromMod "CoreOut.esp" "000808")
+Call (CompileScript "CoreOut\SickReg.gek")
+SetGameMainLoopCallback (CompileScript "CoreOut\SickLoop.gek") 1 60 1
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\SleepOpen.gek") 1 1012
+SetOnMenuCloseEventHandler (CompileScript "CoreOut\SleepClose.gek") 1 1012
 """
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
@@ -661,6 +676,7 @@ UDF["Glob.gek"] = """; Keep CoreOut.esp's globals in step with this save (1.0): 
 Begin Function {}
     let COPreset := player.AuxVarGetFlt "COPreset"
     let CONoSex := AuxStringMapGetFlt "CoreOut" "nosex"
+    let COSick := player.AuxVarGetFlt "COSick"
 End
 """
 
@@ -1087,6 +1103,253 @@ def menu():
             "saveFile": "CoreOut.ini", "minMCMVersion": 1.00, "minModVersion": 1.00, "submenus": subs}
 
 
+# ---- Endurance section: sickness (docs/mods/special-sections.md, decision b; numbers confirmed 2026-11-30) ----
+# State on the player (saved): COSick = stage 0-3, COSickT = GameDaysPassed when caught, COSickW / COSickB = last
+# dirty-drink / bite roll (cooldowns). Global COSick mirrors the stage for the doctor line's condition (Glob.gek).
+SICK_BASE = {"water": 15, "source": 15, "meat": 20, "vermin": 10, "ghoul": 15, "ground": 15}
+SICK_STEP = 5            # chance points per Endurance point away from 5
+SICK_DAYS = (2, 4, 6)    # stage 2 from day 2, stage 3 from day 4, over at day 6
+DRINK_COOLDOWN = 1 / 24  # one dirty-source roll per game hour
+BITE_COOLDOWN = 0.5 / 24  # one bite roll per 30 game minutes
+CURE_PRICE = 100
+CAUGHT = {1: "That water tasted wrong. Your stomach is turning.",
+          2: "That water tasted wrong. Your stomach is turning.",
+          3: "That meat wasn't cooked. Your stomach is turning.",
+          4: "The bite is hot and swelling. You feel feverish.",
+          5: "You wake up stiff and chilled from the cold ground."}
+STAGE_MSG = {1: "You've caught Wasteland Fever (Queasy). A doctor or Antibiotics will cure it.",
+             2: "Your Wasteland Fever is getting worse (Sick).",
+             3: "Your Wasteland Fever is at its worst (Fevered). It should break in a couple of days."}
+
+
+def sick_udfs():
+    f = esp_form
+    u = {}
+    u["SickReg.gek"] = f"""; Sickness (Endurance section): register the causes and cures. Called once per game start from gr_coreout.
+ref rL
+int i
+
+Begin Function {{}}
+    SetOnUseAidItemEventHandler (CompileScript "CoreOut\\SickFood.gek") 1 ({f("COSickWaterList")})
+    SetOnUseAidItemEventHandler (CompileScript "CoreOut\\SickFood.gek") 1 ({f("COSickMeatList")})
+    SetOnUseAidItemEventHandler (CompileScript "CoreOut\\SickFood.gek") 1 ({f("COSickHumanMeatList")})
+    SetOnUseAidItemEventHandler (CompileScript "CoreOut\\SickCure.gek") 1 ({f("COAntibiotics")})
+    SetOnHitEventHandler (CompileScript "CoreOut\\SickBite.gek") 1 PlayerREF
+    SetOnDialogTopicEventHandler (CompileScript "CoreOut\\SickDoc.gek") 1 ({f("COSickCure")})
+    let rL := {f("COSickHealTopics")}
+    let i := 0
+    while i < (ListGetCount rL)
+        SetOnDialogTopicEventHandler (CompileScript "CoreOut\\SickHeal.gek") 1 (ListGetNthForm rL i)
+        let i += 1
+    loop
+End
+"""
+    u["SickRoll.gek"] = f"""; Roll for sickness: base chance (percent) plus {SICK_STEP} per Endurance point below 5, minus {SICK_STEP} per point above.
+; iCause: 1 water item, 2 dirty source, 3 raw meat, 4 bite, 5 sleeping on the ground. No roll while already sick.
+int iBase
+int iCause
+int iChance
+
+Begin Function {{iBase, iCause}}
+    if eval (PlayerREF.AuxVarGetFlt "COSick") > 0
+        return
+    endif
+    let iChance := iBase + {SICK_STEP} * (5 - (player.GetAV Endurance))
+    if iChance <= 0
+        return
+    endif
+    if eval (Rand 0 100) >= iChance
+        return
+    endif
+    PlayerREF.AuxVarSetFlt "COSickT" GameDaysPassed
+    Call (CompileScript "CoreOut\\SickSet.gek") 1
+""" + "".join(f"""    {'if' if k == 1 else 'elseif'} iCause == {k}
+        MessageEx "{t}"
+""" for k, t in CAUGHT.items()) + """    endif
+End
+"""
+    u["SickSet.gek"] = f"""; Set the sickness stage (0 = well): swap the stage ability, keep the save's state and the global in step.
+int iStage
+ref r1
+ref r2
+ref r3
+
+Begin Function {{iStage}}
+    let r1 := {f("COSickStage1")}
+    let r2 := {f("COSickStage2")}
+    let r3 := {f("COSickStage3")}
+    player.RemoveSpell r1
+    player.RemoveSpell r2
+    player.RemoveSpell r3
+    if iStage == 1
+        player.AddSpell r1
+    elseif iStage == 2
+        player.AddSpell r2
+    elseif iStage == 3
+        player.AddSpell r3
+    endif
+    PlayerREF.AuxVarSetFlt "COSick" iStage
+""" + "".join(f"""    {'if' if k == 1 else 'elseif'} iStage == {k}
+        MessageEx "{t}"
+""" for k, t in STAGE_MSG.items()) + """    endif
+    Call (CompileScript "CoreOut\\Glob.gek")
+End
+"""
+    u["SickLoop.gek"] = f"""; Every 60 frames: a dirty drink from a source (the water's drink spell carries CoreOut's 2-second "Dirty water"
+; marker), and the stage clock: worse at day {SICK_DAYS[0]} and {SICK_DAYS[1]}, over at day {SICK_DAYS[2]} (never sticks without a doctor).
+float fNow
+float fDays
+ref rMark
+int iS
+
+Begin Function {{}}
+    if MenuMode
+        return
+    endif
+    let fNow := GameDaysPassed
+    let rMark := {f("COSickDrinkMark")}
+    if eval (player.HasMagicEffect rMark)
+        if eval (fNow - (PlayerREF.AuxVarGetFlt "COSickW")) >= {DRINK_COOLDOWN:.4f}
+            PlayerREF.AuxVarSetFlt "COSickW" fNow
+            Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["source"]} 2
+        endif
+    endif
+    let iS := PlayerREF.AuxVarGetFlt "COSick"
+    if iS == 0
+        return
+    endif
+    let fDays := fNow - (PlayerREF.AuxVarGetFlt "COSickT")
+    if fDays >= {SICK_DAYS[2]}
+        Call (CompileScript "CoreOut\\SickSet.gek") 0
+        MessageEx "The fever breaks. You feel like yourself again."
+    elseif fDays >= {SICK_DAYS[1]} && iS < 3
+        Call (CompileScript "CoreOut\\SickSet.gek") 3
+    elseif fDays >= {SICK_DAYS[0]} && iS < 2
+        Call (CompileScript "CoreOut\\SickSet.gek") 2
+    endif
+End
+"""
+    u["SickFood.gek"] = f"""; JIP: dirty water or raw meat eaten. Strange Meat and Ghost People Flesh: never with the Cannibal perk.
+ref rItem
+ref rL
+
+Begin Function {{rItem}}
+    if eval (this != PlayerREF)
+        return
+    endif
+    let rL := {f("COSickWaterList")}
+    if eval (ListGetFormIndex rL rItem) >= 0
+        Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["water"]} 1
+        return
+    endif
+    let rL := {f("COSickHumanMeatList")}
+    if eval (ListGetFormIndex rL rItem) >= 0
+        if eval (player.HasPerk (GetFormFromMod "FalloutNV.esm" "094EBC"))
+            return
+        endif
+    endif
+    Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["meat"]} 3
+End
+"""
+    u["SickBite.gek"] = f"""; JIP: the player was hit. Radroaches, giant rats and mole rats ({SICK_BASE["vermin"]}%), feral ghouls ({SICK_BASE["ghoul"]}%): one roll per 30 game minutes.
+; Lists hold every base with those creature models (templates followed); GetBaseForm catches leveled ones.
+ref rA
+ref rB
+ref rV
+ref rG
+int iBase
+
+Begin Function {{}}
+    let rA := PlayerREF.GetHitAttacker
+    if eval (IsFormValid rA) == 0
+        return
+    endif
+    if eval (GameDaysPassed - (PlayerREF.AuxVarGetFlt "COSickB")) < {BITE_COOLDOWN:.4f}
+        return
+    endif
+    let rV := {f("COSickVerminList")}
+    let rG := {f("COSickGhoulList")}
+    let iBase := 0
+    let rB := rA.GetBaseObject
+    if eval (ListGetFormIndex rV rB) >= 0
+        let iBase := {SICK_BASE["vermin"]}
+    elseif eval (ListGetFormIndex rG rB) >= 0
+        let iBase := {SICK_BASE["ghoul"]}
+    else
+        let rB := rA.GetBaseForm
+        if eval (ListGetFormIndex rV rB) >= 0
+            let iBase := {SICK_BASE["vermin"]}
+        elseif eval (ListGetFormIndex rG rB) >= 0
+            let iBase := {SICK_BASE["ghoul"]}
+        endif
+    endif
+    if iBase == 0
+        return
+    endif
+    PlayerREF.AuxVarSetFlt "COSickB" GameDaysPassed
+    Call (CompileScript "CoreOut\\SickRoll.gek") iBase 4
+End
+"""
+    u["SleepOpen.gek"] = f"""; Sleep/wait menu opened: lying on a floor mattress, bedroll or makeshift bedding? (session aux, read on close)
+int iMenuID
+ref rL
+
+Begin Function {{iMenuID}}
+    let rL := {f("COGroundBedList")}
+    PlayerREF.AuxVarSetFlt "*COSlG" (player.IsCurrentFurnitureObj rL)
+    PlayerREF.AuxVarSetFlt "*COSlT" GameDaysPassed
+End
+"""
+    u["SleepClose.gek"] = f"""; Sleep/wait menu closed: slept at least an hour on the ground -> roll ({SICK_BASE["ground"]}%).
+int iMenuID
+
+Begin Function {{iMenuID}}
+    if eval (PlayerREF.AuxVarGetFlt "*COSlG") == 0
+        return
+    endif
+    PlayerREF.AuxVarSetFlt "*COSlG" 0
+    if eval (GameDaysPassed - (PlayerREF.AuxVarGetFlt "*COSlT")) >= {1 / 24:.4f}
+        Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["ground"]} 5
+    endif
+End
+"""
+    u["SickCure.gek"] = """; JIP: Antibiotics taken. Cures sickness at any stage.
+ref rItem
+
+Begin Function {rItem}
+    if eval (this != PlayerREF)
+        return
+    endif
+    if eval (PlayerREF.AuxVarGetFlt "COSick") > 0
+        Call (CompileScript "CoreOut\\SickSet.gek") 0
+        MessageEx "The antibiotics take hold. The fever is gone."
+    else
+        MessageEx "You take the antibiotics. You weren't sick."
+    endif
+End
+"""
+    u["SickDoc.gek"] = f"""; JIP: a doctor's "I've been feeling sick" line was said (CoreOut.esp COSickCure; shown only while sick with the caps).
+ref rInfo
+
+Begin Function {{rInfo}}
+    player.RemoveItem Caps001 {CURE_PRICE}
+    Call (CompileScript "CoreOut\\SickSet.gek") 0
+    MessageEx "The doctor treats your fever. You feel better already."
+End
+"""
+    u["SickHeal.gek"] = """; JIP: you paid a doctor's vanilla heal service (list COSickHealTopics): the treatment cures sickness too.
+ref rInfo
+
+Begin Function {rInfo}
+    if eval (PlayerREF.AuxVarGetFlt "COSick") > 0
+        Call (CompileScript "CoreOut\\SickSet.gek") 0
+        MessageEx "The doctor treats your fever too."
+    endif
+End
+"""
+    return u
+
+
 def main():
     out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/coreout")
     files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
@@ -1097,6 +1360,7 @@ def main():
     UDF["Acc.gek"] = acc_gek()
     UDF["Meds.gek"] = meds_gek()
     UDF["ReadLoop.gek"] = readloop_gek()
+    UDF.update(sick_udfs())
     for fn, text in UDF.items():
         files[f"NVSE/user_defined_functions/CoreOut/{fn}"] = text
     for rel, text in files.items():

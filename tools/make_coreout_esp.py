@@ -20,6 +20,8 @@ What's in it:
   - CoreOutGrimAbility (NPCs, Grim preset only): weapon skills (Guns, Energy Weapons, Big Guns) -3 per point of base
     Perception below 5, +2 per point above.
   Base values are used, so the abilities never feed back into their own conditions.
+- Sickness (Endurance section, 2026-11-30): Wasteland Fever stage abilities, Antibiotics (Followers' vendors), cause
+  lists, a "Dirty water" marker on drink spells that give rads, and a doctor topic in the vanilla doctor quests.
 - Three effects vanilla lacks (copies of the Increase ones, flagged detrimental): CO Reduce Melee Damage, CO Reduce
   Unarmed Damage, CO Reduce Speed.
 
@@ -79,12 +81,17 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
     ["COPreset", "CONoSex", "COReduceMeleeDamage", "COReduceUnarmedDamage", "COReduceSpeedMult",
      "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1",
      "COUnarmedStrength", "COTeamDamage", "COHeavyHitter", "COQuickHands",
-     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList"])}
+     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList",
+     # sickness (Endurance section, 2026-11-30)
+     "COSick", "COSickDrinkMark", "COSickStage1", "COSickStage2", "COSickStage3", "COAntibiotics",
+     "COSickWaterList", "COSickMeatList", "COSickHumanMeatList", "COSickVerminList", "COSickGhoulList",
+     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
             ("COReduceSpeedMult", "CO Reduce Speed", INC_SPEED),
-            ("COReduceSneak", "CO Reduce Sneak", 0x031D73)]   # copy of IncreaseSkillSneak (vanilla has no reduce)
+            ("COReduceSneak", "CO Reduce Sneak", 0x031D73),   # copy of IncreaseSkillSneak (vanilla has no reduce)
+            ("COSickDrinkMark", "Dirty water", INC_SPEED)]   # 2 s marker on dirty drink spells (sickness)
 DETRIMENTAL = 0x4
 
 
@@ -265,18 +272,25 @@ def build(nv_path, ttw_path, dst):
     g.children.append(r)
     groups.append(g)
 
-    scpt, perk, chal, cont, lists = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
+    scpt, perk, chal, cont, lists, win = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
     book = perk_book(src[MAGAZINE])
     perk = perk + strength_perks() + [heavy_armor_perk()]
-    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont, b"SPEL"), (b"ALCH", [book], b"CONT"),
-                             (b"FLST", lists, b"ALCH"), (b"PERK", perk, b"FLST"),
+    sick = sickness(win)
+    del win
+    g = next(x for x in groups if x.label == b"GLOB")
+    g.children.append(glob("COSick"))
+    g = next(x for x in groups if x.label == b"SPEL")
+    g.children += sick["SPEL"]
+    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
+                             (b"ALCH", [book] + sick["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"], b"ALCH"),
+                             (b"FLST", lists + sick["FLST"], b"DIAL"), (b"PERK", perk, b"FLST"),
                              (b"CHAL", chal, b"MESG")):
         g = Group(typ, 0, 0, 0, 0, 0)
         g.children += recs
         at = next(i for i, x in enumerate(groups) if x.label == after) + 1
         groups.insert(at, g)   # keep the engine's group order
 
-    n = sum(len(x.children) for x in groups)
+    n = sum(1 for x in groups for _ in x.records())
     Plugin(header(n), groups, name=os.path.basename(dst)).save(dst)
     check(dst)
 
@@ -307,6 +321,10 @@ def edid(r):
     return next((s.data.rstrip(b"\0").decode("latin1") for s in r.subrecords if s.type == b"EDID"), "")
 
 
+WIN_TYPES = (b"SCPT", b"PERK", b"CHAL", b"ARMO", b"ALCH", b"CREA", b"LVLC", b"FURN", b"WATR", b"SPEL", b"MGEF",
+             b"DIAL", b"NPC_", b"QUST")   # winning copies kept for the passes below (sickness needs the last nine)
+
+
 def perk_pass(data_dir):
     """Winning copies (last master wins, like the game) of challenge reward scripts, cut perks and cut challenges."""
     win = {}                                  # CoreOut form id -> record, for the record types we need
@@ -314,7 +332,7 @@ def perk_pass(data_dir):
         p = Plugin.load(os.path.join(data_dir, name))
         own = [MASTERS.index(m) for m in p.masters] + [idx]
         for r in p.records():
-            if r.type in (b"SCPT", b"PERK", b"CHAL", b"ARMO") or (r.type == b"CONT" and r.form_id == SCHOOL_SAFE):
+            if r.type in WIN_TYPES or (r.type == b"CONT" and r.form_id in (SCHOOL_SAFE, *SICK_VENDORS)):
                 fid = (own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)
                 win[fid] = (r, own)
         del p
@@ -402,7 +420,7 @@ def perk_pass(data_dir):
           f"cut {len(perk)} perks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
-    return scpt, perk, chal, cont, [formlist("COHeavyArmorList", heavy), formlist("COMediumArmorList", medium)]
+    return scpt, perk, chal, cont, [formlist("COHeavyArmorList", heavy), formlist("COMediumArmorList", medium)], win
 
 
 # ---- Strength section perks (docs/mods/special-sections.md, 2026-11-30) ----
@@ -557,6 +575,194 @@ def perk_book(mag):
     return r
 
 
+# ---- Endurance section: sickness (docs/mods/special-sections.md, decision b, numbers confirmed 2026-11-30) ----
+# Records only; the rolls, stages and cures are CoreOut's scripts (make_coreout.py, Sick*.gek).
+RED_END, RED_PER, RED_AP = 0x032DE6, 0x032DE3, 0x035F08     # ReduceEndurance, ReducePerception, ReduceActionPoints
+AV_AP = 12
+SICK_STAGES = [   # name, [(mgef, magnitude, actor value)]
+    ("Queasy", [(RED_END, 1, AV_END), (RED_AP, 10, AV_AP)]),
+    ("Sick", [(RED_END, 2, AV_END), (RED_STR, 1, AV_STR), (RED_AGI, 1, AV_AGI), (RED_AP, 15, AV_AP)]),
+    ("Fevered", [(RED_END, 3, AV_END), (RED_STR, 2, AV_STR), (RED_AGI, 2, AV_AGI), (RED_PER, 1, AV_PER),
+                 (RED_AP, 20, AV_AP)]),
+]
+SICK_WATER = [0x0151A4, 0x143FF1]          # Dirty Water, Irradiated Water
+SICK_MEAT = ["YaoGuaiMeat", "MoleRatMeat", "MirelurkMeat", "DogMeat", "AntMeat", "MirelurkMeatSoftshell",
+             "MirelurkMeatHatchling", "BloatflyMeat", "MS05NukalurkMeat", "RadroachMeat", "NVGeckoMeat", "RatMeat",
+             "NVCCBunkerRadroachMeat", "LakelurkMeat", "IrradiatedNVGeckoMeat", "GiantRatMeat", "CoyoteMeat",
+             "FireAntMeat", "BrahminMeat", "BigHornerMeat"]          # raw meats (cooked, steaks, canned are safe)
+SICK_HUMAN_MEAT = ["StrangeMeat", "NVDLC01GhostPeopleMeat"]         # Cannibal perk: never sick from these
+VERMIN_MODELS = ("creatures\\radroach", "creatures\\nvgiantrat", "creatures\\molerat")
+GHOUL_MODELS = ("creatures\\ghoul", "creatures\\ghouldc")
+GROUND_BED = re.compile(r"Mattress|FloorSleep|Bedroll|SuperMutantBed", re.I)
+# vanilla paid heal services ("setav variable01 1" + caps): paying any of them cures sickness too
+HEAL_TOPICS = [0x0002284E, 0x0002284F, 0x00022853, 0x0002EDD9, 0x0002EDDA, 0x0002EDDB, 0x001253DC, 0x001253DD,
+               0x00128FCB, 0x001290A9, 0x001290AA, 0x0014DFD3, 0x0014DFD4, 0x0014EA27, 0x0015BC75, 0x0015BC77,
+               0x0015BC7A, 0x020106C2, 0x020106C3, 0x020106C4, 0x0C0090EC]
+# doctors with a paid heal service (NV + TTW), for the "I've been feeling sick" line
+DOCTORS = [0x000156F0, 0x000CE88C, 0x000D71B6, 0x000E27E6, 0x00104C0C, 0x0010C682, 0x00120DCD, 0x0012AC9F,
+           0x00155A03, 0x02008A38, 0x06000A6E, 0x06015696, 0x060156A3, 0x060156D0, 0x060156D9, 0x06025251,
+           0x08003E49, 0x000EC7A3, 0x000F3BCE]   # ... Nola, Doc Usanagi, Doctor Kemp
+DOCTOR_QUESTS = [0x000963D4, 0x000CE959, 0x0015F0C0]   # Doctors, VDoctors, vDialogueSL (vanilla DoctorMedical's)
+SICK_VENDORS = [0x124B08, 0x14CCDC, 0x156114]        # Julie Farkas's vendor box, Doc Usanagi's two containers
+ANTIBIOTICS_FROM, ANTIBIOTICS_VALUE, ANTIBIOTICS_STOCK = 0x015168, 75, 3   # copy of Rad-X (pill bottle)
+CURE_PRICE = 100
+CURE_PROMPT = f"I've been feeling sick. Can you treat it? ({CURE_PRICE} caps)"
+CURE_REPLY = "Fever, chills, the gut cramps... the wasteland bug. Swallow these, drink clean water, rest. You'll live."
+GET_ITEM_COUNT, CAPS, RUN_TARGET = 47, 0x00000F, 1
+DAMAGE_RADS = "DamageRadiationLevel"
+
+
+def same_numbering(own):
+    return own == list(range(len(own)))
+
+
+def model_of(win, fid, seen=()):
+    """A creature's model folder, following templates (CREA or leveled list) when it has no model of its own."""
+    if fid in seen or fid not in win:
+        return ""
+    r, own = win[fid]
+    remap = lambda d, at=0: (own[struct.unpack_from("<I", d, at)[0] >> 24] << 24) | (struct.unpack_from("<I", d, at)[0] & 0xFFFFFF)
+    if r.type == b"CREA":
+        m = next((x.data for x in r.subrecords if x.type == b"MODL"), None)
+        if m:
+            return m.rstrip(b"\0").decode("cp1252").lower().rsplit("\\", 1)[0]
+        t = next((x.data for x in r.subrecords if x.type == b"TPLT"), None)
+        return model_of(win, remap(t), seen + (fid,)) if t else ""
+    if r.type == b"LVLC":
+        for x in r.subrecords:
+            if x.type == b"LVLO":
+                m = model_of(win, remap(x.data, 4), seen + (fid,))
+                if m:
+                    return m
+    return ""
+
+
+def sickness(win):
+    by_edid = {}
+    for fid, (r, own) in win.items():
+        if r.type in (b"ALCH", b"MGEF"):
+            by_edid[(r.type, edid(r))] = fid
+    out = {"SPEL": [], "CONT": [], "ALCH": [], "DIAL": [], "FLST": []}
+
+    # stage abilities
+    for k, (name, effs) in enumerate(SICK_STAGES, 1):
+        out["SPEL"].append(spel(f"COSickStage{k}", f"Wasteland Fever: {name}",
+                                [x for m, mag, av in effs for x in effect(m, mag, av, [])]))
+
+    # dirty drink spells (any water drink spell that gives rads) get the 2 s "Dirty water" marker
+    rads = by_edid[(b"MGEF", DAMAGE_RADS)]
+    drink = set()
+    for fid, (r, own) in win.items():
+        if r.type == b"WATR":
+            x = next((s.data for s in r.subrecords if s.type == b"XNAM"), None)
+            if x:
+                i = struct.unpack("<I", x)[0]
+                drink.add((own[i >> 24] << 24) | (i & 0xFFFFFF))
+    for fid in sorted(drink):
+        r, own = win[fid]
+        efid = [(own[struct.unpack("<I", s.data)[0] >> 24] << 24) | (struct.unpack("<I", s.data)[0] & 0xFFFFFF)
+                for s in r.subrecords if s.type == b"EFID"]
+        if rads not in efid:
+            continue                               # purified / clean water: safe
+        assert same_numbering(own) or not any(s.type == b"CTDA" for s in r.subrecords), hex(fid)
+        c, subs = copy(r, fid)
+        subs = [Subrecord(b"EFID", struct.pack("<I", e)) if s.type == b"EFID" else s
+                for s, e in zip(subs, _efid_iter(subs, efid))]
+        subs += [Subrecord(b"EFID", struct.pack("<I", ID["COSickDrinkMark"])),
+                 Subrecord(b"EFIT", struct.pack("<IIIIi", 1, 0, 2, 0, AV_SPEED))]
+        c.raw = build_subrecords(subs)
+        c._subs = None
+        out["SPEL"].append(c)
+    n_drink = len(out["SPEL"]) - len(SICK_STAGES)
+
+    # Antibiotics
+    r, own = win[ANTIBIOTICS_FROM]
+    c, subs = copy(r, ID["COAntibiotics"])
+    keep = []
+    for s in subs:
+        if s.type in (b"EFID", b"EFIT", b"CTDA"):
+            continue
+        if s.type == b"EDID":
+            s = Subrecord(b"EDID", z("COAntibiotics"))
+        elif s.type == b"FULL":
+            s = Subrecord(b"FULL", z("Antibiotics"))
+        elif s.type == b"ENIT":
+            d = bytearray(s.data)
+            struct.pack_into("<i", d, 0, ANTIBIOTICS_VALUE)
+            s = Subrecord(b"ENIT", bytes(d))
+        keep.append(s)
+    assert same_numbering(own) or not any(s.type in (b"YNAM", b"ZNAM", b"ETYP") for s in keep)
+    c.raw = build_subrecords(keep)
+    c._subs = None
+    out["ALCH"].append(c)
+
+    for fid in SICK_VENDORS:
+        r, own = win[fid]
+        assert same_numbering(own), hex(fid)
+        c, subs = copy(r, fid)
+        at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED", b"EDID", b"FULL", b"MODL")) + 1
+        subs[at:at] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["COAntibiotics"], ANTIBIOTICS_STOCK))]
+        c.raw = build_subrecords(subs)
+        c._subs = None
+        out["CONT"].append(c)
+
+    # lists
+    for fid in SICK_WATER:
+        assert win[fid][0].type == b"ALCH", hex(fid)
+    meat = [by_edid[(b"ALCH", e)] for e in SICK_MEAT]
+    human = [by_edid[(b"ALCH", e)] for e in SICK_HUMAN_MEAT]
+    vermin, ghoul, beds = [], [], []
+    for fid, (r, own) in sorted(win.items()):
+        if r.type in (b"CREA", b"LVLC"):
+            m = model_of(win, fid)
+            if m in VERMIN_MODELS:
+                vermin.append(fid)
+            elif m in GHOUL_MODELS:
+                ghoul.append(fid)
+        elif r.type == b"FURN" and GROUND_BED.search(edid(r)):
+            beds.append(fid)
+    for fid in HEAL_TOPICS:
+        assert win[fid][0].type == b"DIAL", hex(fid)
+    for fid in DOCTORS:
+        assert win[fid][0].type == b"NPC_", hex(fid)
+    for fid in DOCTOR_QUESTS:
+        assert win[fid][0].type == b"QUST", hex(fid)
+    out["FLST"] += [formlist("COSickWaterList", SICK_WATER), formlist("COSickMeatList", meat),
+                    formlist("COSickHumanMeatList", human), formlist("COSickVerminList", vermin),
+                    formlist("COSickGhoulList", ghoul), formlist("COGroundBedList", beds),
+                    formlist("COSickHealTopics", HEAL_TOPICS)]
+
+    # the doctor line: a top-level topic in the vanilla doctor quests, shown to doctors while you're sick
+    dial = rec(b"DIAL", ID["COSickCure"],
+               [Subrecord(b"EDID", z("COSickCure"))] +
+               [Subrecord(b"QSTI", struct.pack("<I", q)) for q in DOCTOR_QUESTS] +
+               [Subrecord(b"FULL", z(CURE_PROMPT)), Subrecord(b"PNAM", struct.pack("<f", 50.0)),
+                Subrecord(b"DATA", bytes([0, 2]))])                 # topic, top-level
+    conds = [cond(GET_IS_ID, 1, d, EQ | OR) for d in DOCTORS[:-1]] + [cond(GET_IS_ID, 1, DOCTORS[-1])]
+    conds += [cond(GET_GLOBAL, 1, ID["COSick"], GE),
+              cond(GET_ITEM_COUNT, CURE_PRICE, CAPS, GE, run=RUN_TARGET)]
+    empty_script = Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 0, 0, 0, 1))
+    info = rec(b"INFO", ID["COSickCureInfo"],
+               [Subrecord(b"DATA", bytes(4)), Subrecord(b"QSTI", struct.pack("<I", DOCTOR_QUESTS[0])),
+                Subrecord(b"PNAM", struct.pack("<I", 0)),
+                Subrecord(b"TRDT", struct.pack("<IiI4sIB3s", 0, 50, 0, b"\1\0\0\0", 0, 1, b"\0\0\0")),
+                Subrecord(b"NAM1", z(CURE_REPLY)), Subrecord(b"NAM2", b"\0"), Subrecord(b"NAM3", b"\0")] +
+               conds + [empty_script, Subrecord(b"NEXT", b""), empty_script])
+    topic = Group(struct.pack("<I", ID["COSickCure"]), 7, 0, 0, 0, 0)
+    topic.children.append(info)
+    out["DIAL"] += [dial, topic]
+
+    print(f"sickness: {n_drink} dirty drink spells marked, {len(meat)} raw meats, {len(vermin)} vermin and "
+          f"{len(ghoul)} ghoul bases, {len(beds)} ground beds, {len(HEAL_TOPICS)} heal topics, {len(DOCTORS)} doctors")
+    return out
+
+
+def _efid_iter(subs, efid):
+    it = iter(efid)
+    for s in subs:
+        yield next(it) if s.type == b"EFID" else None
+
+
 def check(dst):
     p = Plugin.load(dst)
     assert p.masters == MASTERS
@@ -569,7 +775,13 @@ def check(dst):
         assert splo == [ID["CoreOutSexAbility"], ID["CoreOutStrengthAbility"], ID["CoreOutGrimAbility"],
                         ID["CoreOutArmorAbility"]], hex(r.form_id)
     counts = {}
+    mine_id = lambda r: r.form_id >> 24 == len(MASTERS)
+    drink = [r for r in by[b"SPEL"] if not mine_id(r)]
+    assert len(drink) >= 4 and all(struct.unpack("<I", [s.data for s in r.subrecords if s.type == b"EFID"][-1])[0]
+                                   == ID["COSickDrinkMark"] for r in drink), "dirty drink spells"
     for r in by[b"SPEL"]:
+        if not mine_id(r):
+            continue
         subs = r.subrecords
         assert struct.unpack_from("<I", next(s.data for s in subs if s.type == b"SPIT"))[0] == 4
         assert all(len(s.data) == 28 for s in subs if s.type == b"CTDA")
@@ -577,10 +789,18 @@ def check(dst):
         name = next(s.data for s in subs if s.type == b"EDID").rstrip(b"\0").decode()
         counts[name] = sum(1 for s in subs if s.type == b"EFID")
     assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27,
-                      "CoreOutArmorAbility": 2}, counts
+                      "CoreOutArmorAbility": 2, "COSickStage1": 2, "COSickStage2": 4, "COSickStage3": 5}, counts
     lists = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
              sum(1 for s in r.subrecords if s.type == b"LNAM") for r in by[b"FLST"]}
     assert lists["COHeavyArmorList"] > 20 and lists["COMediumArmorList"] > 20, lists
+    assert lists["COSickWaterList"] == 2 and lists["COSickMeatList"] == len(SICK_MEAT), lists
+    assert lists["COSickVerminList"] > 50 and lists["COSickGhoulList"] > 50 and lists["COGroundBedList"] > 5, lists
+    assert lists["COSickHealTopics"] == len(HEAL_TOPICS), lists
+    info = by[b"INFO"]
+    assert len(info) == 1 and len(by[b"DIAL"]) == 1 and info[0].form_id == ID["COSickCureInfo"]
+    assert sum(1 for s in info[0].subrecords if s.type == b"CTDA") == len(DOCTORS) + 2
+    assert all(any(s.type == b"CNTO" and struct.unpack_from("<I", s.data)[0] == ID["COAntibiotics"]
+                   for s in r.subrecords) for r in by[b"CONT"] if r.form_id in SICK_VENDORS)
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
     assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,

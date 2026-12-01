@@ -139,7 +139,7 @@ exception).
   (two perks, one each; names to decide).
 - **Agility:** light armor / no armor, **medium armor** and **sneaking** (sneaking in heavier armor).
 - **Endurance:** anything tank-like: **heavy armor**. Also the **immune system**: each point below 5 raises the
-  chance of getting sick, each point above 5 fights it. Needs a sickness system (causes to decide).
+  chance of getting sick, each point above 5 fights it. Sickness system built 2026-11-30 (special-sections.md, Endurance b).
 - **Charisma:** general charm. Haggle odds +/-1% per point from 5; GrimOut reads the same value.
 - **Perception:** locks (built), Grim aim (built). **Intelligence:** books, terminals, medicine (built, Grim).
 - **Luck:** capture (planned); proposal: scales the trade-good drop from cleared dungeons.
