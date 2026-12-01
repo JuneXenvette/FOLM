@@ -967,8 +967,9 @@ End
 # The HUD compass (fnv_decomp HUDMainMenu, hud_main_menu / hudtemplates.xml): HitPoints > compass_window holds three
 # sibling rects, all named compass_icon_group, made in this order: 1 map (location) markers, 2 quest targets and the
 # player's custom marker, 3 NPC/enemy ticks. The engine sets each icon's own visible/alpha every frame, but never the
-# groups', so hiding a group sticks. JIP's "*:N" picks the Nth child, 1-based (MCM Extender's MenuLoop.gek uses
-# "StartMenu/MCM/*:1" for MCM's first child); compass_window has no other children.
+# groups', so hiding a group sticks. JIP's "*:N" picks the Nth child, 0-based, and in game (2026-11-30, console)
+# the order is not the creation order: *:0 depth 2 (NPC ticks), *:1 depth 4 (map), *:2 depth 3 (quest). So each
+# group is told apart by the depth the engine gives it (map 4, quest 3, NPCs 2), not by its position.
 COMPASS = "HUDMainMenu/HitPoints/compass_window/*"
 COMPASS_MODES = ["Dial only (Perception 8: quest markers, 10: map markers)", "Markers (vanilla compass)"]
 
@@ -978,7 +979,7 @@ def compass_gek():
            "; markers (and your own map marker, same group); 10 adds map (location) markers; NPC and enemy ticks never.",
            "; Perception as it is now (chems count). MCM \"Compass\" (aux COCmp: 0 this rule, 1 markers = vanilla, all",
            "; groups shown; Stewie Tweaks' own settings still apply). Locations still get discovered with markers hidden.",
-           "int iPer", "int iMap", "int iQuest", "int iNPC", "",
+           "int iPer", "int iMap", "int iQuest", "int iNPC", "int iD", "int iWant", "",
            "Begin Function {}",
            "    if MenuMode",
            "        return",
@@ -996,9 +997,16 @@ def compass_gek():
            "            let iQuest := 0",
            "        endif",
            "    endif"]
-    for n, var in ((1, "iMap"), (2, "iQuest"), (3, "iNPC")):
-        out += [f'    if eval (GetUIFloat "{COMPASS}:{n}/visible") != {var}',
-                f'        SetUIFloat "{COMPASS}:{n}/visible" {var}',
+    for n in range(3):
+        out += [f'    let iD := GetUIFloat "{COMPASS}:{n}/depth"',
+                "    let iWant := iNPC",
+                "    if iD == 4",
+                "        let iWant := iMap",
+                "    elseif iD == 3",
+                "        let iWant := iQuest",
+                "    endif",
+                f'    if eval (GetUIFloat "{COMPASS}:{n}/visible") != iWant',
+                f'        SetUIFloat "{COMPASS}:{n}/visible" iWant',
                 "    endif"]
     out += ["End", ""]
     return "\n".join(out)

@@ -302,8 +302,10 @@ Nothing on the compass but the dial: no quest markers, no NPCs, no locations. Th
 - **Why hiding works:** every frame the engine sets each icon's own `visible` and alpha, but never a group's, and
   Vanilla UI Plus (deployed: `Menus/prefabs/hudtemplates.xml`, and its aHUD variant) keeps the same names and gives
   the groups no `visible` formula. So `SetUIFloat "HUDMainMenu/HitPoints/compass_window/*:N/visible" 0` hides one
-  whole type and stays hidden. `*:N` = Nth child, 1-based: MCM Extender's MenuLoop.gek reads `StartMenu/MCM/*:1/...`
-  for MCM_Options, MCM's first child. (geckwiki refuses automated fetches, so this is from use, not the docs.)
+  whole type and stays hidden. **Checked in game (2026-11-30, console):** `*:N` is **0-based**, and the order is
+  not the creation order: `*:0` depth 2 = NPC ticks, `*:1` depth 4 = map markers, `*:2` depth 3 = quest markers
+  (there is no `*:3`). The first build assumed 1-based creation order and missed the NPC group, so NPCs still
+  showed; Compass.gek now reads each group's `depth` (engine-set: map 4, quest 3, NPCs 2) and picks by that.
 - **Discovery still works:** location discovery (XP, "discovered" popup) runs in the same engine loop whatever the
   tiles show, so walking up to a place still discovers it with map markers hidden.
 - **Stewie Tweaks change for the user (Personal; Stewie reads its INI only at game start):** in mod folder
@@ -317,8 +319,7 @@ Nothing on the compass but the dial: no quest markers, no NPCs, no locations. Th
 1. Start/load with Perception below 8 (or `player.setav perception 5`): the compass shows the dial only: no quest
    marker on an active quest, no location ticks, no NPC ticks near people or enemies.
 2. Stewie line changed as above, `player.setav perception 8`: within a second the active quest's marker appears
-   (and your own map marker if set); still no location or NPC ticks. If location ticks appear instead, groups 1 and
-   2 are the other way round: swap them in `compass_gek()`.
+   (and your own map marker if set); still no location or NPC ticks.
 3. `player.setav perception 10`: location markers appear too; NPC and enemy ticks still never.
 4. Back to 7: quest and location markers go again. A Perception chem/hat that lifts you to 8 shows quest markers.
 5. Walk up to an undiscovered place at Perception 5: it is still discovered (popup, XP) with nothing on the compass.
