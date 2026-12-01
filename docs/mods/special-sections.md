@@ -145,7 +145,7 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
   traps) must stay survivable with care; a disarmed trap is always safe.
 - d. **Perception perks stay as perk-rework.md decided** (user, 2026-11-30); each ships with its system package.
 
-## 3. Endurance  — status: audited 2026-11-30, waiting on decisions
+## 3. Endurance  — status: heavy armor decided; sickness, needs, implants open
 - **Body:** heavy armor and anything tank-like. **Immune system:** each point below 5 raises the chance of
   sickness, each point above fights it (needs a sickness system). Health (fAVDHealthEnduranceMult 20).
 - **Skills:** Survival (hunger drains slower with skill, 20% slower at 100), Unarmed.
@@ -174,10 +174,13 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
 4. **Needs package:** sleep/thirst/hunger by time of day is a script that sets the three rates every game hour.
    Quest-forced travel (Dead Money takes your gear and food) must not starve you: proposal, rates halve there.
 
-**Proposed decisions:** a. Heavy armor at Endurance below 5: move speed -2% per point below 5. b. Sickness: causes = dirty water, raw meat, ghoul/radroach bites, sleeping on the ground; chance
-+5% per Endurance point below 5, -5% per point above; cures = Doctor, Antibiotics (new), Med-X? c. Needs by the
-hour as planned; Survival 100 = hunger 20% slower. d. Implant limit stays = Endurance.
-
+**Decisions (user, 2026-11-30):**
+- a. **Heavy armor is for tanky characters.** By Endurance, while wearing heavy armor: **2% worse per point below
+  6, nothing at 6-7, 2% better per point above 7**, applied to three things: **move speed**, **AP drain** (attack
+  and sprint costs / regen), and **armor wear** (how fast its condition drops). Endurance 3 = -6% each,
+  Endurance 10 = +6% each. (The 2% scale is read as applying to all three; user to correct if speed only.)
+  Not built; needs the light/medium/heavy check from problem 3.
+- Still open: b. sickness (causes, chance per point, cures), c. needs by the hour, d. implant limit.
 ## 4. Charisma  — status: audited 2026-11-30, waiting on decisions
 - **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion limit (planned).
 - **Skills:** Barter (haggle; Charisma +/-1% per point from 5), Speech.
