@@ -17,7 +17,7 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 
 ---
 
-## 1. Strength  — status: decided 2026-11-30 (perk names open); b + f built, untested; next: g, h, i, new perks
+## 1. Strength  — status: decided 2026-11-30 (perk names open); b, f, h built, untested; next: g, i, new perks
 - **Body:** weapon requirements, guns included (built). Melee/unarmed damage by Strength (built).
 - **Skills:** Melee Weapons, Unarmed; Guns' second stat (holding the gun).
 - **New:** two CoreOut perks, Strength goes to melee/unarmed **damage** or **attack speed** (names to decide).
@@ -84,9 +84,10 @@ condition per Strength value. Both are plain data, no script.
   runs, since it's the shared NV form.
 - g. **Unarmed:** Strength gives **+0.2% unarmed damage per point** (a tiny amount; replaces our flat +1/-1 per
   point for unarmed). A percent needs a perk entry point (player) rather than the race ability.
-- h. **Starting carry weight: 80 for women, 110 for men** (at the starting Strength 3; vanilla gives 180).
-  Proposed formula: base 50 + 10 per Strength point (women 3 -> 80); men's +1 Strength gives 90, so men get
-  +20 more carry weight with the sex differences -> 110. To confirm: does it keep growing 10 per point?
+- h. **Starting carry weight: 80 for women, 110 for men** at Strength 3, still +10 per Strength point (user,
+  2026-11-30). Built (untested): the player gets carry weight -100 (women) or -80 (men, whose +1 Strength already
+  adds 10), in Sex.gek, tracked in aux COCw. Sex differences off: -100 for everyone. A script change on the player,
+  not the game setting, so NPCs and companions keep vanilla carry weight.
 - i. **Companion damage: +1% per player level** (not the engine's 5%; user, 2026-11-30). The 5% is a number
   inside the game's code, not a game setting: needs a counter effect on companions or a code patch (Second Wind
   or CoreOut's plugin). At level 100: 2x instead of 6x.

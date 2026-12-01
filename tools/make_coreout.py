@@ -452,6 +452,7 @@ End
 
 # 1.13: sex differences. Women: Agility +1, Strength base capped at 8, a little faster (Pace +3).
 # Men: Strength +1, Melee and Unarmed damage +2, Agility base capped at 8, a little slower (Pace -3).
+# Carry weight: women 80, men 110 at Strength 3 (Strength section, 2026-11-30).
 UDF["Sex.gek"] = """; Sex differences (1.13). Bonuses are tracked (aux GOSx: 0 none, 1 female set, 2 male set) so they never stack;
 ; the caps trim the base value. MCM key nosex = 1 switches it all off (and removes the bonuses).
 int iWant
@@ -499,6 +500,20 @@ Begin Function {}
             player.ModBaseAV Agility (8 - fBase)
             MessageEx "Your Agility can't go past 8."
         endif
+    endif
+    ; Carry weight (Strength section, user 2026-11-30): start at 80 for women, 110 for men at Strength 3, still
+    ; +10 per Strength point. Vanilla is 150 + 10 x Strength: women -100 (3 -> 80), men -80 (3 + 1 -> 110).
+    ; With the sex differences off, everyone gets -100. Tracked in aux COCw so it's applied once, and changes cleanly.
+    let iHave := player.AuxVarGetFlt "COCw"
+    let iWant := -100
+    if eval (AuxStringMapGetFlt "CoreOut" "nosex") != 1
+        if eval (player.GetIsSex Female) == 0
+            let iWant := -80
+        endif
+    endif
+    if iHave != iWant
+        player.ModAV CarryWeight (iWant - iHave)
+        player.AuxVarSetFlt "COCw" iWant
     endif
 End
 """
@@ -973,7 +988,7 @@ def menu():
         ],
         "Character": [
             {"title": "Sex differences", "type": 1, "enable": 1,
-             "mouse": "Women: Agility +1, a touch faster, Strength up to 8. Men: Strength +1, Melee/Unarmed damage +2, a touch slower, Agility up to 8.",
+             "mouse": "Women: Agility +1, a touch faster, Strength up to 8, carry 80 at Strength 3. Men: Strength +1, Melee/Unarmed damage +2, a touch slower, Agility up to 8, carry 110 at Strength 3.",
              "call": {"type": "file", "value": "CoreOut\\SexSet.gek"},
              "strings": ["On", "Off"],
              "vars": [{"auxStringMap": MAP, "key": "nosex", "default": 0}]},
