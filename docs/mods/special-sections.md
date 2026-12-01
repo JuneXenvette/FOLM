@@ -100,7 +100,7 @@ condition per Strength value. Both are plain data, no script.
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
   level 6 with Strength 5; you can have one or the other, not both.
 
-## 2. Perception  — status: audited 2026-11-30, waiting on decisions
+## 2. Perception  — status: audited; Repair + 1 point per stat built (untested); compass, traps, perks open
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
 - **Skills:** Lockpick, Energy Weapons, Explosives, Repair.
 - **Traps:** one-hit-kill scary, no spotting bonus (trap damage numbers to set).
@@ -129,9 +129,12 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
 4. **Traps:** no engine formula ties traps to Perception (trap damage is each trap's weapon/explosion). "One-hit
    scary, no spotting bonus" = raising trap weapon damage in data; numbers still open.
 
-**Proposed decisions:** a. Perception replacement for the compass (pick one of the two above). b. Repair by
-script as in 2. c. Trap damage x2 on Core, x3 on Grim (matches lethality). d. Supercharged, Pyromaniac, Gun Nut etc.
-stay as perk-rework.md has them.
+**Decisions (user, 2026-11-30):**
+- b. **Repair is a Perception skill only**, and **every stat gives its skills 1 point per stat point** (vanilla 2).
+  Built (untested): CoreOut sets `fAVDSkillPrimaryBonusMult` 1 (Perks.gek), so skill = 2 + stat + Luck part, for
+  everyone; Repair.gek swaps Repair's Intelligence part for Perception (base values, aux COPrp). Knock-on: a new
+  character's untagged skills start at about 6 (2 + 3 + 1; vanilla 15 at stat 5, Luck 5); tagged +15 as before.
+- Still open: a. the compass replacement, c. trap damage, d. Perception perks (keep as perk-rework.md?).
 
 ## 3. Endurance  — status: audited 2026-11-30, waiting on decisions
 - **Body:** heavy armor and anything tank-like. **Immune system:** each point below 5 raises the chance of

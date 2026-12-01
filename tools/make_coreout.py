@@ -313,6 +313,23 @@ Begin Function {}
     endif
     Call (CompileScript "CoreOut\\Acc.gek")
     Call (CompileScript "CoreOut\\Meds.gek")
+    Call (CompileScript "CoreOut\\Repair.gek")
+End
+"""
+
+UDF["Repair.gek"] = """; Repair is a Perception skill (Perception section, user 2026-11-30). The game's code ties it to Intelligence,
+; so this swaps that part: Repair + (Perception - Intelligence) x 1 (1 skill point per stat point, as every skill).
+; Base values, so chems don't move it. Tracked in aux COPrp, so it is applied once and follows stat changes.
+int iWant
+int iHave
+
+Begin Function {}
+    let iWant := (player.GetBaseAV Perception) - (player.GetBaseAV Intelligence)
+    let iHave := player.AuxVarGetFlt "COPrp"
+    if iHave != iWant
+        player.ModAV Repair (iWant - iHave)
+        player.AuxVarSetFlt "COPrp" iWant
+    endif
 End
 """
 
@@ -810,6 +827,8 @@ Begin Function {}
     ; Casinos read Luck directly: their correction comes with the Luck section.
     SetNumericGameSetting fAVDCritLuckMult 0.5
     SetNumericGameSetting fAVDSkillLuckBonusMult 0.25
+    ; Each S.P.E.C.I.A.L. point gives its skills 1 point, not 2 (user, 2026-11-30): skill = 2 + stat + Luck part.
+    SetNumericGameSetting fAVDSkillPrimaryBonusMult 1
 End
 """
 
