@@ -21,6 +21,9 @@ Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Gr
 | Companions | always essential (knocked out, never killed) | the same |
 | Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
 
+Stealth: creatures (animals, insects, mutants, feral ghouls) and ghouls spot you far more easily than humans; anyone
+awake within reach of a melee swing sees through your sneaking. Companions never count.
+
 Also: pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
 carry slower backpedaling, harsher prices, half skill points, one perk point per perk level and the XP rate.
 
@@ -81,6 +84,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\WeapLoop.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\ReadLoop.gek") 1 120 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Start.gek") 1 60 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Team.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Senses.gek") 1 30 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
@@ -627,6 +631,65 @@ Begin Function {}
     Call (CompileScript "CoreOut\\\\Acc.gek")
     Call (CompileScript "CoreOut\\\\Meds.gek")
     Call (CompileScript "CoreOut\\\\Glob.gek")
+End
+"""
+
+MELEE_RANGE = 150   # game units: "close enough to swing a bat at you" (same as make_coreout_esp.py)
+UDF["Senses.gek"] = f"""; Stealth rework (Agility section, user 2026-11-29/30; docs/mods/special-sections.md "Detection research").
+; Every 30 frames, over the actors in the player's cell and the cells around it:
+; - creatures get COSensesAbility (CoreOut.esp; its conditions skip companions): Perception 10 and Night Eye, so
+;   they spot you far more easily than humans do. Ghoul NPCs have it from their race.
+; - anyone alive, awake, conscious, standing and not a companion within {MELEE_RANGE} units is close enough to swing
+;   a bat at you. While anyone is, sneaking doesn't help: Sneak -100 (applied amount in aux COSnk) and the level
+;   parts of the formula off (iSneakLevelBonus, iSneakStartBonus 0; the session's own values in *COSlv / *COSst,
+;   +1 so 0 = not read yet). The ability puts the close actor's Perception at 10, so it detects you at once.
+; In its own file: without CoreOut.esp only this one fails to compile.
+ref rRef
+int iNear
+int iWant
+int iHave
+
+Begin Function {{}}
+    if MenuMode
+        return
+    endif
+    let iNear := 0
+    let rRef := GetFirstRef 200 1
+    while (IsFormValid rRef)
+        if eval (rRef.GetDead) == 0 && (rRef.GetIsReference player) == 0
+            if eval (rRef.GetIsCreature) && (rRef.HasSpell COSensesAbility) == 0
+                rRef.AddSpell COSensesAbility
+            endif
+            if iNear == 0
+                if eval (rRef.GetPlayerTeammate) == 0 && (rRef.GetSleeping) == 0 && (rRef.GetUnconscious) == 0
+                    if eval (rRef.GetKnockedState) == 0 && (rRef.GetDistance player) <= {MELEE_RANGE}
+                        let iNear := 1
+                    endif
+                endif
+            endif
+        endif
+        let rRef := GetNextRef
+    loop
+    let iWant := 0
+    if iNear
+        let iWant := -100
+    endif
+    let iHave := player.AuxVarGetFlt "COSnk"
+    if iHave != iWant
+        player.ModAV Sneak (iWant - iHave)
+        player.AuxVarSetFlt "COSnk" iWant
+    endif
+    if eval (player.AuxVarGetFlt "*COSlv") == 0
+        player.AuxVarSetFlt "*COSlv" ((GetNumericGameSetting "iSneakLevelBonus") + 1)
+        player.AuxVarSetFlt "*COSst" ((GetNumericGameSetting "iSneakStartBonus") + 1)
+    endif
+    if iNear
+        SetNumericGameSetting "iSneakLevelBonus" 0
+        SetNumericGameSetting "iSneakStartBonus" 0
+    else
+        SetNumericGameSetting "iSneakLevelBonus" ((player.AuxVarGetFlt "*COSlv") - 1)
+        SetNumericGameSetting "iSneakStartBonus" ((player.AuxVarGetFlt "*COSst") - 1)
+    endif
 End
 """
 

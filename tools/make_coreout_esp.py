@@ -7,7 +7,7 @@ What's in it:
   Yes) is Grim. Neither start script is touched: CoreOut's scripts read the answer and keep Hardcore on.
 - Globals COPreset (0 not set, 1 Core, 2 Grim) and CONoSex (1 = sex differences off), kept in step by CoreOut's
   Glob.gek, so the abilities below can follow the MCM.
-- Three abilities on every human race (RACE SPLO), so NPCs play by the same rules as the player:
+- Abilities on every human race (RACE SPLO), so NPCs play by the same rules as the player:
   - CoreOutSexAbility (NPCs; the player's comes from the scripts): women Agility +1, speed +3%, base Strength above 8
     pulled down to 8; men Strength +1, Melee and Unarmed damage +2, speed -3%, base Agility above 8 pulled down to 8.
   - CoreOutStrengthAbility (everyone): Melee damage +1 per point of base Strength above 5, -1 per point below.
@@ -20,8 +20,10 @@ What's in it:
   - CoreOutGrimAbility (NPCs, Grim preset only): weapon skills (Guns, Energy Weapons, Big Guns) -3 per point of base
     Perception below 5, +2 per point above.
   Base values are used, so the abilities never feed back into their own conditions.
-- Three effects vanilla lacks (copies of the Increase ones, flagged detrimental): CO Reduce Melee Damage, CO Reduce
-  Unarmed Damage, CO Reduce Speed.
+- COSensesAbility (stealth rework): creatures and ghouls Perception +10 (capped at 10) and Night Eye; anyone awake
+  within melee range of the player Perception +10. Never the player or a companion. Creatures get it from Senses.gek.
+- Effects vanilla lacks (copies of the Increase ones, flagged detrimental): CO Reduce Melee Damage, CO Reduce
+  Unarmed Damage, CO Reduce Speed, CO Reduce Sneak; and CO Night Eye (a copy of IncreasePerception on Night Eye).
 
 Needs Tale of Two Wastelands (user, 2026-11-28): TTW and its masters are CoreOut.esp's masters, in TTW's own order,
 so the game won't load CoreOut without TTW. Each copied record comes from TTW when TTW changes it (the Ghoul race
@@ -58,7 +60,7 @@ PROMPT_TEXT = (
 BUTTONS = ["Core", "Grim"]
 
 # vanilla records this plugin uses (FalloutNV.esm)
-INC_STR, RED_STR = 0x01515C, 0x032DE5
+INC_STR, RED_STR, INC_PER = 0x01515C, 0x032DE5, 0x01515D
 INC_AGI, RED_AGI = 0x015161, 0x032DE4
 INC_MELEE, INC_UNARMED, INC_SPEED = 0x0262C0, 0x031D7C, 0x031D7A
 SKILLS = [(0x031D72, 0x032DDB, 41),   # Guns: increase, reduce, actor value
@@ -79,13 +81,16 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
     ["COPreset", "CONoSex", "COReduceMeleeDamage", "COReduceUnarmedDamage", "COReduceSpeedMult",
      "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1",
      "COUnarmedStrength", "COTeamDamage", "COHeavyHitter", "COQuickHands",
-     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList"])}
+     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList",
+     "CONightEye", "COSensesAbility"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
             ("COReduceSpeedMult", "CO Reduce Speed", INC_SPEED),
-            ("COReduceSneak", "CO Reduce Sneak", 0x031D73)]   # copy of IncreaseSkillSneak (vanilla has no reduce)
+            ("COReduceSneak", "CO Reduce Sneak", 0x031D73),   # copy of IncreaseSkillSneak (vanilla has no reduce)
+            ("CONightEye", "CO Night Eye", INC_PER)]          # copy of IncreasePerception, actor value Night Eye
 DETRIMENTAL = 0x4
+NEW_MGEF_AV = {"CONightEye": 50}                       # MGEF DATA offset 68: the actor value it changes
 
 
 def z(text):
@@ -214,7 +219,8 @@ def build(nv_path, ttw_path, dst):
     g.children += [glob("COPreset"), glob("CONoSex")]
     groups.append(g)
 
-    abilities = ["CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CoreOutArmorAbility"]
+    abilities = ["CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CoreOutArmorAbility",
+                 "COSensesAbility"]
     g = Group(b"RACE", 0, 0, 0, 0, 0)
     for fid in RACES:
         r, subs = copy(src[fid])
@@ -235,7 +241,10 @@ def build(nv_path, ttw_path, dst):
                 subs[i] = Subrecord(b"FULL", z(full))
             elif s.type == b"DATA":
                 d = bytearray(s.data)
-                struct.pack_into("<I", d, 0, struct.unpack_from("<I", d, 0)[0] | DETRIMENTAL)
+                if name in NEW_MGEF_AV:
+                    struct.pack_into("<i", d, 68, NEW_MGEF_AV[name])
+                else:
+                    struct.pack_into("<I", d, 0, struct.unpack_from("<I", d, 0)[0] | DETRIMENTAL)
                 subs[i] = Subrecord(b"DATA", bytes(d))
         r.raw = build_subrecords(subs)
         r._subs = None
@@ -246,7 +255,8 @@ def build(nv_path, ttw_path, dst):
     g.children += [spel("CoreOutSexAbility", "CoreOut: sex differences", sex_effects()),
                    spel("CoreOutStrengthAbility", "CoreOut: Strength", strength_effects()),
                    spel("CoreOutGrimAbility", "CoreOut: Grim accuracy", grim_effects()),
-                   spel("CoreOutArmorAbility", "CoreOut: armor and Agility", armor_effects())]
+                   spel("CoreOutArmorAbility", "CoreOut: armor and Agility", armor_effects()),
+                   spel("COSensesAbility", "CoreOut: senses", senses_effects())]
     groups.append(g)
 
     g = Group(b"MESG", 0, 0, 0, 0, 0)
@@ -528,6 +538,26 @@ def heavy_armor_perk():
                     [0, 0, 1, 0, 1], [], entries)
 
 
+# ---- Agility section: stealth rework (docs/mods/special-sections.md, "Detection research", 2026-11-30) ----
+# The engine's detection score reads the detector's Perception (clamped to 10) and, for the sight part, its Night Eye
+# (light at your position x3). COSensesAbility is on every human race (so ghoul NPCs) and CoreOut's Senses.gek adds
+# it to creatures near the player (creatures aren't races). Never on the player or a companion.
+GET_IS_RACE, GET_IS_CREATURE, GET_PLAYER_TEAMMATE, GET_DISTANCE, GET_SLEEPING = 69, 64, 454, 1, 49
+GHOUL_RACE, AV_NIGHT_EYE = 0x003B3E, 50
+MELEE_RANGE = 150                              # "close enough to swing a bat at you", game units (Senses.gek too)
+
+
+def senses_effects():
+    """Creatures and ghouls: Perception +10 (so 10, the cap) and Night Eye. Anyone awake within melee range of the
+    player: Perception +10 as well (Senses.gek does the player-side part: Sneak 0 while someone is that close)."""
+    who = [not_player(), ctda(GET_PLAYER_TEAMMATE, 0)]
+    beast = [ctda(GET_IS_CREATURE, 1, op=EQ | OR), ctda(GET_IS_RACE, 1, GHOUL_RACE)]
+    close = [ctda(GET_SLEEPING, 0), cond(GET_DISTANCE, MELEE_RANGE, PLAYER_REF, LE)]
+    return (effect(INC_PER, 10, AV_PER, who + beast) +
+            effect(ID["CONightEye"], 1, AV_NIGHT_EYE, who + beast) +
+            effect(INC_PER, 10, AV_PER, who + close))
+
+
 # ---- Starts package, first piece: the Daddy's Boy/Girl book in the Goodsprings schoolhouse safe ----
 # The book is an aid item like the skill magazines (copy of one, effects removed), so CoreOut's scripts see it
 # being read (OnUseAidItem, PerkBook.gek in make_coreout.py) and add the Boy or Girl rank by the player's sex.
@@ -567,7 +597,7 @@ def check(dst):
     for r in by[b"RACE"]:
         splo = [struct.unpack("<I", s.data)[0] for s in r.subrecords if s.type == b"SPLO"]
         assert splo == [ID["CoreOutSexAbility"], ID["CoreOutStrengthAbility"], ID["CoreOutGrimAbility"],
-                        ID["CoreOutArmorAbility"]], hex(r.form_id)
+                        ID["CoreOutArmorAbility"], ID["COSensesAbility"]], hex(r.form_id)
     counts = {}
     for r in by[b"SPEL"]:
         subs = r.subrecords
@@ -577,7 +607,7 @@ def check(dst):
         name = next(s.data for s in subs if s.type == b"EDID").rstrip(b"\0").decode()
         counts[name] = sum(1 for s in subs if s.type == b"EFID")
     assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27,
-                      "CoreOutArmorAbility": 2}, counts
+                      "CoreOutArmorAbility": 2, "COSensesAbility": 3}, counts
     lists = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
              sum(1 for s in r.subrecords if s.type == b"LNAM") for r in by[b"FLST"]}
     assert lists["COHeavyArmorList"] > 20 and lists["COMediumArmorList"] > 20, lists
@@ -586,8 +616,11 @@ def check(dst):
     assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,
                     "COHeavyArmorEnd": 24}, mine
     for r in by[b"MGEF"]:
-        flags = struct.unpack_from("<I", next(s.data for s in r.subrecords if s.type == b"DATA"))[0]
-        assert flags & DETRIMENTAL
+        d = next(s.data for s in r.subrecords if s.type == b"DATA")
+        if r.form_id == ID["CONightEye"]:
+            assert struct.unpack_from("<Ii", d, 64) == (0, 50), d      # value modifier, Night Eye
+        else:
+            assert struct.unpack_from("<I", d)[0] & DETRIMENTAL
     mesg = by[b"MESG"][0]
     assert mesg.form_id == PROMPT
     assert [s.data for s in mesg.subrecords if s.type == b"ITXT"] == [z(b) for b in BUTTONS]

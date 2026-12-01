@@ -272,7 +272,7 @@ Fallout 3 lines, some NV).
 - c. Chemistry stations as planned, built later with the Economy package.
 - d. **Test:** level up once at Intelligence 3 and count the skill points (11 or 12 expected; TTW's
   `iLevelUpSkillPointsBase` 8 may be ignored by the code).
-## 6. Agility  — status: decided 2026-11-30; reload + move speed built (untested)
+## 6. Agility  — status: decided 2026-11-30; reload, move speed, stealth rework built (untested)
 - **Body:** no armor, light and medium armor, sneaking (heavier armor sneaks worse). Action Points
   (fAVDActionPointsMult 3, base 65).
 - **Skills:** Guns, Sneak.
@@ -315,8 +315,12 @@ reads Agility. Governs **Guns and Sneak**. Sneak: armor matters only through boo
 - d. Creatures, mutants and ghouls detect you easily, your own companions excluded (proposal, not objected to).
   Not built. Creatures aren't races, so no race ability reaches them; the engine's detection formula
   (Actor::GetDetectionLevelAgainstActor: detector Perception, light, distance, armor, boot weight, two perk hooks)
-  needs a careful read to find the right lever before building. **Researched 2026-11-30, see below; waiting on
-  the user for the melee-range part.**
+  needs a careful read to find the right lever before building. **Researched 2026-11-30, see below.**
+- e. **Melee range: Sneak is cut near anyone awake** (user, 2026-11-30: "would suck if someone detected you while
+  they slept"). Sleeping, unconscious, knocked-down and dead actors and companions don't count. Accepted cost: no
+  pickpocketing or melee sneak criticals on awake people; sleepers stay fair game.
+  **Built (untested), with d:** COSensesAbility (CoreOut.esp, on every human race; Senses.gek adds it to creatures
+  near you) and Senses.gek (every 30 frames). Details at the end of the research below.
 
 ### Detection research (2026-11-30)
 Source: `Actor::GetDetectionLevelAgainstActor` (0x008A0D10) and `AiFormulas::GetActorDetectedTarget` (0x00642ED0,
@@ -354,7 +358,7 @@ What a mod can change per detector, and what it can't:
 so a ghoul companion never leaves you flagged. CoreOut's abilities still get a "not a teammate" condition so a
 companion's own fights aren't changed.
 
-**Creatures detect easily: buildable cleanly.** One ability (Perception +5, so 10 for most creatures; Night Eye),
+**Creatures detect easily: buildable cleanly.** One ability (Perception +10, so the cap of 10; Night Eye),
 conditions: not the player, not a teammate, creature or Ghoul race. Ghoul-race NPCs get it as a race ability like
 CoreOut's others. Creatures (super mutants, nightkin and feral ghouls are creature records in New Vegas) aren't
 races, so a CoreOut script adds it to creatures near the player (AddSpell if not HasSpell); no creature record is
@@ -378,7 +382,24 @@ you, the perk hook doesn't reach NPCs. At point blank a Perception 10 creature s
 Sneak 80 standing behind it (score about -55). The only working route is player side: a script cuts your Sneak to 0
 while any awake, non-teammate actor is within about 150 units. That raises **every** detector's chance at once, not
 only the close one, and it **breaks pickpocketing, sneak attacks on sleepers (Mister Sandman) and melee sneak
-criticals**, which the Thief / Swiper plans need. Needs the user's call.
+criticals**, which the Thief / Swiper plans need. **User's call: do it, near anyone awake (decision e).**
+
+**One more catch, found while building:** Sneak 0 alone isn't enough. The level parts of S stay (a level 20 player
+next to a level 10 actor still has S 50), and a Perception 5 human at point blank scores only -35 + 0.5 x 50 = -10.
+So while someone is that close, Senses.gek also sets iSneakLevelBonus and iSneakStartBonus to 0, and the ability
+gives anyone awake within 150 units Perception +10: at 150 units the close actor scores about -35 + 0.5 x 90 x 0.88
+= **+5** from behind, more facing you. A thin margin: an actor fighting someone else (x 0.6) can still miss you.
+
+**Built (2026-11-30, untested):**
+- `COSensesAbility` (CoreOut.esp, on all 21 human races, ghouls included): Perception +10 and `CO Night Eye`
+  (a copy of IncreasePerception on actor value 50) for creatures and the Ghoul race; Perception +10 for anyone awake
+  within 150 units (GetDistance to the player). Every effect: not the player, not a teammate (GetPlayerTeammate 0).
+- `Senses.gek` (every 30 frames, the player's cell and the cells around it): adds the ability to creatures that
+  lack it (AddSpell, kept in the save; no creature record overridden). If any actor alive, awake, conscious, standing
+  and not a companion is within 150 units: player Sneak -100 (aux COSnk, removed as soon as no one is), and
+  iSneakLevelBonus / iSneakStartBonus 0 (restored to the session's own values afterwards). Game settings aren't
+  saved, so a reload never keeps them at 0.
+- Side effect, accepted with e: while someone is that close, every other detector also sees you as unsneaking.
 ## 7. Luck  — status: audited (formulas found)
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
