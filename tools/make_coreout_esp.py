@@ -91,7 +91,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # sickness (Endurance section, 2026-11-30)
      "COSick", "COSickDrinkMark", "COSickStage1", "COSickStage2", "COSickStage3", "COAntibiotics",
      "COSickWaterList", "COSickMeatList", "COSickHumanMeatList", "COSickVerminList", "COSickGhoulList",
-     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo", "CORecipeBoilWater"])}
+     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo", "CORecipeBoilWater",
+     "CORecipeVendWater", "CORecipeVendAntibiotics",
+     "COSickDrinkSpells", "COCleanCells", "COCleanWorlds", "COCleanMarkers"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -335,7 +337,7 @@ def edid(r):
 
 
 WIN_TYPES = (b"SCPT", b"PERK", b"CHAL", b"ARMO", b"ALCH", b"CREA", b"LVLC", b"FURN", b"WATR", b"SPEL", b"MGEF",
-             b"DIAL", b"NPC_", b"QUST")   # winning copies kept for the passes below (sickness needs the last nine)
+             b"DIAL", b"NPC_", b"QUST", b"CELL", b"WRLD")   # winning copies kept for the passes below (sickness: the rest)
 
 
 def perk_pass(data_dir):
@@ -719,7 +721,22 @@ CURE_PRICE = 100
 # boiling: 1 Dirty Water -> 1 Purified Water at a campfire, Survival 25 (user, 2026-11-30); layout of vanilla's
 # campfire recipes (DATA: skill AV, level, category, subcategory)
 AV_SURVIVAL, BOIL_SKILL = 44, 25
-CAMPFIRE, AID_SUB, PURIFIED_WATER = 0x13B2C0, 0x13E119, 0x0151A3
+CAMPFIRE, AID_SUB, FOOD_SUB, PURIFIED_WATER = 0x13B2C0, 0x13E119, 0x1613CE, 0x0151A3
+# Dead Money: the Sierra Madre vending machine (a recipe menu paid in chips) sells clean water and Antibiotics, so a
+# sickness there can be avoided and cured (user, 2026-11-30). Prices next to its own: food 5 chips, RadAway 20.
+VENDING, CHIPS, VEND_WATER, VEND_ANTIBIOTICS = 0x010103A0, 0x01011236, 5, 20
+# Clean water in towns (user, 2026-11-30): drinking there gives no rads and no roll. CoreOut's scripts switch the
+# dirty drink spells' rads (effect 0) and "Dirty water" marker off while you're in one of these places, by
+# worldspace, interior cell (by editor id) or within CLEAN_RADIUS of a town's map marker.
+CLEAN_WORLDS = [0x10BEEA, 0x12D94D, 0x12D94E, 0x13B308, 0x13C0B6]   # Freeside, Freeside north, Old Mormon Fort,
+#                                                                    the Strip, the Fort
+CLEAN_CELLS = re.compile(r"^(GS(?!.*Cave)|Gomorrah|UL[A-Z]|TOPS|2ETops|Lucky38|2EOVault21|Freeside|Westside|4BRRC|"
+                         r"CottonwoodCove|Novac|Primm|Jacobstown(Lodge|Bungalow)|CampMC|2CCampGolf|RC[A-Z]|"
+                         r"Tenpenny(?!.*Attack))")
+CLEAN_MARKERS = [0x0CDF51, 0x0CDF53, 0x12B3C7, 0x15EC59, 0x15EC5A, 0x09289B, 0x0CDF46, 0x0CDF57, 0x0F3775,
+                 0x0CDF05]   # map markers: Goodsprings, Red Rock Canyon, Cottonwood Cove, Westside (2), Novac, Primm,
+#                              Jacobstown, Camp McCarran, Camp Golf (Rivet City, Tenpenny: interiors only, the
+#                              Potomac outside stays dirty)
 CURE_PROMPT = f"I've been feeling sick. Can you treat it? ({CURE_PRICE} caps)"
 CURE_REPLY = "Fever, chills, the gut cramps... the wasteland bug. Swallow these, drink clean water, rest. You'll live."
 GET_ITEM_COUNT, CAPS, RUN_TARGET = 47, 0x00000F, 1
@@ -784,6 +801,7 @@ def sickness(win):
                 for s, e in zip(subs, _efid_iter(subs, efid))]
         subs += [Subrecord(b"EFID", struct.pack("<I", ID["COSickDrinkMark"])),
                  Subrecord(b"EFIT", struct.pack("<IIIIi", 1, 0, 2, 0, AV_SPEED))]
+        assert efid[0] == rads, f"{edid(r)}: rads must be effect 0 (CoreOut's scripts switch it off in clean towns)"
         c.raw = build_subrecords(subs)
         c._subs = None
         out["SPEL"].append(c)
@@ -844,7 +862,14 @@ def sickness(win):
     out["FLST"] += [formlist("COSickWaterList", SICK_WATER), formlist("COSickMeatList", meat),
                     formlist("COSickHumanMeatList", human), formlist("COSickVerminList", vermin),
                     formlist("COSickGhoulList", ghoul), formlist("COGroundBedList", beds),
-                    formlist("COSickHealTopics", HEAL_TOPICS)]
+                    formlist("COSickHealTopics", HEAL_TOPICS),
+                    formlist("COSickDrinkSpells", [r.form_id for r in out["SPEL"][len(SICK_STAGES):]])]
+    for fid in CLEAN_WORLDS:
+        assert win[fid][0].type == b"WRLD", hex(fid)
+    clean = [fid for fid, (r, own) in sorted(win.items()) if r.type == b"CELL" and CLEAN_CELLS.match(edid(r))
+             and next((x.data[0] for x in r.subrecords if x.type == b"DATA"), 0) & 1]       # interiors only
+    out["FLST"] += [formlist("COCleanCells", clean), formlist("COCleanWorlds", CLEAN_WORLDS),
+                    formlist("COCleanMarkers", CLEAN_MARKERS)]
 
     # the doctor line: a top-level topic in the vanilla doctor quests, shown to doctors while you're sick
     dial = rec(b"DIAL", ID["COSickCure"],
@@ -871,8 +896,17 @@ def sickness(win):
                         Subrecord(b"DATA", struct.pack("<IIII", AV_SURVIVAL, BOIL_SKILL, CAMPFIRE, AID_SUB)),
                         Subrecord(b"RCIL", struct.pack("<I", SICK_WATER[0])), Subrecord(b"RCQY", struct.pack("<I", 1)),
                         Subrecord(b"RCOD", struct.pack("<I", PURIFIED_WATER)), Subrecord(b"RCQY", struct.pack("<I", 1))])]
+    for name, full, sub, price, item in (("CORecipeVendWater", "Purified Water", FOOD_SUB, VEND_WATER, PURIFIED_WATER),
+                                         ("CORecipeVendAntibiotics", "Antibiotics", AID_SUB, VEND_ANTIBIOTICS,
+                                          ID["COAntibiotics"])):
+        out["RCPE"].append(rec(b"RCPE", ID[name], [
+            Subrecord(b"EDID", z(name)), Subrecord(b"FULL", z(full)),
+            Subrecord(b"DATA", struct.pack("<iIII", -1, 0, VENDING, sub)),
+            Subrecord(b"RCIL", struct.pack("<I", CHIPS)), Subrecord(b"RCQY", struct.pack("<I", price)),
+            Subrecord(b"RCOD", struct.pack("<I", item)), Subrecord(b"RCQY", struct.pack("<I", 1))]))
     print(f"sickness: {n_drink} dirty drink spells marked, {len(meat)} raw meats, {len(vermin)} vermin and "
-          f"{len(ghoul)} ghoul bases, {len(beds)} ground beds, {len(HEAL_TOPICS)} heal topics, {len(DOCTORS)} doctors")
+          f"{len(ghoul)} ghoul bases, {len(beds)} ground beds, {len(HEAL_TOPICS)} heal topics, {len(DOCTORS)} doctors, "
+          f"{len(clean)} clean-water interiors")
     return out
 
 
@@ -918,6 +952,8 @@ def check(dst):
     assert lists["COSickWaterList"] == 2 and lists["COSickMeatList"] == len(SICK_MEAT), lists
     assert lists["COSickVerminList"] > 50 and lists["COSickGhoulList"] > 50 and lists["COGroundBedList"] > 5, lists
     assert lists["COSickHealTopics"] == len(HEAL_TOPICS), lists
+    assert lists["COSickDrinkSpells"] == len(drink) and lists["COCleanCells"] > 80, lists
+    assert len(by[b"RCPE"]) == 3
     boil = by[b"RCPE"][0].subrecords
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
     info = by[b"INFO"]

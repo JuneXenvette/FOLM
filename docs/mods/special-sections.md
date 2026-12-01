@@ -217,8 +217,8 @@ new rolls.
 
 | Cause | Base (Endurance 5) | End. 3 | End. 10 | How it's caught |
 |---|---|---|---|---|
-| Dirty Water / Irradiated Water (items) | random 5-25% each drink | 15-35% | 0% | JIP aid-use event on a CoreOut list of the two items |
-| Drinking from a dirty source (sinks, toilets, fountains, rivers, puddles: any water with rads) | random 5-25%, one roll per game hour | 15-35% | 0% | the game casts the water's drink spell; CoreOut adds a 2-second "Dirty water" marker effect to every drink spell that gives rads, and a loop sees it |
+| Dirty Water / Irradiated Water (bottles) | random 5-25% each bottle (user, 2026-11-30) | 15-35% | 0% | JIP aid-use event on a CoreOut list of the two items |
+| Drinking from a dirty source (sinks, toilets, fountains, rivers, puddles: any water with rads) | 15%, one roll per game hour | 25% | 0% | the game casts the water's drink spell; CoreOut adds a 2-second "Dirty water" marker effect to every drink spell that gives rads, and a loop sees it |
 | Raw meat (20 meats: gecko, coyote, brahmin, bighorner, rat, radroach, mole rat, ant, mirelurk...) | 20% | 30% | 0% | aid-use event on a list; cooked food, steaks and canned meat are safe |
 | Strange Meat, Ghost People Flesh | 20%, **0% with Cannibal** | | | same list; the Cannibal perk skips it (perk-rework: cannibals don't get sick from people) |
 | Bites: radroaches, giant rats and mole rats | 10%, one roll per 30 game minutes | 20% | 0% | JIP hit event on the player; attacker's base is on a CoreOut list (by creature model, templates followed) |
@@ -229,6 +229,18 @@ At Endurance 10 every cause is 0% (the -25 cancels the highest base): the immune
 
 **Boiling (user, 2026-11-30):** campfire recipe "Boiled Water", 1 Dirty Water -> 1 Purified Water, Survival 25
 (CoreOut.esp CORecipeBoilWater, Campfire / Aid). Irradiated Water can't be boiled clean.
+
+**Clean water in towns (user, 2026-11-30; built, untested):** drinking from sinks, fountains, pumps and open water
+in these places gives **no rads and no sickness roll**: Goodsprings, Vegas (the Strip, Freeside with the Old Mormon
+Fort, Westside), Red Rock Canyon (Great Khans), the Fort, Cottonwood Cove, plus Novac, Primm, Jacobstown, Camp
+McCarran and Camp Golf; in the Capital Wasteland the insides of Rivet City and Tenpenny Tower (the Potomac outside
+stays dirty). Megaton left out (its water is the story's problem). How: no placed objects are changed (that would
+fight TTW's cell edits). CleanZone.gek says whether you're in a clean place: a listed worldspace (the Strip, Freeside,
+the Fort), one of 114 listed interiors (by editor id: GS*, Gomorrah, UL*, TOPS, Lucky38, Freeside*, Westside*,
+4BRRC*, CottonwoodCove*, Novac*, Primm*, Jacobstown*, CampMC*, 2CCampGolf*, RC*, Tenpenny*), or within 5000 units
+of a listed town's map marker. CleanWater.gek (from SickLoop, every 60 frames) then sets the dirty drink spells'
+rads (effect 0) to 0 and the "Dirty water" marker's duration to 0, and puts both back when you leave. Lists:
+COSickDrinkSpells, COCleanCells, COCleanWorlds, COCleanMarkers.
 
 **Stages** (abilities on the player; it worsens at day 2 and day 4, and **from day 10 untreated you're dying**
 (user, 2026-11-30): 10 health per game hour, sleep and waiting included, until a doctor or Antibiotics cure it):
@@ -255,8 +267,11 @@ a message when it starts, worsens and ends.
   the chemistry stations once those exist (recipe then).
 
 **Never blocks a quest:** stat drops only, never dialogue or travel; the doctor line and Antibiotics are always on
-offer. **The clock stops in Dead Money, Old World Blues and Anchorage** (no way out and no cure inside; the cell's or
-worldspace's plugin decides), so a sickness caught before or inside them can't kill you there. Old World Gourmet's "never sick from food or drink" (perk-rework) plugs into the same
+offer. **Anchorage is ignored** (user, 2026-11-30: it's a simulation): no rolls and the clock stops while the
+cell's or worldspace's plugin is Anchorage.esm (SickAway.gek). **Dead Money and Old World Blues count in full**
+(user): both have cooking stations for Boiled Water, and the Sierra Madre vending machine sells **Purified Water (5
+chips)** and **Antibiotics (20 chips)** (CORecipeVendWater / CORecipeVendAntibiotics; its own prices are food 5,
+RadAway 20). Old World Blues has no cure inside yet: a sickness caught there can reach day 10 if you stay that long. Old World Gourmet's "never sick from food or drink" (perk-rework) plugs into the same
 check once the rework builds that perk (it isn't in NV + TTW's data). Corpse eating (perk-rework: open to everyone)
 calls the same roll with the Cannibal exemption when it's built.
 
@@ -282,7 +297,11 @@ list, so they follow it when branches merge.
    bed: none.
 6. While sick: wait or `set gamedayspassed to gamedayspassed + 2`: Sick, then Fevered at day 4, then at day 10 "The
    fever is killing you" and 10 health lost per game hour (wait 3 hours: -30). Antibiotics then: all gone.
-6b. Sick in Dead Money or Old World Blues: the stage doesn't move however long you stay; back outside it carries on.
+6b. In the Anchorage simulation: no rolls (drink dirty water there), and a sickness you bring in doesn't advance.
+6e. Clean water: drink from Goodsprings' pump or a sink in the Prospector Saloon, the Strip, Freeside: no rads, no
+   "Dirty water" effect. Walk a little out of Goodsprings (past 5000 units) and drink from a puddle: rads and the
+   marker are back. Rivet City inside: clean; the Potomac beside it: dirty.
+6d. Sierra Madre vending machine: Purified Water for 5 chips, Antibiotics for 20 (no vending code needed).
 6c. At a campfire with Survival 25 and a Dirty Water: Boiled Water makes a Purified Water; Survival 24: not listed.
 7. Talk to Doc Mitchell while sick with 100+ caps: "I've been feeling sick..." appears; it takes 100 caps and cures.
    Not sick, or under 100 caps: the line is hidden.
