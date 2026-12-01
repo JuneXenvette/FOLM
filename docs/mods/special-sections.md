@@ -190,8 +190,8 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
   takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and thirst's rate every game hour.
   Not built.
 - d. **Implants:** Doc Usanagi keeps one per Endurance point (3 at the start). Nothing to build.
-## 4. Charisma  — status: audited 2026-11-30, waiting on decisions
-- **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion limit (planned).
+## 4. Charisma  — status: decided 2026-11-30 (companion bonuses: later)
+- **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion bonuses (later; no limit).
 - **Skills:** Barter (haggle; Charisma +/-1% per point from 5), Speech.
 - **Haggle (decided):** once a day per vendor; -5% / -3% / +5% / +10%; break-even at Barter 100.
 - **Perks:** Scoundrel -> Master Trader, Barter Town, Black Widow, Lady Killer, Confirmed Bachelor,
@@ -220,10 +220,15 @@ follower quest scripts.
 4. **Quest purchases vs. markups** (open): any quest that makes you buy an item breaks if our prices push it out of
    reach. Which quests do is still to list (game data search: quest items sold by vendors).
 
-**Proposed decisions:** a. Haggle formula as decided. b. Companion limit: 1 companion at Charisma 1-4, 2 at 5-8, 3
-at 9-10 (to confirm). c. Charisma adds +1 Speech-check margin per point above 5? (or none). d. Quest items keep
-vanilla prices.
-
+**Decisions (user, 2026-11-30):**
+- a. **Haggle** as already decided (once a day per vendor, odds +/-1% per Charisma point from 5).
+- b. **No companion limit by Charisma**: the game already runs two kinds of companion (one human, one non-human),
+  and a limit would fight its follower scripts. Instead, **Charisma gives bonuses while companions are in your
+  party**; what they are is for later (user: "tackle later down the line"). Ties in with Nerve (+1% damage per
+  Charisma point, built) and the companion perks.
+- c. **Speech checks:** Charisma adds nothing; Speech alone decides them.
+- d. **Quest purchases keep vanilla prices**, so our markups never block a quest (list of such items to find
+  when building the Economy package).
 ## 5. Intelligence  — status: audited 2026-11-30, waiting on decisions
 - **Body:** books are wasted on a dim mind (built), hard terminals and advanced medicine on Grim (built),
   skill points per level.
