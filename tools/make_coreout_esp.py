@@ -85,7 +85,8 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # sickness (Endurance section, 2026-11-30)
      "COSick", "COSickDrinkMark", "COSickStage1", "COSickStage2", "COSickStage3", "COAntibiotics",
      "COSickWaterList", "COSickMeatList", "COSickHumanMeatList", "COSickVerminList", "COSickGhoulList",
-     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo", "CORecipeBoilWater"])}
+     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo", "CORecipeBoilWater",
+     "CORecipeVendWater", "CORecipeVendAntibiotics"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -609,7 +610,10 @@ CURE_PRICE = 100
 # boiling: 1 Dirty Water -> 1 Purified Water at a campfire, Survival 25 (user, 2026-11-30); layout of vanilla's
 # campfire recipes (DATA: skill AV, level, category, subcategory)
 AV_SURVIVAL, BOIL_SKILL = 44, 25
-CAMPFIRE, AID_SUB, PURIFIED_WATER = 0x13B2C0, 0x13E119, 0x0151A3
+CAMPFIRE, AID_SUB, FOOD_SUB, PURIFIED_WATER = 0x13B2C0, 0x13E119, 0x1613CE, 0x0151A3
+# Dead Money: the Sierra Madre vending machine (a recipe menu paid in chips) sells clean water and Antibiotics, so a
+# sickness there can be avoided and cured (user, 2026-11-30). Prices next to its own: food 5 chips, RadAway 20.
+VENDING, CHIPS, VEND_WATER, VEND_ANTIBIOTICS = 0x010103A0, 0x01011236, 5, 20
 CURE_PROMPT = f"I've been feeling sick. Can you treat it? ({CURE_PRICE} caps)"
 CURE_REPLY = "Fever, chills, the gut cramps... the wasteland bug. Swallow these, drink clean water, rest. You'll live."
 GET_ITEM_COUNT, CAPS, RUN_TARGET = 47, 0x00000F, 1
@@ -761,6 +765,14 @@ def sickness(win):
                         Subrecord(b"DATA", struct.pack("<IIII", AV_SURVIVAL, BOIL_SKILL, CAMPFIRE, AID_SUB)),
                         Subrecord(b"RCIL", struct.pack("<I", SICK_WATER[0])), Subrecord(b"RCQY", struct.pack("<I", 1)),
                         Subrecord(b"RCOD", struct.pack("<I", PURIFIED_WATER)), Subrecord(b"RCQY", struct.pack("<I", 1))])]
+    for name, full, sub, price, item in (("CORecipeVendWater", "Purified Water", FOOD_SUB, VEND_WATER, PURIFIED_WATER),
+                                         ("CORecipeVendAntibiotics", "Antibiotics", AID_SUB, VEND_ANTIBIOTICS,
+                                          ID["COAntibiotics"])):
+        out["RCPE"].append(rec(b"RCPE", ID[name], [
+            Subrecord(b"EDID", z(name)), Subrecord(b"FULL", z(full)),
+            Subrecord(b"DATA", struct.pack("<iIII", -1, 0, VENDING, sub)),
+            Subrecord(b"RCIL", struct.pack("<I", CHIPS)), Subrecord(b"RCQY", struct.pack("<I", price)),
+            Subrecord(b"RCOD", struct.pack("<I", item)), Subrecord(b"RCQY", struct.pack("<I", 1))]))
     print(f"sickness: {n_drink} dirty drink spells marked, {len(meat)} raw meats, {len(vermin)} vermin and "
           f"{len(ghoul)} ghoul bases, {len(beds)} ground beds, {len(HEAL_TOPICS)} heal topics, {len(DOCTORS)} doctors")
     return out
@@ -805,6 +817,7 @@ def check(dst):
     assert lists["COSickWaterList"] == 2 and lists["COSickMeatList"] == len(SICK_MEAT), lists
     assert lists["COSickVerminList"] > 50 and lists["COSickGhoulList"] > 50 and lists["COGroundBedList"] > 5, lists
     assert lists["COSickHealTopics"] == len(HEAL_TOPICS), lists
+    assert len(by[b"RCPE"]) == 3
     boil = by[b"RCPE"][0].subrecords
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
     info = by[b"INFO"]

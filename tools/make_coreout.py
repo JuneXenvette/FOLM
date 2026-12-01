@@ -1107,12 +1107,12 @@ def menu():
 # ---- Endurance section: sickness (docs/mods/special-sections.md, decision b; numbers confirmed 2026-11-30) ----
 # State on the player (saved): COSick = stage 0-3, COSickT = GameDaysPassed when caught, COSickW / COSickB = last
 # dirty-drink / bite roll (cooldowns). Global COSick mirrors the stage for the doctor line's condition (Glob.gek).
-SICK_BASE = {"meat": 20, "vermin": 10, "ghoul": 15, "ground": 15}
-SICK_WATER = (5, 25)     # dirty water (bottles and sources): a random base each drink, 5-25% (user, 2026-11-30)
+SICK_BASE = {"source": 15, "meat": 20, "vermin": 10, "ghoul": 15, "ground": 15}
+SICK_WATER = (5, 25)     # bottled dirty water: a random base each bottle, 5-25% (user, 2026-11-30)
 SICK_STEP = 5            # chance points per Endurance point away from 5
 SICK_DAYS = (2, 4, 10)   # stage 2 from day 2, stage 3 from day 4, dying from day 10 (user, 2026-11-30)
 DYING_HP = 10            # health lost per game hour once dying (sleeping or waiting counts)
-SICK_PAUSE = ("DeadMoney.esm", "OldWorldBlues.esm", "Anchorage.esm")   # no way out, no cure: the clock stops
+SICK_IGNORE = "Anchorage.esm"   # the Anchorage simulation: no rolls, the clock stops (user, 2026-11-30)
 DRINK_COOLDOWN = 1 / 24  # one dirty-source roll per game hour
 BITE_COOLDOWN = 0.5 / 24  # one bite roll per 30 game minutes
 CURE_PRICE = 100
@@ -1159,6 +1159,9 @@ Begin Function {{iBase, iCause}}
     if eval (PlayerREF.AuxVarGetFlt "COSick") > 0
         return
     endif
+    if eval (Call (CompileScript "CoreOut\\SickAway.gek"))
+        return
+    endif
     let iChance := iBase + {SICK_STEP} * (5 - (player.GetAV Endurance))
     if iChance <= 0
         return
@@ -1201,21 +1204,37 @@ Begin Function {{iStage}}
     Call (CompileScript "CoreOut\\Glob.gek")
 End
 """
-    pause = "\n".join(f'    if eval iC == (GetModIndex "{m}") || iW == (GetModIndex "{m}")\n'
-                      f'        let iP := 1\n    endif' for m in SICK_PAUSE)
+    u["SickAway.gek"] = f"""; Returns 1 while the player is in content sickness ignores: {SICK_IGNORE} (the simulation), by the plugin of the
+; current cell or worldspace.
+ref rC
+ref rW
+int iM
+
+Begin Function {{}}
+    SetFunctionValue 0
+    let iM := GetModIndex "{SICK_IGNORE}"
+    let rC := player.GetParentCell
+    if eval (IsFormValid rC)
+        if eval (GetSourceModIndex rC) == iM
+            SetFunctionValue 1
+        endif
+    endif
+    let rW := player.GetParentWorldspace
+    if eval (IsFormValid rW)
+        if eval (GetSourceModIndex rW) == iM
+            SetFunctionValue 1
+        endif
+    endif
+End
+"""
     u["SickLoop.gek"] = f"""; Every 60 frames: a dirty drink from a source (the water's drink spell carries CoreOut's 2-second "Dirty water"
 ; marker), and the stage clock: worse at day {SICK_DAYS[0]} and {SICK_DAYS[1]}; from day {SICK_DAYS[2]} untreated you're dying ({DYING_HP} health per game hour).
-; The clock stops in Dead Money, Old World Blues and Anchorage (no way out, no cure there).
+; Anchorage (the simulation) is ignored: the clock stops there (SickAway.gek).
 float fNow
 float fDays
 float fH
 ref rMark
-ref rC
-ref rW
 int iS
-int iP
-int iC
-int iW
 
 Begin Function {{}}
     if MenuMode
@@ -1226,7 +1245,7 @@ Begin Function {{}}
     if eval (player.HasMagicEffect rMark)
         if eval (fNow - (PlayerREF.AuxVarGetFlt "COSickW")) >= {DRINK_COOLDOWN:.4f}
             PlayerREF.AuxVarSetFlt "COSickW" fNow
-            Call (CompileScript "CoreOut\\SickRoll.gek") (Rand {SICK_WATER[0]} {SICK_WATER[1] + 1}) 2
+            Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["source"]} 2
         endif
     endif
     let iS := PlayerREF.AuxVarGetFlt "COSick"
@@ -1234,19 +1253,7 @@ Begin Function {{}}
         PlayerREF.AuxVarSetFlt "COSickL" fNow
         return
     endif
-    let iC := -1
-    let iW := -1
-    let rC := player.GetParentCell
-    if eval (IsFormValid rC)
-        let iC := GetSourceModIndex rC
-    endif
-    let rW := player.GetParentWorldspace
-    if eval (IsFormValid rW)
-        let iW := GetSourceModIndex rW
-    endif
-    let iP := 0
-{pause}
-    if iP
+    if eval (Call (CompileScript "CoreOut\\SickAway.gek"))
         PlayerREF.AuxVarSetFlt "COSickT" ((PlayerREF.AuxVarGetFlt "COSickT") + fNow - (PlayerREF.AuxVarGetFlt "COSickL"))
         PlayerREF.AuxVarSetFlt "COSickD" ((PlayerREF.AuxVarGetFlt "COSickD") + fNow - (PlayerREF.AuxVarGetFlt "COSickL"))
         PlayerREF.AuxVarSetFlt "COSickL" fNow
