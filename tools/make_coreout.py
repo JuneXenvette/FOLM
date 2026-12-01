@@ -18,6 +18,7 @@ Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Gr
 | Accuracy | vanilla | weapon skills -3 per Perception below 5, +2 above 5 |
 | Medicine | vanilla | Doctor's Bag and Super Stimpak need Medicine 50 |
 | Reading | Intelligence 4 or lower can't read; 9 doubles; 10 doubles, magazines last longer, books +1 | the same |
+| Traps | hit 50% harder, on top of lethality (a disarmed trap is safe; your own mines are not traps) | the same |
 | Companions | always essential (knocked out, never killed) | the same |
 | Compass | the dial only; Perception 8 adds quest markers, 10 map markers; never NPCs or enemies | the same |
 | Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
@@ -47,6 +48,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cheat_holotape as old  # noqa: E402  (check(): block balance + 512-char brackets)
+import make_coreout_esp as esp  # noqa: E402  (CoreOut.esp's own form ids)
 
 VERSION = "1.0-test"
 MAP = "CoreOut"
@@ -102,6 +104,8 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFrom
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B1")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "135689")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\PerkBook.gek") 1 (GetFormFromMod "CoreOut.esp" "000808")
+SetOnHitEventHandler (CompileScript "CoreOut\TrapHit.gek") 1 PlayerREF
+SetOnHealthDamageEventHandler (CompileScript "CoreOut\TrapDmg.gek") 1 PlayerREF
 """
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
@@ -130,6 +134,185 @@ End
 XP_SETTINGS = ['iXPRewardKillOpponentVeryEasy', 'iXPRewardKillOpponentEasy', 'iXPRewardKillOpponentAverage', 'iXPRewardKillOpponentHard', 'iXPRewardKillOpponentVeryHard', 'iXPRewardKillNPCVeryEasy', 'iXPRewardKillNPCEasy', 'iXPRewardKillNPCAverage', 'iXPRewardKillNPCHard', 'iXPRewardKillNPCVeryHard', 'iXPRewardPickLockVeryEasy', 'iXPRewardPickLockEasy', 'iXPRewardPickLockAverage', 'iXPRewardPickLockHard', 'iXPRewardPickLockVeryHard', 'iXPRewardHackComputerVeryEasy', 'iXPRewardHackComputerEasy', 'iXPRewardHackComputerAverage', 'iXPRewardHackComputerHard', 'iXPRewardHackComputerVeryHard', 'iXPRewardSpeechChallengeVeryEasy', 'iXPRewardSpeechChallengeEasy', 'iXPRewardSpeechChallengeAverage', 'iXPRewardSpeechChallengeHard', 'iXPRewardSpeechChallengeVeryHard', 'iXPRewardKillOpponent', 'iXPRewardPickLock', 'iXPRewardHackComputer', 'iXPRewardDiscoverMapMarker', 'iXPRewardDiscoverSecretArea']
 QUEST_XP = 1.75          # Stewie Tweaks fXPMultiplier: every scripted RewardXP (quests, scripted rewards)
 OTHER_XP = 0.5           # what kills, lockpicks, hacking, speech checks and discoveries should come to
+
+
+# ---- Perception section, decision c: traps hit harder (user, 2026-11-30: +50% instead of one-hit kills) ----
+# Traps fire the same explosions as the player's own explosives, so no trap record is changed: these handlers add
+# TRAP_EXTRA of the damage when a hit or a loss of health comes from a trap (on top of CoreOut's lethality). The lists are built from the game data by
+# make_coreout_esp.py (trap_lists()). JIP's OnHit runs after a hit (the hit data is the new one); JIP's
+# OnHealthDamage runs inside every health loss, scripted DamageAV included, with the attacker actor or none.
+# The extra damage waits one frame (CallAfterFrames, the amount in player aux var *COTrapAdd), so it never runs
+# inside the game's own damage code; *COTrapBusy keeps that extra damage from counting as a trap hit itself.
+def co_form(name):
+    return f'(GetFormFromMod "CoreOut.esp" "{esp.ID[name] & 0xFFFFFF:06X}")'
+
+
+TRAP_BLAST_RANGE = 1000      # a trap that just exploded within this range (units; 1000 = about 14 m)
+TRAP_SWING_RANGE = 1000      # a swinging trap (log, I-beam) that is moving, measured from its pivot
+TRAP_NEAR_RANGE = 300        # a scripted-damage trap (bear trap, electrified toilet) right by the player
+TRAP_EXTRA = 0.5             # trap damage +50% (user, 2026-11-30: "up the damage a bit")
+TRAP_EXTRA_MAX = 500         # never more than this much extra from one hit
+
+
+def traphit_gek():
+    return f"""; JIP OnHit on the player: was it a trap? Then it hurts {int(TRAP_EXTRA * 100)}% more (CoreOut, both presets).
+; 1. a weapon only traps fire (TrapBaseball...), or a mine with no actor behind it (placed in the world);
+; 2. a projectile whose source is a trap activator (shotgun traps fire an ordinary shotgun);
+; 3. the attacker itself is a trap activator;
+; 4. an explosion with no actor behind it (or the player, no weapon: they set it off) next to a trap that just
+;    exploded or placed one (TrapNear.gek mode 1): grenade bouquets, buried mines, gas traps.
+ref rA
+ref rW
+ref rP
+ref rS
+int iTrap
+
+Begin Function {{}}
+    if eval (PlayerREF.GetDead) || (PlayerREF.AuxVarGetFlt "*COTrapBusy")
+        return
+    endif
+    let rA := PlayerREF.GetHitAttacker
+    let rW := PlayerREF.GetHitWeapon
+    let rP := PlayerREF.GetHitProjectile
+    let iTrap := 0
+    if eval (IsFormValid rW)
+        if eval (ListGetFormIndex {co_form("COTrapWeaponList")} rW) >= 0
+            let iTrap := 1
+        elseif eval (ListGetFormIndex {co_form("COMineList")} rW) >= 0 && (IsFormValid rA) == 0
+            let iTrap := 1
+        endif
+    endif
+    if eval iTrap == 0 && (IsFormValid rP)
+        let rS := rP.GetProjectileRefSource
+        if eval (IsFormValid rS)
+            if eval (ListGetFormIndex {co_form("COTrapList")} (rS.GetBaseObject)) >= 0
+                let iTrap := 1
+            endif
+        endif
+    endif
+    if eval iTrap == 0 && (IsFormValid rA)
+        if eval (ListGetFormIndex {co_form("COTrapList")} (rA.GetBaseObject)) >= 0
+            let iTrap := 1
+        endif
+    endif
+    if eval iTrap == 0 && (IsFormValid rP)
+        if eval (IsFormValid rA) == 0 || (rA == PlayerREF && (IsFormValid rW) == 0)
+            let iTrap := Call (CompileScript "CoreOut\\TrapNear.gek") 1
+        endif
+    endif
+    if iTrap
+        Call (CompileScript "CoreOut\\TrapAdd.gek") (PlayerREF.GetHitHealthDamage)
+    endif
+End
+"""
+
+
+UDF["TrapDmg.gek"] = """; JIP OnHealthDamage on the player: health lost with no attacker actor, by a trap? Bear traps and the
+; electrified toilet use DamageAV, swinging traps the engine's trap hit; neither leaves hit data (TrapNear mode 2).
+float fDmg
+ref rSrc
+
+Begin Function {fDmg, rSrc}
+    if eval (IsFormValid rSrc) || (PlayerREF.GetDead) || (PlayerREF.AuxVarGetFlt "*COTrapBusy")
+        return
+    endif
+    if eval (Call (CompileScript "CoreOut\\TrapNear.gek") 2)
+        Call (CompileScript "CoreOut\\TrapAdd.gek") (Abs fDmg)
+    endif
+End
+"""
+
+
+def trapadd_gek():
+    return f"""; A trap hurt the player: add {int(TRAP_EXTRA * 100)}% of that damage, at most {TRAP_EXTRA_MAX}, one frame later
+; (TrapHurt.gek). Amounts from several hits in one frame add up (player aux var *COTrapAdd, not saved).
+float fDmg
+float fAdd
+
+Begin Function {{fDmg}}
+    let fAdd := fDmg * {TRAP_EXTRA}
+    if fAdd > {TRAP_EXTRA_MAX}
+        let fAdd := {TRAP_EXTRA_MAX}
+    endif
+    if fAdd > 0
+        let fAdd += PlayerREF.AuxVarGetFlt "*COTrapAdd"
+        PlayerREF.AuxVarSetFlt "*COTrapAdd" fAdd
+        CallAfterFrames 1 (CompileScript "CoreOut\\TrapHurt.gek")
+    endif
+End
+"""
+
+
+UDF["TrapHurt.gek"] = """; Deal the extra trap damage TrapAdd.gek saved. *COTrapBusy is on while it lands, so the handlers skip it.
+float fAdd
+
+Begin Function {}
+    let fAdd := PlayerREF.AuxVarGetFlt "*COTrapAdd"
+    PlayerREF.AuxVarSetFlt "*COTrapAdd" 0
+    if eval fAdd > 0 && (PlayerREF.GetDead) == 0
+        PlayerREF.AuxVarSetFlt "*COTrapBusy" 1
+        PlayerREF.DamageActorValue Health fAdd
+        PlayerREF.AuxVarSetFlt "*COTrapBusy" 0
+    endif
+End
+"""
+
+
+def trapnear_gek():
+    return f"""; Is a trap that just went off by the player? Activators in this cell and the ones around it.
+; Mode 1 (a hit by an explosion with no actor behind it): a trap with destruction stages that has exploded
+; (stage above 0) within {TRAP_BLAST_RANGE} units, or one that places explosions (cryo traps) as near.
+; Mode 2 (health lost with no attacker and no hit): a bear trap that caught the player (its trapVictim), a
+; swinging trap in motion (fTrapDamage above 0) within {TRAP_SWING_RANGE} units of its pivot, or another
+; scripted-damage trap (electrified toilet) within {TRAP_NEAR_RANGE} units.
+; Disarmed traps never qualify: a disarmed bear trap never catches anyone, a harvested trap is gone. A bear trap
+; keeps trapVictim after it shut on you, so each one counts once (player aux var COTrapBear: the last one).
+int iMode
+ref rR
+ref rB
+ref rV
+float fD
+
+Begin Function {{iMode}}
+    SetFunctionValue 0
+    let rR := GetFirstRef 21 1
+    while (IsFormValid rR)
+        if eval (rR.GetDisabled) == 0
+            let rB := rR.GetBaseObject
+            let fD := rR.GetDistance PlayerREF
+            if iMode == 1
+                if eval (ListGetFormIndex {co_form("COTrapBlastList")} rB) >= 0 && fD < {TRAP_BLAST_RANGE}
+                    if eval (rR.GetDestructionStage) > 0
+                        SetFunctionValue 1
+                        return
+                    endif
+                elseif eval (ListGetFormIndex {co_form("COTrapPlaceList")} rB) >= 0 && fD < {TRAP_BLAST_RANGE}
+                    SetFunctionValue 1
+                    return
+                endif
+            elseif eval (ListGetFormIndex {co_form("COTrapHurtList")} rB) >= 0
+                if eval (rR.HasVariable "trapVictim")
+                    let rV := rR.GetRefVariable "trapVictim"
+                    if eval rV == PlayerREF && fD < {TRAP_NEAR_RANGE} && rR != (PlayerREF.AuxVarGetRef "COTrapBear")
+                        PlayerREF.AuxVarSetRef "COTrapBear" rR
+                        SetFunctionValue 1
+                        return
+                    endif
+                elseif eval (rR.HasVariable "fTrapDamage")
+                    if eval (rR.GetVariable "fTrapDamage") > 0 && fD < {TRAP_SWING_RANGE}
+                        SetFunctionValue 1
+                        return
+                    endif
+                elseif fD < {TRAP_NEAR_RANGE}
+                    SetFunctionValue 1
+                    return
+                endif
+            endif
+        endif
+        let rR := GetNextRef
+    loop
+End
+"""
 
 
 def xp_lines(indent):
@@ -1158,6 +1341,9 @@ def main():
     UDF["Meds.gek"] = meds_gek()
     UDF["ReadLoop.gek"] = readloop_gek()
     UDF["Compass.gek"] = compass_gek()
+    UDF["TrapHit.gek"] = traphit_gek()
+    UDF["TrapNear.gek"] = trapnear_gek()
+    UDF["TrapAdd.gek"] = trapadd_gek()
     for fn, text in UDF.items():
         files[f"NVSE/user_defined_functions/CoreOut/{fn}"] = text
     for rel, text in files.items():

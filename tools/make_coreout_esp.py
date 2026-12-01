@@ -20,6 +20,8 @@ What's in it:
   - CoreOutGrimAbility (NPCs, Grim preset only): weapon skills (Guns, Energy Weapons, Big Guns) -3 per point of base
     Perception below 5, +2 per point above.
   Base values are used, so the abilities never feed back into their own conditions.
+- Trap lists for the "traps hit harder" rule (Perception section): COTrapList, COTrapHurtList, COTrapBlastList,
+  COTrapPlaceList, COTrapWeaponList, COMineList, built from the game data (trap_lists()); the scripts do the killing.
 - Three effects vanilla lacks (copies of the Increase ones, flagged detrimental): CO Reduce Melee Damage, CO Reduce
   Unarmed Damage, CO Reduce Speed.
 
@@ -79,7 +81,8 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
     ["COPreset", "CONoSex", "COReduceMeleeDamage", "COReduceUnarmedDamage", "COReduceSpeedMult",
      "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1",
      "COUnarmedStrength", "COTeamDamage", "COHeavyHitter", "COQuickHands",
-     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList"])}
+     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList",
+     "COTrapList", "COTrapHurtList", "COTrapBlastList", "COTrapPlaceList", "COTrapWeaponList", "COMineList"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -314,7 +317,7 @@ def perk_pass(data_dir):
         p = Plugin.load(os.path.join(data_dir, name))
         own = [MASTERS.index(m) for m in p.masters] + [idx]
         for r in p.records():
-            if r.type in (b"SCPT", b"PERK", b"CHAL", b"ARMO") or (r.type == b"CONT" and r.form_id == SCHOOL_SAFE):
+            if r.type in (b"SCPT", b"PERK", b"CHAL", b"ARMO", b"ACTI", b"WEAP") or (r.type == b"CONT" and r.form_id == SCHOOL_SAFE):
                 fid = (own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)
                 win[fid] = (r, own)
         del p
@@ -402,7 +405,10 @@ def perk_pass(data_dir):
           f"cut {len(perk)} perks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
-    return scpt, perk, chal, cont, [formlist("COHeavyArmorList", heavy), formlist("COMediumArmorList", medium)]
+    traps = trap_lists(win)
+    print("trap lists: " + ", ".join(f"{k} {len(v)}" for k, v in traps.items()))
+    return scpt, perk, chal, cont, ([formlist("COHeavyArmorList", heavy), formlist("COMediumArmorList", medium)] +
+                                    [formlist(k, v) for k, v in traps.items()])
 
 
 # ---- Strength section perks (docs/mods/special-sections.md, 2026-11-30) ----
@@ -528,6 +534,80 @@ def heavy_armor_perk():
                     [0, 0, 1, 0, 1], [], entries)
 
 
+# ---- Perception section, decision c: traps hit 50% harder (docs/mods/special-sections.md, 2026-11-30) ----
+# Traps share their explosions with the player's own explosives (MineFragExplosion, GrenadeFragExplosion...) and
+# hurt in four ways, so nothing here changes a trap record: CoreOut's scripts (TrapHit.gek, TrapDmg.gek, TrapNear.gek
+# in make_coreout.py) add damage when a hit or a loss of health comes from a trap, using these lists.
+# A trap is an activator whose editor id, or its script's, says "trap" (not "trapped") and that can hurt:
+# - FireWeapon (shotgun traps, pitching machines, laser tripwires): the projectile's source ref is the trap.
+# - destruction stages (grenade bouquets, buried mines, gas fire traps, mailbox bombs, baby carriages): the
+#   explosion is spawned with the trap as its owner and no actor behind it.
+# - PlaceAtMe <explosion> in the script, no destruction stages (Mothership Zeta cryo traps).
+# - scripted damage, "DamageAV health" (bear traps, the electrified toilet), or the engine's own trap hit
+#   (fTrapDamage: swinging logs, I-beams, engines, brahmin corpses), both with no attacker and no hit data.
+# Tripwires and pressure plates only set off their linked trap; scene triggers named "trap" (Freeside's alley
+# ambush, the Neon factory, Arefu's minefield sniper) hurt through actors and are left out by the same rule.
+TRAP_NAME = re.compile(r"trap(?!ped)", re.I)
+TRAP_FIRES = re.compile(r"\bfireweapon\b", re.I)
+TRAP_HURTS = re.compile(r"\b(damageav|damageactorvalue)\s+health\b|\bfTrapDamage\b", re.I)
+TRAP_DOES = re.compile(r"(^|[\s.])(do|damageobject)\s+\d", re.I | re.M)
+TRAP_PLACES = re.compile(r"\bplaceatme\s+\w*explosion", re.I)
+TRAP_KILLS = re.compile(r"(^|[\s.])kill\b", re.I | re.M)
+ANIM_HAND_TO_HAND, ANIM_LAND_MINE, ANIM_MINE_DROP = 0, 11, 12
+
+
+def script_code(r):
+    """A script record's source text without comments (SCTX)."""
+    tx = next((s.data for s in r.subrecords if s.type == b"SCTX"), b"").decode("latin1")
+    return "\n".join(line.split(";")[0] for line in tx.replace("\r", "").split("\n"))
+
+
+def trap_lists(win):
+    """COTrapList: every trap that can hurt. COTrapHurtList: those that hurt with no hit (scripted damage, engine
+    trap hits). COTrapBlastList: those with destruction stages (they explode). COTrapPlaceList: those that place an
+    explosion without destruction stages. COTrapWeaponList: weapons only traps fire (TrapBaseball, the Point Lookout
+    pitching machine's grenades); weapons named "trap" that are hand-to-hand are the player's Bear Trap Fist and
+    Dead Money ghost people's, not traps. COMineList: land mines and placed charges (mine animation, or "mine" in
+    the editor id): a mine with no actor behind it is one placed in the world, a trap; the player's own have the
+    player as attacker and stay as they are."""
+    def remap(raw, own):
+        i = struct.unpack("<I", raw)[0]
+        return (own[i >> 24] << 24) | (i & 0xFFFFFF)
+
+    out = {k: [] for k in ("COTrapList", "COTrapHurtList", "COTrapBlastList", "COTrapPlaceList",
+                           "COTrapWeaponList", "COMineList")}
+    for fid, (r, own) in sorted(win.items()):
+        if r.type == b"WEAP":
+            dnam = next((s.data for s in r.subrecords if s.type == b"DNAM"), b"")
+            anim = dnam[0] if dnam else -1
+            if TRAP_NAME.search(edid(r)) and anim != ANIM_HAND_TO_HAND:
+                out["COTrapWeaponList"].append(fid)
+            elif anim in (ANIM_LAND_MINE, ANIM_MINE_DROP) or re.search(r"mine", edid(r), re.I):
+                out["COMineList"].append(fid)
+            continue
+        if r.type != b"ACTI":
+            continue
+        scri = next((s.data for s in r.subrecords if s.type == b"SCRI"), None)
+        script = win.get(remap(scri, own), (None, None))[0] if scri else None
+        if not (TRAP_NAME.search(edid(r)) or (script is not None and TRAP_NAME.search(edid(script)))):
+            continue
+        code = script_code(script) if script is not None else ""
+        dest = any(s.type == b"DSTD" for s in r.subrecords)
+        hurts = bool(TRAP_HURTS.search(code))
+        places = bool(TRAP_PLACES.search(code))
+        if not (dest or hurts or places or TRAP_FIRES.search(code) or TRAP_DOES.search(code)
+                or TRAP_KILLS.search(code)):
+            continue
+        out["COTrapList"].append(fid)
+        if hurts:
+            out["COTrapHurtList"].append(fid)
+        if dest:
+            out["COTrapBlastList"].append(fid)
+        elif places:
+            out["COTrapPlaceList"].append(fid)
+    return out
+
+
 # ---- Starts package, first piece: the Daddy's Boy/Girl book in the Goodsprings schoolhouse safe ----
 # The book is an aid item like the skill magazines (copy of one, effects removed), so CoreOut's scripts see it
 # being read (OnUseAidItem, PerkBook.gek in make_coreout.py) and add the Boy or Girl rank by the player's sex.
@@ -581,6 +661,8 @@ def check(dst):
     lists = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
              sum(1 for s in r.subrecords if s.type == b"LNAM") for r in by[b"FLST"]}
     assert lists["COHeavyArmorList"] > 20 and lists["COMediumArmorList"] > 20, lists
+    assert lists["COTrapList"] > 30 and lists["COTrapHurtList"] > 10 and lists["COTrapBlastList"] > 10, lists
+    assert lists["COTrapWeaponList"] >= 2 and lists["COMineList"] > 10 and lists["COTrapPlaceList"] >= 1, lists
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
     assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,

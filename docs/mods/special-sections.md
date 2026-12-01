@@ -100,14 +100,14 @@ condition per Strength value. Both are plain data, no script.
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
   level 6 with Strength 5; you can have one or the other, not both.
 
-## 2. Perception  — status: audited; Repair + 1 point per stat built (untested); all decided; compass built (untested); traps and perks not built yet
+## 2. Perception  — status: all decided; Repair + 1 point per stat, compass and harder traps built (untested); perks not built yet
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
 - **Skills:** Lockpick, Energy Weapons, Explosives, Repair.
-- **Traps:** one-hit-kill scary, no spotting bonus (trap damage numbers to set).
+- **Traps:** 50% more damage, no spotting bonus (built, untested: decision c).
 - **Perks:** Forced Entry, Supercharged (challenge + EW requirement), Pyromaniac (Pyrotechnics as rank 2),
   Nuke it From Orbit, I Dismember You, Jury Rigging (Fixin' Things), Gun Nut (one challenge per rank).
 - **Gates:** quest-required locks (Perception gate). Moving Repair's parent stat changes every character's Repair.
-- **Open:** trap numbers; Energy Weapons + Perception tie (optional).
+- **Open:** Energy Weapons + Perception tie (optional).
 
 
 ### Audit (2026-11-30: fnv_decomp, TTW's game data)
@@ -139,15 +139,30 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
   (2026-11-30, untested):** Compass.gek hides the HUD compass groups by Perception, MCM Movement > Compass switch;
   research, the Stewie INI line to change (bDistanceBasedQuestMarkerVisibilty = 0) and the test list in coreout.md
   ("Compass: the dial only").
-- c. **Traps are deadly: one-hit kills** (user, 2026-11-30), on both presets, no Perception spotting bonus.
-  Not built. How: raise the damage on the trap records themselves (trap weapons such as shotgun and dart traps,
-  the explosions of mines, grenade bouquets and gas traps, bear traps' scripted damage), found by a search of
-  NV + TTW data. **Finding (2026-11-30):** traps are mostly scripted activators that fire shared explosions (the
-  same ones your own mines use), scripted damage (bear traps) and physics hits (swinging logs), so raising numbers
-  in data would also make the player's mines deadly. Plan instead: a hit handler on the player that kills when
-  the hit comes from a trap (trap activator as the source, or a trap weapon); bear traps need their script read.
-  Story-break watch: traps a quest forces you through (Vault 34, Dead Money's bomb collars are not
-  traps) must stay survivable with care; a disarmed trap is always safe.
+- c. **Traps hit 50% harder** (user, 2026-11-30; first decided as one-hit kills, changed the same day after a
+  vanilla trap at CoreOut lethality "almost killed me": "up the damage a bit"), both presets, no spotting bonus.
+  **Finding (2026-11-30):** traps are mostly scripted activators that fire shared explosions (the same ones your
+  own explosives and many quest scripts use: GrenadeFragExplosion, MediumExplosion...), scripted damage (bear
+  traps, the electrified toilet) and the engine's trap hit (swinging logs), so no trap record is changed.
+  **Built (untested), 2026-11-30:** two JIP handlers on the player add 50% of a trap's damage (at most 500) one
+  frame after it hurts you, on top of CoreOut's lethality (`TRAP_EXTRA` in make_coreout.py; one number to tune).
+  TrapHit.gek (OnHit, after a hit): a trap-only weapon (TrapBaseball, Point Lookout's grenade pitcher), a
+  projectile fired by a trap (shotgun traps fire an ordinary shotgun, so the source ref decides), a trap as the
+  attacker, a mine with no actor behind it (one placed in the world; yours have you as attacker), or an explosion
+  with no actor behind it next to a trap that just exploded (destruction stage above 0) or places explosions.
+  TrapDmg.gek (OnHealthDamage: every health loss, script DamageAV included): with no attacker, a bear trap whose
+  trapVictim is you (each bear trap once), a swinging trap in motion (fTrapDamage above 0), or the toilet within 300 units.
+  CoreOut.esp lists them from the game data (`trap_lists()`): 42 trap activators (an activator or its script named
+  "trap", not "trapped", that fires, damages, explodes or places explosions; tripwires and plates only set off
+  their trap; Freeside's alley, the Neon factory and Arefu's sniper triggers hurt through actors), 2 trap
+  weapons, 20 mines and placed charges. A disarmed trap never fires, so it is always safe; Light Step still
+  keeps mines and bear traps from going off.
+  **Story-break check (2026-11-30):** no quest forces you into one. Bear traps go off safely when shot, tripwires
+  fire their trap when shot, any mine can be disarmed by hand, Vault 22's door busters only go off with fire
+  weapons out, Dead Money's kitchen gas and Vault 87's gas cell already kill in vanilla, and the Honest Hearts
+  and Legion-camp bear traps are ordinary, avoidable traps. Radiation traps (Broken Steel) add rads, not damage:
+  unchanged. Open: whether a mine you placed keeps you as its owner after a save and reload (if not, it hurts
+  50% more); an in-game test settles it.
 - d. **Perception perks stay as perk-rework.md decided** (user, 2026-11-30); each ships with its system package.
 
 ## 3. Endurance  — status: decided 2026-11-30; nothing built yet
