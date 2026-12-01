@@ -180,6 +180,49 @@ class Plugin:
         return None
 
 
+CELL_CHILDREN = (6, 8, 9, 10)      # group types holding a cell's placed objects (refs, actors, navmeshes...)
+
+
+def read_masters(path):
+    """A plugin's master list, from its header alone."""
+    with open(path, "rb") as f:
+        head = f.read(HDR.size)
+        typ, size = HDR.unpack(head)[:2]
+        if typ != b"TES4":
+            raise ValueError(f"{path}: not a FO3/FNV plugin")
+        subs = parse_subrecords(f.read(size))
+    return [s.data.split(b"\0", 1)[0].decode("cp1252") for s in subs if s.type == b"MAST"]
+
+
+def scan(path, types=(), ids=(), placed=False):
+    """Yield the records of the given types or form ids without loading the whole plugin: headers are read and
+    everything else is skipped with a seek, so a 350 MB master costs only the records kept. A cell's placed objects
+    (whole groups) are skipped unless placed=True."""
+    types, ids = set(types), set(ids)
+    with open(path, "rb", buffering=1 << 16) as f:
+        f.seek(0, 2)
+        end = f.tell()
+        f.seek(0)
+        f.seek(HDR.size + HDR.unpack(f.read(HDR.size))[1])
+        pos = f.tell()
+        while pos < end:
+            head = f.read(HDR.size)
+            if head[:4] == b"GRUP":
+                _, size, _, gtype = GRP.unpack(head)[:4]
+                if gtype in CELL_CHILDREN and not placed:
+                    pos += size
+                    f.seek(pos)
+                else:
+                    pos += GRP.size
+                continue
+            typ, size, flags, fid, vc1, fv, vc2 = HDR.unpack(head)
+            pos += HDR.size + size
+            if typ in types or fid in ids:
+                yield Record(typ, flags, fid, vc1, fv, vc2, f.read(size))
+            else:
+                f.seek(pos)
+
+
 def analyze(path):
     """What's in a plugin, and what converting it to TTW will involve."""
     p = Plugin.load(path)
