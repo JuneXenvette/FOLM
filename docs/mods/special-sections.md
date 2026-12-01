@@ -165,7 +165,7 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
   50% more); an in-game test settles it.
 - d. **Perception perks stay as perk-rework.md decided** (user, 2026-11-30); each ships with its system package.
 
-## 3. Endurance  — status: decided 2026-11-30; nothing built yet
+## 3. Endurance  — status: decided 2026-11-30; heavy armor and needs by the hour built (untested)
 - **Body:** heavy armor and anything tank-like. **Immune system:** each point below 5 raises the chance of
   sickness, each point above fights it (needs a sickness system). Health (fAVDHealthEnduranceMult 20).
 - **Skills:** Survival (hunger drains slower with skill, 20% slower at 100), Unarmed.
@@ -311,9 +311,19 @@ list, so they follow it when branches merge.
     Sleep*.gek.
 - c. **Needs by the hour:** sleep builds faster at night (not with Night Person), thirst climbs faster at midday,
   hunger drains 20% slower at Survival 100, Cyborg slows all needs 5%, needs run at half rate in Dead Money (it
-  takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and `fHCDehydrationRate` every
-  game hour. Not built: the engine source never reads these three directly, so which way they go (higher =
-  faster or slower) needs one console test first: `setgs fHCDehydrationRate 500`, wait an hour, watch H2O.
+  takes your food). **Built (untested), Needs.gek**, every 30 frames in game and in menus (so waiting and sleeping
+  follow the clock), and on every load. How the engine uses the rates (fnv_decomp
+  `PlayerCharacter::UpdateHardcoreMode`, read live): 1 point every **rate x TimeScale / 60** game minutes, so
+  **higher = slower**. The user's console test agreed: `fHCDehydrationRate` 10 = 12 H2O a game hour, 5 = 24.
+  A waited hour is one tick that drops the remainder, so the thirst numbers divide 60 evenly.
+  - **Thirst** (user, 2026-11-30: three bottles a day should just cover it, and that's taxing): 5 H2O an hour,
+    10 from 11:00 to 16:59. Day total 150 = three Purified Waters (-50 H2O each in Hardcore). Vanilla is 288.
+  - **Sleep:** vanilla speed, x1.5 from 22:00 to 05:59 unless Night Person (FalloutNV.esm 094EBD).
+  - **Hunger:** vanilla speed, 0.2% slower per Survival point (20% at 100).
+  - **Cyborg** (TTW, Fallout3.esm 044CAB) x0.95 and **Dead Money** (any cell from DeadMoney.esm) x0.5 on all three.
+  - Everything follows TimeScale (vanilla speeds are taken at 30), so a game day costs the same at any game speed.
+    The original sleep and hunger rates are read once per game session, so a reload never compounds them.
+  - The 1.5x night, the midday hours and the hour ranges are first guesses: tune after playing.
 - d. **Implants:** Doc Usanagi keeps one per Endurance point (3 at the start). Nothing to build.
 ## 4. Charisma  — status: decided 2026-11-30 (companion bonuses: later)
 - **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion bonuses (later; no limit).
