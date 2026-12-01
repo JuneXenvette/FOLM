@@ -17,13 +17,66 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
 
 ---
 
-## 1. Strength  — status: next (audit)
+## 1. Strength  — status: audited 2026-11-30, waiting on decisions
 - **Body:** weapon requirements, guns included (built). Melee/unarmed damage by Strength (built).
 - **Skills:** Melee Weapons, Unarmed; Guns' second stat (holding the gun).
 - **New:** two CoreOut perks, Strength goes to melee/unarmed **damage** or **attack speed** (names to decide).
 - **Perks:** Ninja, Melee Hacker, Beautiful Beatdown, the two new Strength perks.
 - **Gates:** quest weapons (exempt today; confirm). Carry weight (fAVDCarryWeightMult 10, base 150).
 - **Open:** perk names; does heavy armor also need Strength, or only Endurance?
+
+### Audit (2026-11-30: fnv_decomp formulas, TTW's FalloutNV.esm / Fallout3.esm / DLC data)
+
+**What Strength does in the engine (vanilla):**
+| Thing | Formula (game settings from FalloutNV.esm) | At Str 3 / 5 / 10 |
+|---|---|---|
+| Carry weight | Str x 10 + 150 (`fAVDCarryWeightMult`, `fAVDCarryWeightsBase`) | 180 / 200 / 250 |
+| Melee damage (actor value) | floor(Str x 0.5) (`fAVDMeleeDamageStrengthMult`), flat add per hit | +1 / +2 / +5 |
+| Unarmed damage | 0.5 + **Unarmed skill** x 0.05: Strength plays **no** part in vanilla | — |
+| Under the weapon's Strength | **guns only:** spread +0.025 per missing point (`fWeapStrengthReqPenalty`), max 10 points. Melee gets no penalty at all | — |
+| Thrown weapons (spears, knives, hatchets) | throw speed scales with Str minus the requirement; they also get the melee damage bonus | — |
+| Weapon Handling perk | lowers every Strength requirement by 2 (spread and the red STR in the Pip-Boy both count it) | — |
+| Armor | **no Strength requirement exists on armor**; only weapons have one | — |
+
+Melee hit = (weapon damage x skill factor) **+ the flat Melee Damage value**, so the flat bonus matters most on
+weak weapons (+5 on a 10-damage knife is +50%; on a 60-damage Super Sledge it's +8%).
+
+**What CoreOut adds on top (built):** the hard lock (GetAV Strength below the requirement = unequipped), and
+`CoreOutStrengthAbility`: melee **and** unarmed damage +1 per point of **base** Strength above 5, -1 below.
+It stacks with vanilla's melee part: Str 10 = +10 melee, Str 3 = -1 melee, Str 1 = -4. Buffout and power armor
+raise the vanilla half and unlock weapons, but not CoreOut's half (base value).
+
+**Problems found:**
+1. **Capital Wasteland weapons have no Strength requirement at all.** All 225 weapons in Fallout3.esm and its
+   five DLCs (Chinese Assault Rifle, Railway Rifle, Gauss Rifle, the Pitt's Auto Axe...) read 0 in TTW; only
+   Broken Steel's Tesla Cannon Prototype has one (8). Shared weapons use the NV forms and are locked. So in
+   the Capital a Strength 1 character can swing anything FO3-only. Fix: a CoreOut data patch giving them NV-style
+   numbers (each matched to its closest NV weapon), which also brings the vanilla spread penalty and the red STR.
+2. **Our lock ignores Weapon Handling.** WeapCheck compares plain Strength, so the perk's -2 does nothing under
+   CoreOut, and the Pip-Boy can show a weapon as fine that we then unequip. Fix: count the perk's -2 (it's the
+   Mercenary profession perk now, so it becomes a real reward).
+3. **The section misses most Strength perks.** By skill these belong here too: Super Slam, Slayer, Unstoppable
+   Force, Stonewall, Hardened Warrior, Iron Fist chain + Paralyzing Palm, Purifier, Duelist, Swing For The Fences
+   (Legion), Strong Back (merged), Solar Powered (+2 Str), Weapon Handling (Mercenary). Their decisions already
+   exist in perk-rework.md; this section only needs them listed for the build order.
+4. **Story-break watch at Str 3:** the NV start kit is fine (Varmint Rifle 3, 9mm 2). In TTW the Vault 101 10mm
+   Pistol is the NV form (Str 4): a Strength 3 Lone Wanderer can't fire it during Escape!. Not a block (the
+   quest doesn't need it; the BB gun and melee are exempt), but the player should hear why.
+5. **Found in passing (Charisma/General):** companions deal **+5% damage per player level** (engine, hard-coded).
+   With CoreOut's level cap of 100 that's 6x at the top (vanilla cap 50: 3.5x). Noted for the Charisma section.
+
+**How the two new perks can work:** damage = more Melee/Unarmed Damage per Strength point (an ability with one
+effect per Strength value, like ours); speed = the perk "attack speed" entry point (what Slayer uses) with a
+condition per Strength value. Both are plain data, no script.
+
+**Proposed decisions (user to confirm):**
+- a. FO3-only weapons get NV-style Strength requirements (patch). 
+- b. The lock counts Weapon Handling.
+- c. Keep both melee bonuses stacked (vanilla half + ours), so Strength really reads on weak weapons.
+- d. Heavy armor stays Endurance-only (the engine has no armor Strength; Strength stays about weapons and carry).
+- e. Add the missing perks from problem 3 to this section's list.
+- f. Vault 101 10mm: nothing extra; the normal "Too heavy for you: needs Strength 4" message covers it.
+- g. Names for the two new perks (suggestions: **Heavy Hitter** for damage, **Quick Hands** for speed).
 
 ## 2. Perception  — status: waiting
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
@@ -54,7 +107,8 @@ that blocks a main quest goes to the top of the list. Sources: `coreout.md`, `pe
   Triumph Of The Bear.
 - **Gates:** quest purchases vs. markups (lock their prices?); haggle line on vendors in special dialogue states;
   Speech + Charisma could double-gate quest checks.
-- **Open:** quest purchase prices; Speech's second stat.
+- **Open:** quest purchase prices; Speech's second stat; companion damage (engine: +5% per player level, so 6x at
+  our level cap 100; found in the Strength audit).
 
 ## 5. Intelligence  — status: waiting
 - **Body:** books are wasted on a dim mind (built), hard terminals and advanced medicine on Grim (built),
