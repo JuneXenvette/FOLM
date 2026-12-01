@@ -100,7 +100,7 @@ condition per Strength value. Both are plain data, no script.
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
   level 6 with Strength 5; you can have one or the other, not both.
 
-## 2. Perception  — status: audited; Repair + 1 point per stat built (untested); compass decided (not built); traps, perks open
+## 2. Perception  — status: audited; Repair + 1 point per stat built (untested); compass + traps decided (not built); perks open
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
 - **Skills:** Lockpick, Energy Weapons, Explosives, Repair.
 - **Traps:** one-hit-kill scary, no spotting bonus (trap damage numbers to set).
@@ -138,7 +138,12 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
   **Perception 10 adds map (location) markers**. Enemy and NPC markers stay hidden at any Perception. Not built:
   needs the runtime HUD-tile switch from coreout.md ("Compass: the dial only"); the Stewie Tweaks quest-marker
   INI setting is read only at game start, so it can't unlock at 8 mid-game and is dropped once the tiles work.
-- Still open: c. trap damage, d. Perception perks (keep as perk-rework.md?).
+- c. **Traps are deadly: one-hit kills** (user, 2026-11-30), on both presets, no Perception spotting bonus.
+  Not built. How: raise the damage on the trap records themselves (trap weapons such as shotgun and dart traps,
+  the explosions of mines, grenade bouquets and gas traps, bear traps' scripted damage), found by a search of
+  NV + TTW data. Story-break watch: traps a quest forces you through (Vault 34, Dead Money's bomb collars are not
+  traps) must stay survivable with care; a disarmed trap is always safe.
+- Still open: d. Perception perks (keep as perk-rework.md?).
 
 ## 3. Endurance  — status: audited 2026-11-30, waiting on decisions
 - **Body:** heavy armor and anything tank-like. **Immune system:** each point below 5 raises the chance of
