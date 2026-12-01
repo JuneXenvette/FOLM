@@ -10,8 +10,13 @@ What's in it:
 - Three abilities on every human race (RACE SPLO), so NPCs play by the same rules as the player:
   - CoreOutSexAbility (NPCs; the player's comes from the scripts): women Agility +1, speed +3%, base Strength above 8
     pulled down to 8; men Strength +1, Melee and Unarmed damage +2, speed -3%, base Agility above 8 pulled down to 8.
-  - CoreOutStrengthAbility (everyone): Melee and Unarmed damage +1 per point of base Strength above 5, -1 per point
-    below.
+  - CoreOutStrengthAbility (everyone): Melee damage +1 per point of base Strength above 5, -1 per point below.
+- Strength section perks (2026-11-30), built from vanilla's own entry-point layout (Slayer, Laser Commander):
+  - COUnarmedStrength (hidden, player): unarmed damage x (1 + 0.002 x Strength), one entry per Strength value.
+  - COTeamDamage (hidden, player's companion list via AddPerk X 1): undoes the engine's +5% companion damage per
+    player level down to +1% per level: x (1 + 0.01 L) / (1 + 0.05 L), one entry per level 1-100.
+  - Heavy Hitter / Quick Hands (level-up picks, one or the other): melee and unarmed damage, or attack speed, by
+    Strength.
   - CoreOutGrimAbility (NPCs, Grim preset only): weapon skills (Guns, Energy Weapons, Big Guns) -3 per point of base
     Perception below 5, +2 per point above.
   Base values are used, so the abilities never feed back into their own conditions.
@@ -72,7 +77,8 @@ EQ, GE = 0x00, 0x60
 # own form ids
 ID = {name: FIRST_ID + i for i, name in enumerate(
     ["COPreset", "CONoSex", "COReduceMeleeDamage", "COReduceUnarmedDamage", "COReduceSpeedMult",
-     "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1"])}
+     "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1",
+     "COUnarmedStrength", "COTeamDamage", "COHeavyHitter", "COQuickHands"])}   # new ids go at the end only
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
             ("COReduceSpeedMult", "CO Reduce Speed", INC_SPEED)]
@@ -132,12 +138,11 @@ def strength_effects():
             continue
         d = abs(s - 5)
         if s > 5:
-            mel, una = INC_MELEE, INC_UNARMED
+            mel = INC_MELEE
         else:
-            mel, una = ID["COReduceMeleeDamage"], ID["COReduceUnarmedDamage"]
+            mel = ID["COReduceMeleeDamage"]
         out += effect(mel, d, AV_MELEE, [base(AV_STR, s)])
-        out += effect(una, d, AV_UNARMED, [base(AV_STR, s)])
-    return out
+    return out   # unarmed: +0.2% per Strength point instead, in the COUnarmedStrength perk (2026-11-30)
 
 
 def grim_effects():
@@ -258,6 +263,7 @@ def build(nv_path, ttw_path, dst):
 
     scpt, perk, chal, cont = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
     book = perk_book(src[MAGAZINE])
+    perk = perk + strength_perks()
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont, b"SPEL"), (b"ALCH", [book], b"CONT"),
                              (b"PERK", perk, b"ALCH"), (b"CHAL", chal, b"MESG")):
         g = Group(typ, 0, 0, 0, 0, 0)
@@ -392,6 +398,74 @@ def perk_pass(data_dir):
     return scpt, perk, chal, cont
 
 
+# ---- Strength section perks (docs/mods/special-sections.md, 2026-11-30) ----
+# Entry point layout copied from vanilla: PRKE (type 2 = entry point, rank 0, priority 0), DATA (entry point,
+# function 3 = multiply value, tab count), PRKC tab + CTDA conditions, EPFT 1 (float), EPFD value, PRKF.
+EP_WEAPON_DAMAGE, EP_ATTACK_SPEED = 0, 43     # Calculate Weapon Damage (3 tabs), Modify Attack Speed (2 tabs)
+GET_AV, GET_LEVEL, GET_WEAPON_SKILL, HAS_PERK = 14, 80, 109, 449
+AV_MELEE_SKILL, AV_UNARMED_SKILL = 38, 45
+OR, LE, RUN_REF, PLAYER_REF = 0x01, 0xA0, 2, 0x14
+HEAVY_HITTER_PER_POINT = 0.02                 # +2% melee/unarmed damage per Strength point (Str 10: +20%)
+QUICK_HANDS_PER_POINT = 0.015                 # +1.5% melee/unarmed attack speed per Strength point (Str 10: +15%)
+
+
+def cond(func, value, p1=0, op=EQ, run=0, ref=0):
+    return Subrecord(b"CTDA", struct.pack("<B3sfHHIIII", op, b"\0\0\0", float(value), func, 0, p1, 0, run, ref))
+
+
+def entry(ep, tabs, mult, owner=(), weapon=()):
+    out = [Subrecord(b"PRKE", bytes([2, 0, 0])), Subrecord(b"DATA", bytes([ep, 3, tabs]))]
+    if owner:
+        out += [Subrecord(b"PRKC", b"\0")] + list(owner)
+    if weapon:
+        out += [Subrecord(b"PRKC", b"\1")] + list(weapon)
+    return out + [Subrecord(b"EPFT", b"\1"), Subrecord(b"EPFD", struct.pack("<f", mult)), Subrecord(b"PRKF", b"")]
+
+
+def melee_or_unarmed():
+    return [cond(GET_WEAPON_SKILL, 1, AV_MELEE_SKILL, EQ | OR), cond(GET_WEAPON_SKILL, 1, AV_UNARMED_SKILL, EQ | OR)]
+
+
+def perk_rec(name, full, desc, data, reqs, entries, icon=None):
+    subs = [Subrecord(b"EDID", z(name)), Subrecord(b"FULL", z(full)), Subrecord(b"DESC", z(desc))]
+    if icon:
+        subs.append(Subrecord(b"ICON", z(icon)))
+    subs += reqs + [Subrecord(b"DATA", bytes(data))]
+    for e in entries:
+        subs += e
+    return rec(b"PERK", ID[name], subs)
+
+
+def strength_perks():
+    hidden = [0, 0, 1, 0, 1]                  # trait no, level 0, 1 rank, not playable, hidden
+    unarmed = [entry(EP_WEAPON_DAMAGE, 3, 1 + 0.002 * s, owner=[cond(GET_AV, s, AV_STR)],
+                     weapon=[cond(GET_WEAPON_SKILL, 1, AV_UNARMED_SKILL)]) for s in range(1, 11)]
+    team = [entry(EP_WEAPON_DAMAGE, 3, (1 + 0.01 * lv) / (1 + 0.05 * lv),
+                  owner=[cond(GET_LEVEL, lv, run=RUN_REF, ref=PLAYER_REF)]) for lv in range(1, 101)]
+    pick = [0, 6, 1, 1, 0]                    # level-up pick from level 6, 1 rank, playable
+    need = [cond(GET_AV, 5, AV_STR, GE)]      # Strength 5
+    hh = [entry(EP_WEAPON_DAMAGE, 3, 1 + HEAVY_HITTER_PER_POINT * s, owner=[cond(GET_AV, s, AV_STR)],
+                weapon=melee_or_unarmed()) for s in range(1, 11)]
+    qh = [entry(EP_ATTACK_SPEED, 2, 1 + QUICK_HANDS_PER_POINT * s, owner=[cond(GET_AV, s, AV_STR)],
+                weapon=melee_or_unarmed()) for s in range(1, 11)]
+    return [
+        perk_rec("COUnarmedStrength", "CoreOut: Strength (unarmed)", "Unarmed damage +0.2% per point of Strength.",
+                 hidden, [], unarmed),
+        perk_rec("COTeamDamage", "CoreOut: companion damage",
+                 "Companions gain +1% damage per player level (the game's own is +5%).", hidden, [], team),
+        perk_rec("COHeavyHitter", "Heavy Hitter",
+                 "You put your whole back into it. Melee and unarmed attacks do +2% damage per point of Strength. "
+                 "You can't also have Quick Hands.", pick,
+                 need + [cond(HAS_PERK, 0, ID["COQuickHands"])], hh,
+                 "interface\\icons\\pipboyimages\\perks\\perk_unstoppable_force.dds"),
+        perk_rec("COQuickHands", "Quick Hands",
+                 "Strength in the wrists, not the back. Melee and unarmed attacks are +1.5% faster per point of "
+                 "Strength. You can't also have Heavy Hitter.", pick,
+                 need + [cond(HAS_PERK, 0, ID["COHeavyHitter"])], qh,
+                 "interface\\icons\\pipboyimages\\perks\\perk_slayer.dds"),
+    ]
+
+
 # ---- Starts package, first piece: the Daddy's Boy/Girl book in the Goodsprings schoolhouse safe ----
 # The book is an aid item like the skill magazines (copy of one, effects removed), so CoreOut's scripts see it
 # being read (OnUseAidItem, PerkBook.gek in make_coreout.py) and add the Boy or Girl rank by the player's sex.
@@ -439,7 +513,10 @@ def check(dst):
         assert all(len(s.data) == 20 for s in subs if s.type == b"EFIT")
         name = next(s.data for s in subs if s.type == b"EDID").rstrip(b"\0").decode()
         counts[name] = sum(1 for s in subs if s.type == b"EFID")
-    assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 18, "CoreOutGrimAbility": 27}, counts
+    assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27}, counts
+    mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
+            sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
+    assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 100, "COHeavyHitter": 10, "COQuickHands": 10}, mine
     for r in by[b"MGEF"]:
         flags = struct.unpack_from("<I", next(s.data for s in r.subrecords if s.type == b"DATA"))[0]
         assert flags & DETRIMENTAL

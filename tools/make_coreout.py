@@ -786,7 +786,23 @@ End
 UDF["Perks.gek"] = """; One perk every 3 levels (user, 2026-11-28; Stewie Tweaks iPerksPerLevel = 1). Level cap 100 (TTW's GMST says
 ; 60, vanilla 30-50; nothing else sets it). The rest of the perks come from challenges, which grant them outright.
 ; No TTW names in here: without TTW this file must still compile (TTW's own global is in TTWPerks.gek).
+; Strength section (2026-11-30): two hidden CoreOut.esp perks, given once per save (AddPerk is saved):
+; 000809 unarmed +0.2% per Strength point (yours), 00080A companion damage +1% per level (the companion list).
+ref rP
+
 Begin Function {}
+    let rP := GetFormFromMod "CoreOut.esp" "000809"
+    if eval (IsFormValid rP)
+        if eval (player.HasPerk rP) == 0
+            player.AddPerk rP
+        endif
+    endif
+    let rP := GetFormFromMod "CoreOut.esp" "00080A"
+    if eval (IsFormValid rP)
+        if eval (player.HasPerk rP 1) == 0
+            player.AddPerk rP 1
+        endif
+    endif
     SetNumericGameSetting iLevelsPerPerk 3
     SetNumericGameSetting iMaxCharacterLevel 100
     ; Luck stays 1-10, its effects are halved (user, 2026-11-29; formulas from fnv_decomp aiformulas.cpp):
