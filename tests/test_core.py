@@ -18,7 +18,7 @@ import zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from folm_core import deploy, fomod, requires, scriptcode as sc, setupcheck  # noqa: E402
-from folm_core.esp import Group, Plugin, Record, Subrecord, build_subrecords  # noqa: E402
+from folm_core.esp import Group, Plugin, Record, Subrecord, build_subrecords, read_masters, scan  # noqa: E402
 
 
 class Temp(unittest.TestCase):
@@ -128,6 +128,29 @@ class Plugins(Temp):
         self.assertEqual(r.subrecords[0].data, b"FolmTest\0")
         with open(path, "rb") as fh:
             self.assertEqual(Plugin.load(path).to_bytes(), fh.read())
+
+    def test_scan_reads_only_what_is_asked(self):
+        hdr = Record(b"TES4", 0, 0, 0, 15, 0, build_subrecords([
+            Subrecord(b"HEDR", struct.pack("<fII", 1.34, 3, 0x800)),
+            Subrecord(b"MAST", b"FalloutNV.esm\0"), Subrecord(b"DATA", b"\0" * 8)]))
+        mk = lambda typ, fid: Record(typ, 0, fid, 0, 15, 0, build_subrecords([Subrecord(b"EDID", b"X\0")]))
+        glob = Group(b"GLOB", 0, 0, 0, 0, 0)
+        glob.children += [mk(b"GLOB", 0x01000800), mk(b"GLOB", 0x01000801)]
+        cells = Group(b"CELL", 0, 0, 0, 0, 0)
+        block = Group(struct.pack("<i", 0), 2, 0, 0, 0, 0)
+        refs = Group(struct.pack("<I", 0x01000802), 6, 0, 0, 0, 0)   # the cell's placed objects
+        refs.children.append(mk(b"REFR", 0x01000803))
+        block.children += [mk(b"CELL", 0x01000802), refs]
+        cells.children.append(block)
+        path = os.path.join(self.tmp, "Scan.esp")
+        Plugin(hdr, [glob, cells], name="Scan.esp").save(path)
+
+        self.assertEqual(read_masters(path), ["FalloutNV.esm"])
+        self.assertEqual([r.form_id for r in scan(path, types=[b"GLOB"])], [0x01000800, 0x01000801])
+        self.assertEqual([r.type for r in scan(path, types=[b"CELL", b"REFR"])], [b"CELL"])
+        self.assertEqual([r.type for r in scan(path, types=[b"REFR"], placed=True)], [b"REFR"])
+        (r,) = scan(path, ids=[0x01000801])
+        self.assertEqual(r.subrecords[0].data, b"X\0")
 
     def test_not_a_plugin(self):
         with self.assertRaises(ValueError):

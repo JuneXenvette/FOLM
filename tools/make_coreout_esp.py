@@ -43,7 +43,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from folm_core.esp import COMPRESSED, Group, Plugin, Record, Subrecord, build_subrecords  # noqa: E402
+from folm_core.esp import COMPRESSED, Group, Plugin, Record, Subrecord, build_subrecords, read_masters, scan  # noqa: E402
 
 VERSION = "1.0-test"
 MASTERS = ["FalloutNV.esm", "DeadMoney.esm", "HonestHearts.esm", "OldWorldBlues.esm", "LonesomeRoad.esm",
@@ -210,14 +210,12 @@ def header(n):
 
 def build(nv_path, ttw_path, dst):
     need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF)}
-    nv = Plugin.load(nv_path)
-    src = {r.form_id: r for r in nv.records() if r.form_id in need}
-    del nv
-    ttw = Plugin.load(ttw_path)
-    if ttw.masters != MASTERS[:-1]:
-        sys.exit(f"TTW's masters changed: {ttw.masters}")
+    src = {r.form_id: r for r in scan(nv_path, ids=need)}
+    ttw_masters = read_masters(ttw_path)
+    if ttw_masters != MASTERS[:-1]:
+        sys.exit(f"TTW's masters changed: {ttw_masters}")
     from_ttw = []
-    for r in ttw.records():                 # FalloutNV.esm records TTW changes: index 00 in TTW's own master list
+    for r in scan(ttw_path, ids=need):      # FalloutNV.esm records TTW changes: index 00 in TTW's own master list
         if r.form_id in need:
             src[r.form_id] = r
             from_ttw.append(f"{r.type.decode()} {r.form_id:06X}")
@@ -344,13 +342,12 @@ def perk_pass(data_dir):
     """Winning copies (last master wins, like the game) of challenge reward scripts, cut perks and cut challenges."""
     win = {}                                  # CoreOut form id -> record, for the record types we need
     for idx, name in enumerate(MASTERS):
-        p = Plugin.load(os.path.join(data_dir, name))
-        own = [MASTERS.index(m) for m in p.masters] + [idx]
-        for r in p.records():
+        path = os.path.join(data_dir, name)
+        own = [MASTERS.index(m) for m in read_masters(path)] + [idx]
+        for r in scan(path, types=WIN_TYPES + (b"ACTI", b"WEAP"), ids=(SCHOOL_SAFE, *SICK_VENDORS)):
             if r.type in WIN_TYPES + (b"ACTI", b"WEAP") or (r.type == b"CONT" and r.form_id in (SCHOOL_SAFE, *SICK_VENDORS)):
                 fid = (own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)
                 win[fid] = (r, own)
-        del p
 
     def remap(raw, own):
         i = struct.unpack("<I", raw)[0]
