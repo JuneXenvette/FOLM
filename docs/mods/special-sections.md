@@ -264,7 +264,7 @@ Fallout 3 lines, some NV).
 - c. Chemistry stations as planned, built later with the Economy package.
 - d. **Test:** level up once at Intelligence 3 and count the skill points (11 or 12 expected; TTW's
   `iLevelUpSkillPointsBase` 8 may be ignored by the code).
-## 6. Agility  — status: audited 2026-11-30, waiting on decisions
+## 6. Agility  — status: decided 2026-11-30; reload + move speed built (untested)
 - **Body:** no armor, light and medium armor, sneaking (heavier armor sneaks worse). Action Points
   (fAVDActionPointsMult 3, base 65).
 - **Skills:** Guns, Sneak.
@@ -293,10 +293,18 @@ reads Agility. Governs **Guns and Sneak**. Sneak: armor matters only through boo
    "not a teammate" condition.
 4. **Unseen store robbery (Thief 3):** a script sees the theft via the crime event; "unseen" = no crime reported.
 
-**Proposed decisions:** a. Medium armor: sneak -10% at Agility below 5, light/no armor never penalised. b. Creature
-detection boost as an ability on those races, teammates excluded. c. Keep the vanilla reload/swap scaling (it's
-already the Agility tie the plan wanted for Guns).
-
+**Decisions (user, 2026-11-30):**
+- a. **Reload and weapon-swap speed no longer scale with Agility** ("hard no, there's perks for those"). Built
+  (untested): CoreOut sets `fAgilityReloadModifier` 0 (Perks.gek); the perks' entry points still apply. Global,
+  so NPCs lose the Agility part too.
+- b. **Move speed +/-0.5% per point of base Agility from 5** (Agility 3: -1%, Agility 10: +2.5%). Built
+  (untested), player only: Pace.gek adds it on top of the pace and sex differences, remembers the value it set
+  (aux COPcv), and runs in the regular loop so level-ups count. NPCs: not yet (ability magnitudes are whole
+  numbers; would need rounding).
+- c. Medium armor: sneak -10% at Agility below 5; light/no armor never penalised (proposal, not objected to).
+  Not built.
+- d. Creatures, mutants and ghouls detect you easily, your own companions excluded (proposal, not objected to).
+  Not built.
 ## 7. Luck  — status: audited (formulas found)
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette

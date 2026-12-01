@@ -314,6 +314,7 @@ Begin Function {}
     Call (CompileScript "CoreOut\\Acc.gek")
     Call (CompileScript "CoreOut\\Meds.gek")
     Call (CompileScript "CoreOut\\Repair.gek")
+    Call (CompileScript "CoreOut\\Pace.gek")
 End
 """
 
@@ -829,6 +830,9 @@ Begin Function {}
     SetNumericGameSetting fAVDSkillLuckBonusMult 0.25
     ; Each S.P.E.C.I.A.L. point gives its skills 1 point, not 2 (user, 2026-11-30): skill = 2 + stat + Luck part.
     SetNumericGameSetting fAVDSkillPrimaryBonusMult 1
+    ; Agility no longer speeds reloads and weapon swaps (user, 2026-11-30: "there's perks for those").
+    ; Speed = 1 + (Agility - fAgilityReloadBase) x fAgilityReloadModifier, for both; perks still apply on top.
+    SetNumericGameSetting fAgilityReloadModifier 0
 End
 """
 
@@ -890,12 +894,16 @@ Begin Function {{}}
             let fWant := fWant - 3
         endif
     endif
+    ; Agility section (user, 2026-11-30): move speed +/-0.5% per point of base Agility from 5
+    let fWant := fWant + ((player.GetBaseAV Agility) - 5) * 0.5
     let fBase := player.GetBaseAV SpeedMult
     if fBase == fWant
         return
     endif
-    if fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72
+    ; ours if it's the value this script set last (aux COPcv), or a vanilla / pre-Agility CoreOut value
+    if eval fBase == (player.AuxVarGetFlt "COPcv") || fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72
         player.SetAV SpeedMult fWant
+        player.AuxVarSetFlt "COPcv" fWant
         ; speed is only recalculated when the inventory changes
         player.AddItem Caps001 1 1
         player.RemoveItem Caps001 1 1
