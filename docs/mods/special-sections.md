@@ -100,7 +100,7 @@ condition per Strength value. Both are plain data, no script.
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
   level 6 with Strength 5; you can have one or the other, not both.
 
-## 2. Perception  — status: audited; Repair + 1 point per stat built (untested); all decided; compass, traps and perks not built yet
+## 2. Perception  — status: audited; Repair + 1 point per stat built (untested); all decided; compass built (untested); traps and perks not built yet
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
 - **Skills:** Lockpick, Energy Weapons, Explosives, Repair.
 - **Traps:** one-hit-kill scary, no spotting bonus (trap damage numbers to set).
@@ -135,9 +135,10 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
   everyone; Repair.gek swaps Repair's Intelligence part for Perception (base values, aux COPrp). Knock-on: a new
   character's untagged skills start at about 6 (2 + 3 + 1; vanilla 15 at stat 5, Luck 5); tagged +15 as before.
 - a. **Compass by Perception** (user, 2026-11-30): below 8 the dial only; **Perception 8 shows quest markers**;
-  **Perception 10 adds map (location) markers**. Enemy and NPC markers stay hidden at any Perception. Not built:
-  needs the runtime HUD-tile switch from coreout.md ("Compass: the dial only"); the Stewie Tweaks quest-marker
-  INI setting is read only at game start, so it can't unlock at 8 mid-game and is dropped once the tiles work.
+  **Perception 10 adds map (location) markers**. Enemy and NPC markers stay hidden at any Perception. **Built
+  (2026-11-30, untested):** Compass.gek hides the HUD compass groups by Perception, MCM Movement > Compass switch;
+  research, the Stewie INI line to change (bDistanceBasedQuestMarkerVisibilty = 0) and the test list in coreout.md
+  ("Compass: the dial only").
 - c. **Traps are deadly: one-hit kills** (user, 2026-11-30), on both presets, no Perception spotting bonus.
   Not built. How: raise the damage on the trap records themselves (trap weapons such as shotgun and dart traps,
   the explosions of mines, grenade bouquets and gas traps, bear traps' scripted damage), found by a search of

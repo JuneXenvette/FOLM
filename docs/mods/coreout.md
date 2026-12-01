@@ -275,8 +275,7 @@ Left alone completely: Anchorage and Zeta (user), and quest-placed enemies. Orde
 Nothing on the compass but the dial: no quest markers, no NPCs, no locations. The dial is the only navigation tool.
 - **Done in Personal:** quest markers hidden (Stewie Tweaks INI: bDistanceBasedQuestMarkerVisibilty = 1, both
   max quest marker distances 0). Enemies were already hidden (bHideEnemyMarkers = 1).
-- **To do:** friendly/neutral NPC icons and location icons. Stewie has no switch for them; likely a HUD menu
-  override that hides the compass marker tiles (check Vanilla UI Plus's compass first).
+- **Done (built, see below):** friendly/neutral NPC icons and location icons, by hiding the HUD compass groups.
 - **Decided (user, 2026-11-30): a switch in CoreOut's MCM page** ("Compass: dial only / markers"). How (findings):
   Stewie Tweaks has no script command to change its settings, and reads its INI only at game start, so the switch
   should hide the compass icon tiles in the HUD at runtime (JIP SetUIFloat on the HUD's compass marker tiles; tile
@@ -285,3 +284,45 @@ Nothing on the compass but the dial: no quest markers, no NPCs, no locations. Th
 - **Perception unlocks (user, 2026-11-30; special-sections.md, Perception a):** quest markers at Perception 8,
   map/location markers at 10; enemies and NPCs never. So the tile switch is per marker type and reads Perception;
   the Stewie quest-marker INI setting has to go (it would keep quest markers hidden at 8).
+- **Built (2026-11-30, untested in game):** `Compass.gek` (every 60 frames, not in menus) and the MCM entry
+  Movement > **Compass** ("Dial only (Perception 8: quest markers, 10: map markers)" default / "Markers (vanilla
+  compass)"; aux COCmp, kept with each save; handler `CompassSet.gek`). Perception is the current value (chems and
+  gear count, as the other CoreOut gates).
+
+### Compass research (2026-11-30)
+- **Where the tiles come from:** not hud_main_menu.xml (Fallout - Misc.bsa) itself. The engine builds the compass
+  from `prefabs/hudtemplates.xml` at HUD start (fnv_decomp `hudmainmenu_ctx_variant.cpp`, `HUDMainMenu_UpdateCompass`
+  @0x00779070): inside the `HitPoints` rect it makes `compass_window`, then **three sibling rects, all named
+  `compass_icon_group`**, in this order:
+  1. map (location) markers: 10 `template_compass_icon_marker` icons (engine list "general icons");
+  2. quest targets + the player's own map marker: 10 `template_compass_icon_quest` + 1 `template_compass_icon_player`
+     (one list: the custom marker can't be split from quest markers; it shows with them at Perception 8);
+  3. NPC ticks, friendly and enemy alike: `compass_npc_icon` (enemy = the same tile in the enemy colour).
+  The icons inside can't be told apart by name (all `compass_icon`), but the groups can, by position.
+- **Why hiding works:** every frame the engine sets each icon's own `visible` and alpha, but never a group's, and
+  Vanilla UI Plus (deployed: `Menus/prefabs/hudtemplates.xml`, and its aHUD variant) keeps the same names and gives
+  the groups no `visible` formula. So `SetUIFloat "HUDMainMenu/HitPoints/compass_window/*:N/visible" 0` hides one
+  whole type and stays hidden. `*:N` = Nth child, 1-based: MCM Extender's MenuLoop.gek reads `StartMenu/MCM/*:1/...`
+  for MCM_Options, MCM's first child. (geckwiki refuses automated fetches, so this is from use, not the docs.)
+- **Discovery still works:** location discovery (XP, "discovered" popup) runs in the same engine loop whatever the
+  tiles show, so walking up to a place still discovers it with map markers hidden.
+- **Stewie Tweaks change for the user (Personal; Stewie reads its INI only at game start):** in mod folder
+  "Stewie Tweaks INI", `nvse/plugins/nvse_stewie_tweaks.ini`, line 583 under `[Tweaks]`:
+  `bDistanceBasedQuestMarkerVisibilty = 1` -> **`bDistanceBasedQuestMarkerVisibilty = 0`**. (With it on, the
+  `[Quest Marker]` distances `fMaxExteriorQuestMarkerDistance` / `fMaxInteriorQuestMarkerDistance` = 0 hide every
+  quest marker, so they'd never appear at Perception 8; with it off those two lines do nothing and can stay.)
+  `bHideEnemyMarkers = 1` stays: harmless, and enemies stay hidden in the MCM's "Markers" mode too.
+
+### Compass: in-game test list
+1. Start/load with Perception below 8 (or `player.setav perception 5`): the compass shows the dial only: no quest
+   marker on an active quest, no location ticks, no NPC ticks near people or enemies.
+2. Stewie line changed as above, `player.setav perception 8`: within a second the active quest's marker appears
+   (and your own map marker if set); still no location or NPC ticks. If location ticks appear instead, groups 1 and
+   2 are the other way round: swap them in `compass_gek()`.
+3. `player.setav perception 10`: location markers appear too; NPC and enemy ticks still never.
+4. Back to 7: quest and location markers go again. A Perception chem/hat that lifts you to 8 shows quest markers.
+5. Walk up to an undiscovered place at Perception 5: it is still discovered (popup, XP) with nothing on the compass.
+6. MCM > CoreOut > Movement > Compass > "Markers": the vanilla compass returns (NPC ticks, quest and locations;
+   enemies hidden by Stewie). Save, load: the choice is kept. Back to "Dial only": the rule returns.
+7. Open and close the Pip-Boy, a loading screen, a save/load: the rule still holds afterwards.
+8. CoreOut-compile.txt: `CoreOut: compile check done, 0 failed` (Compass.gek, CompassSet.gek compile).

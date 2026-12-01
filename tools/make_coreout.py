@@ -19,6 +19,7 @@ Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Gr
 | Medicine | vanilla | Doctor's Bag and Super Stimpak need Medicine 50 |
 | Reading | Intelligence 4 or lower can't read; 9 doubles; 10 doubles, magazines last longer, books +1 | the same |
 | Companions | always essential (knocked out, never killed) | the same |
+| Compass | the dial only; Perception 8 adds quest markers, 10 map markers; never NPCs or enemies | the same |
 | Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
 
 Also: pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
@@ -81,6 +82,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\WeapLoop.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\ReadLoop.gek") 1 120 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Start.gek") 1 60 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Team.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Compass.gek") 1 60 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
@@ -962,6 +964,58 @@ Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
 End
 """
 
+# The HUD compass (fnv_decomp HUDMainMenu, hud_main_menu / hudtemplates.xml): HitPoints > compass_window holds three
+# sibling rects, all named compass_icon_group, made in this order: 1 map (location) markers, 2 quest targets and the
+# player's custom marker, 3 NPC/enemy ticks. The engine sets each icon's own visible/alpha every frame, but never the
+# groups', so hiding a group sticks. JIP's "*:N" picks the Nth child, 1-based (MCM Extender's MenuLoop.gek uses
+# "StartMenu/MCM/*:1" for MCM's first child); compass_window has no other children.
+COMPASS = "HUDMainMenu/HitPoints/compass_window/*"
+COMPASS_MODES = ["Dial only (Perception 8: quest markers, 10: map markers)", "Markers (vanilla compass)"]
+
+
+def compass_gek():
+    out = ["; Every 60 frames: CoreOut's compass (user, 2026-11-30). Below Perception 8 the dial only; 8 shows quest",
+           "; markers (and your own map marker, same group); 10 adds map (location) markers; NPC and enemy ticks never.",
+           "; Perception as it is now (chems count). MCM \"Compass\" (aux COCmp: 0 this rule, 1 markers = vanilla, all",
+           "; groups shown; Stewie Tweaks' own settings still apply). Locations still get discovered with markers hidden.",
+           "int iPer", "int iMap", "int iQuest", "int iNPC", "",
+           "Begin Function {}",
+           "    if MenuMode",
+           "        return",
+           "    endif",
+           "    let iMap := 1",
+           "    let iQuest := 1",
+           "    let iNPC := 1",
+           '    if eval (player.AuxVarGetFlt "COCmp") == 0',
+           "        let iPer := player.GetAV Perception",
+           "        let iNPC := 0",
+           "        if iPer < 10",
+           "            let iMap := 0",
+           "        endif",
+           "        if iPer < 8",
+           "            let iQuest := 0",
+           "        endif",
+           "    endif"]
+    for n, var in ((1, "iMap"), (2, "iQuest"), (3, "iNPC")):
+        out += [f'    if eval (GetUIFloat "{COMPASS}:{n}/visible") != {var}',
+                f'        SetUIFloat "{COMPASS}:{n}/visible" {var}',
+                "    endif"]
+    out += ["End", ""]
+    return "\n".join(out)
+
+
+UDF["CompassSet.gek"] = """; MCM: compass mode picked. Keep it with the save; Compass.gek applies it within a second.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    player.AuxVarSetFlt "COCmp" (AuxStringMapGetFlt "CoreOut" "compass")
+End
+"""
+
 UDF["Open.gek"] = """; Pause menu opened: show this save's choices on the CoreOut page.
 int iMenuID
 
@@ -973,6 +1027,7 @@ Begin Function {iMenuID}
     AuxStringMapSetFlt "CoreOut" "leth" (player.AuxVarGetFlt "GOLeth")
     AuxStringMapSetFlt "CoreOut" "pace" (player.AuxVarGetFlt "GOPace")
     AuxStringMapSetFlt "CoreOut" "wreq" (player.AuxVarGetFlt "GOWReq")
+    AuxStringMapSetFlt "CoreOut" "compass" (player.AuxVarGetFlt "COCmp")
 End
 """
 
@@ -1066,6 +1121,11 @@ def menu():
              "call": {"type": "file", "value": "CoreOut\\PaceSet.gek"},
              "strings": [n for n, _ in PACE],
              "vars": [{"auxStringMap": MAP, "key": "pace", "default": 0}]},
+            {"title": "Compass", "type": 1, "enable": 1,
+             "mouse": "Dial only: just the dial below Perception 8; Perception 8 shows quest markers, 10 adds map markers. NPCs and enemies never show. Markers: the vanilla compass. Kept with each save.",
+             "call": {"type": "file", "value": "CoreOut\\CompassSet.gek"},
+             "strings": COMPASS_MODES,
+             "vars": [{"auxStringMap": MAP, "key": "compass", "default": 0}]},
             head("Walking backwards is slower (50%), and so is aiming"),
             head("(Stewie Tweaks: Esc > Tweaks > Slower Backpedaling)."),
         ],
@@ -1097,6 +1157,7 @@ def main():
     UDF["Acc.gek"] = acc_gek()
     UDF["Meds.gek"] = meds_gek()
     UDF["ReadLoop.gek"] = readloop_gek()
+    UDF["Compass.gek"] = compass_gek()
     for fn, text in UDF.items():
         files[f"NVSE/user_defined_functions/CoreOut/{fn}"] = text
     for rel, text in files.items():
