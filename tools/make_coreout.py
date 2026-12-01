@@ -21,7 +21,8 @@ Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Gr
 | Companions | always essential (knocked out, never killed) | the same |
 | Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
 
-Also: pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
+Also: Hardcore needs follow the clock (thirst peaks at midday, about three bottles of water a day; sleep builds
+faster at night; hunger slows with Survival; half speed in Dead Money), pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
 carry slower backpedaling, harsher prices, half skill points, one perk point per perk level and the XP rate.
 
 How it fits together:
@@ -81,6 +82,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\WeapLoop.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\ReadLoop.gek") 1 120 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Start.gek") 1 60 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Team.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Needs.gek") 1 30 3
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
@@ -113,6 +115,7 @@ Call (CompileScript "CoreOut\Sex.gek")
 Call (CompileScript "CoreOut\Acc.gek")
 Call (CompileScript "CoreOut\Meds.gek")
 Call (CompileScript "CoreOut\Glob.gek")
+Call (CompileScript "CoreOut\Needs.gek")
 """
 
 UDF = {}
@@ -331,6 +334,82 @@ Begin Function {}
         player.ModAV Repair (iWant - iHave)
         player.AuxVarSetFlt "COPrp" iWant
     endif
+End
+"""
+
+# Hardcore needs by the hour (Endurance section, decision c; user 2026-11-30). The engine (fnv_decomp,
+# PlayerCharacter::UpdateHardcoreMode) adds 1 point every (rate x TimeScale / 60) game minutes, read live:
+# higher rate = slower need (user's console test: fHCDehydrationRate 10 -> 12 H2O an hour, 5 -> 24).
+# A waited or slept hour is one tick that drops the remainder, so the thirst rates below divide 60 evenly.
+THIRST_HOURLY = 5          # H2O per game hour, outside the midday heat
+THIRST_MIDDAY = 10         # 11:00-16:59; day total 18 x 5 + 6 x 10 = 150 = three bottles of water (-50 each)
+MIDDAY = (11, 17)
+NIGHT = (22, 6)            # sleep builds faster from 22:00 to 05:59
+NIGHT_SLEEP = 1.5          # x sleep speed at night (not with Night Person)
+SURVIVAL_HUNGER = 0.2      # hunger 20% slower at Survival 100, scaled by skill (Survival 50: 10%)
+CYBORG = 0.95              # all needs 5% slower (Cyborg: TTW, Fallout3.esm 044CAB)
+DEAD_MONEY = 0.5           # all needs at half speed in Dead Money's cells (it takes your food)
+
+UDF["Needs.gek"] = f"""; Hardcore needs by the hour (Endurance c). Higher rate = slower: 1 point every rate x TimeScale / 60
+; game minutes. Thirst: {THIRST_HOURLY} an hour, {THIRST_MIDDAY} from {MIDDAY[0]}:00 to {MIDDAY[1] - 1}:59 (150 a day = three bottles of water).
+; Sleep: vanilla speed, x{NIGHT_SLEEP} from {NIGHT[0]}:00 to {NIGHT[1] - 1}:59 unless Night Person. Hunger: vanilla, up to {round(SURVIVAL_HUNGER * 100)}% slower by Survival.
+; Cyborg x{CYBORG}, Dead Money x{DEAD_MONEY} (never starve on a quest that takes your food). Vanilla speeds assume
+; TimeScale 30; all of it follows TimeScale, so a game day always costs the same. The original sleep and hunger
+; rates are read once per game session (aux vars starting with * aren't saved), so a reload never compounds them.
+float fTS
+float fH
+float fM
+float fS
+float fF
+float fW
+ref rP
+
+Begin Function {{}}
+    if eval (IsFormValid (player.GetParentCell)) == 0
+        return              ; main menu or loading
+    endif
+    let fTS := TimeScale
+    if fTS <= 0
+        return
+    endif
+    if eval (PlayerREF.AuxVarGetFlt "*CONdS") == 0
+        PlayerREF.AuxVarSetFlt "*CONdS" ((GetNumericGameSetting "fHCSleepDeprivationRate") + 0.001)
+        PlayerREF.AuxVarSetFlt "*CONdF" ((GetNumericGameSetting "fHCStarvationRate") + 0.001)
+    endif
+    let fH := GameHour
+    let fM := 1
+    if IsModLoaded "Fallout3.esm"
+        let rP := GetFormFromMod "Fallout3.esm" "044CAB"
+        if eval (IsFormValid rP)
+            if eval (player.HasPerk rP)
+                let fM := {CYBORG}
+            endif
+        endif
+    endif
+    if IsModLoaded "DeadMoney.esm"
+        if eval (GetSourceModIndex (player.GetParentCell)) == (GetModIndex "DeadMoney.esm")
+            let fM := fM * {DEAD_MONEY}
+        endif
+    endif
+    let fW := {THIRST_HOURLY}
+    if fH >= {MIDDAY[0]} && fH < {MIDDAY[1]}
+        let fW := {THIRST_MIDDAY}
+    endif
+    let fS := 1
+    if fH >= {NIGHT[0]} || fH < {NIGHT[1]}
+        let rP := GetFormFromMod "FalloutNV.esm" "094EBD"
+        if eval (player.HasPerk rP) == 0
+            let fS := {NIGHT_SLEEP}
+        endif
+    endif
+    let fF := player.GetAV Survival
+    if fF > 100
+        let fF := 100
+    endif
+    let fF := 1 - {SURVIVAL_HUNGER} * fF / 100
+    SetNumericGameSetting "fHCDehydrationRate" (3600 / (fW * fM * fTS))
+    SetNumericGameSetting "fHCSleepDeprivationRate" ((PlayerREF.AuxVarGetFlt "*CONdS") * 30 / (fTS * fS * fM))
+    SetNumericGameSetting "fHCStarvationRate" ((PlayerREF.AuxVarGetFlt "*CONdF") * 30 / (fTS * fF * fM))
 End
 """
 

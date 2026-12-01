@@ -114,15 +114,15 @@ Checks after the test session: NPC stat effects (`GetAV` in the console), the st
 switch, the gates. If CoreOut goes public later, the race overrides need a note: without FOLM's Conflict Patch, a
 race mod loading after CoreOut.esp drops the abilities.
 
-## Needs and time of day (user idea, 2026-11-29; not built)
+## Needs and time of day (user idea, 2026-11-29; built 2026-11-30, untested: Needs.gek)
 
 - **Sleep** builds faster at night, unless the player has Night Person.
 - **Thirst** climbs faster in the hottest hours of the day.
 - **Hunger** drains by Survival skill: the lower the skill, the faster it drains. **Survival 100: 20% slower**
   (user, 2026-11-29); the low end is still to set.
 - **Cyborg** (perk) also slows all needs by 5% (user, 2026-11-29).
-- Ties in with the planned Endurance rule (survival needs) above. To check when building: whether the Hardcore
-  rates are game settings a script can change by the hour, or whether CoreOut adds/removes need points on a timer.
+- **Dead Money**: all needs at half speed (it takes your food). **Thirst** totals 150 H2O a game day, three bottles
+  of water (user, 2026-11-30). Details and numbers: special-sections.md, Endurance decision c.
 
 ## Story-break watch (user, 2026-11-29)
 
