@@ -100,7 +100,7 @@ condition per Strength value. Both are plain data, no script.
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
   level 6 with Strength 5; you can have one or the other, not both.
 
-## 2. Perception  — status: waiting
+## 2. Perception  — status: audited 2026-11-30, waiting on decisions
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
 - **Skills:** Lockpick, Energy Weapons, Explosives, Repair.
 - **Traps:** one-hit-kill scary, no spotting bonus (trap damage numbers to set).
@@ -109,7 +109,31 @@ condition per Strength value. Both are plain data, no script.
 - **Gates:** quest-required locks (Perception gate). Moving Repair's parent stat changes every character's Repair.
 - **Open:** trap numbers; Energy Weapons + Perception tie (optional).
 
-## 3. Endurance  — status: waiting
+
+### Audit (2026-11-30: fnv_decomp, TTW's game data)
+**What Perception does in the engine:** governs **Lockpick, Energy Weapons, Explosives** (skill = 2 + 2 x stat +
+Luck part; which stat feeds which skill is a table **inside the game's code**, not in the data). Its other vanilla
+job is **how far away enemies show up on the compass**. NPC Perception also feeds how well they spot a sneaker.
+
+**Problems found:**
+1. **Dial-only compass takes Perception's main job away.** With no NPC markers (coreout.md, 2026-11-30), Perception
+   no longer warns you of anything. Proposal: Perception gets a replacement, e.g. a short "you hear something"
+   message when a hostile comes within Perception x N metres (script), or the compass keeps hostile markers only
+   at high Perception (8+).
+2. **Repair can't just "move" to Perception.** The skill-to-stat table is hard-coded. Doable by script: CoreOut
+   adds (Perception - Intelligence) x 2 to Repair and re-applies it when either stat changes (tracked like the
+   carry weight). Every character's Repair changes, as the plan says.
+3. **Start at 3:** Lockpick, Energy Weapons and Explosives start 4 lower than vanilla (8 instead of 12), and the
+   built hard-lock gate (Perception for hard locks) bites from the first hour. Quest-required locks still need the
+   story-break check in testing.
+4. **Traps:** no engine formula ties traps to Perception (trap damage is each trap's weapon/explosion). "One-hit
+   scary, no spotting bonus" = raising trap weapon damage in data; numbers still open.
+
+**Proposed decisions:** a. Perception replacement for the compass (pick one of the two above). b. Repair by
+script as in 2. c. Trap damage x2 on Core, x3 on Grim (matches lethality). d. Supercharged, Pyromaniac, Gun Nut etc.
+stay as perk-rework.md has them.
+
+## 3. Endurance  — status: audited 2026-11-30, waiting on decisions
 - **Body:** heavy armor and anything tank-like. **Immune system:** each point below 5 raises the chance of
   sickness, each point above fights it (needs a sickness system). Health (fAVDHealthEnduranceMult 20).
 - **Skills:** Survival (hunger drains slower with skill, 20% slower at 100), Unarmed.
@@ -120,7 +144,29 @@ condition per Strength value. Both are plain data, no script.
 - **Gates:** sickness must never block a quest; Hardcore needs on quest-forced travel.
 - **Open:** heavy armor penalty at low Endurance (AP, speed or needs); what makes you sick; how it's treated.
 
-## 4. Charisma  — status: waiting
+
+### Audit (2026-11-30)
+**Engine:** health = base + Endurance x 20 + level x 5 (`fAVDHealthEnduranceMult` 20, `fAVDHealthLevelMult` 5;
+NPCs x5). Healing rate bonus at Endurance 6-10 (+5, +5, +5, +10, +10). Governs **Survival and Unarmed** (Unarmed is
+an Endurance skill in NV, even though the Strength section owns its perks). Implants: Doc Usanagi allows one per
+Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStarvationRate` 25,
+`fHCSleepDeprivationRate` 50 (thirst's is the game's built-in default), so a script **can** change them by the hour.
+
+**Problems found:**
+1. **Start at 3: 40 less health** at every level (Endurance 3 = 60 vs 100), and only **3 implants**.
+   Intended ("not a cake walk"); note it for the README.
+2. **No sickness system exists** in the engine. The immune-system idea needs our own (causes, chance by Endurance,
+   cure). Biggest design job in this section.
+3. **Heavy armor:** to check which field of the armor record holds light / medium / heavy (the Pip-Boy shows it).
+   If a condition can read it, the Endurance penalty is a plain ability; otherwise a script on equip.
+4. **Needs package:** sleep/thirst/hunger by time of day is a script that sets the three rates every game hour.
+   Quest-forced travel (Dead Money takes your gear and food) must not starve you: proposal, rates halve there.
+
+**Proposed decisions:** a. Heavy armor at Endurance below 5: move speed -2% per point below 5. b. Sickness: causes = dirty water, raw meat, ghoul/radroach bites, sleeping on the ground; chance
++5% per Endurance point below 5, -5% per point above; cures = Doctor, Antibiotics (new), Med-X? c. Needs by the
+hour as planned; Survival 100 = hunger 20% slower. d. Implant limit stays = Endurance.
+
+## 4. Charisma  — status: audited 2026-11-30, waiting on decisions
 - **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion limit (planned).
 - **Skills:** Barter (haggle; Charisma +/-1% per point from 5), Speech.
 - **Haggle (decided):** once a day per vendor; -5% / -3% / +5% / +10%; break-even at Barter 100.
@@ -132,7 +178,29 @@ condition per Strength value. Both are plain data, no script.
 - **Open:** quest purchase prices; Speech's second stat; companion damage (Nerve) set to +1% per Charisma
   point (decided in the Strength section, item i).
 
-## 5. Intelligence  — status: waiting
+
+### Audit (2026-11-30)
+**Engine:** governs **Barter and Speech** (skill table, hard-coded). **Prices use the Barter skill only:** buy =
+1.55 - 0.45 x Barter/100, sell = 0.45 + 0.45 x Barter/100 (`fBarterBuyBase`... in FalloutNV.esm); Charisma itself
+never touches prices. **Nerve:** companions get +5% damage per point of your Charisma (hard-coded; CoreOut now
+cuts it to +1%, built in the Strength section). Speech checks are plain dialogue conditions (Speech >= N), so
+Charisma is not in them either. No companion-limit setting exists: NV's one-human-one-animal rule is in its
+follower quest scripts.
+
+**Problems found:**
+1. **Start at 3:** Barter and Speech start at 8 (vanilla 12), so early haggles and speech checks fail more.
+   Fine, but the haggle formula's "+/-1% per Charisma point from 5" makes Charisma 3 = -2%.
+2. **Nerve was Charisma's strongest vanilla effect;** at +1% (decided) Charisma's combat value nearly vanishes.
+   Haggle + GrimOut + companions are now its job: worth one more Charisma tie (see c).
+3. **Companion limit:** must be built on NV's follower scripts (VNPCFollowers); can't be a setting.
+4. **Quest purchases vs. markups** (open): any quest that makes you buy an item breaks if our prices push it out of
+   reach. Which quests do is still to list (game data search: quest items sold by vendors).
+
+**Proposed decisions:** a. Haggle formula as decided. b. Companion limit: 1 companion at Charisma 1-4, 2 at 5-8, 3
+at 9-10 (to confirm). c. Charisma adds +1 Speech-check margin per point above 5? (or none). d. Quest items keep
+vanilla prices.
+
+## 5. Intelligence  — status: audited 2026-11-30, waiting on decisions
 - **Body:** books are wasted on a dim mind (built), hard terminals and advanced medicine on Grim (built),
   skill points per level.
 - **Skills:** Medicine, Science.
@@ -144,7 +212,26 @@ condition per Strength value. Both are plain data, no script.
   (trade goods). Recipes by Medicine / Science; ties to the sickness system (Endurance) and the Economy.
 - **Open:** Medicine + Agility (surgery) tie; chem analysis.
 
-## 6. Agility  — status: waiting
+
+### Audit (2026-11-30)
+**Engine:** skill points per level = floor(10 + Intelligence x 0.5), +1 on even levels when Intelligence is odd
+(the 10 is in the code; TTW's `iLevelUpSkillPointsBase` 8 is likely unused, to verify in game). Governs **Medicine,
+Science, Repair** (Repair moving to Perception, see Perception 2). **Dumb dialogue:** at Intelligence **4 or
+lower** (`iDialogueDummySpeakThisIntOrBelow` 4) the game shows the "dumb" prompts where a line has one (mostly
+Fallout 3 lines, some NV).
+
+**Problems found:**
+1. **Start at 3 hits Intelligence hardest:** dumb dialogue on, **can't read any book or magazine** (our gate is
+   Intelligence 4 or lower), 11-12 skill points a level, and the Int terminal gate on Grim. A new character must
+   spend 2 of their 5 points on Intelligence to read at all. Intended? (It makes Intelligence 5 a soft must.)
+2. Perk books are books: the Daddy's Boy/Girl book can't be read at Intelligence 3-4 (built reading gate).
+3. Medicine 50 gate vs quests that hand over Doctor's Bags / Super Stimpaks (story-break watch, unchanged).
+
+**Proposed decisions:** a. Keep the reading gate at 4 or lower, but **perk books are exempt** (they're quest/start
+rewards). b. Keep dumb dialogue as is (flavour, fits the gate). c. Chemistry stations as planned, later (own
+package with the Economy). d. Verify the skill-point formula in game (level up once at Int 3: 11 or 12 points).
+
+## 6. Agility  — status: audited 2026-11-30, waiting on decisions
 - **Body:** no armor, light and medium armor, sneaking (heavier armor sneaks worse). Action Points
   (fAVDActionPointsMult 3, base 65).
 - **Skills:** Guns, Sneak.
@@ -156,6 +243,26 @@ condition per Strength value. Both are plain data, no script.
   **Research:** with a ghoul companion, does "ghouls detect you easily" leave you constantly detected? (likely a
   bug to design around: the rule must ignore your own companions).
 - **Open:** medium armor rules; how a script sees an unseen theft.
+
+
+### Audit (2026-11-30)
+**Engine:** action points = 65 + Agility x 3. **Reload and weapon-swap speed already scale with Agility** (1 +
+(Agility - base) x mult, two game settings with built-in defaults; perk entry points 37/38 on top). Knockback also
+reads Agility. Governs **Guns and Sneak**. Sneak: armor matters only through boot weight in the engine
+(`fSneakBootWeightMult` 0.5); our "low Agility can't sneak in heavy armor" condition is built.
+
+**Problems found:**
+1. **Start at 3:** 74 AP (vanilla 80), slower reloads and swaps than vanilla's 5, Guns and Sneak start at 8.
+2. **Medium armor:** same question as Endurance 3 (where the record keeps light / medium / heavy); the engine's
+   own sneak penalty only looks at boot weight.
+3. **Stealth rework (creatures detect easily):** must skip your own companions, or a ghoul companion means
+   always detected (research item, unchanged). Doable as a detection boost on creature/ghoul races with a
+   "not a teammate" condition.
+4. **Unseen store robbery (Thief 3):** a script sees the theft via the crime event; "unseen" = no crime reported.
+
+**Proposed decisions:** a. Medium armor: sneak -10% at Agility below 5, light/no armor never penalised. b. Creature
+detection boost as an ability on those races, teammates excluded. c. Keep the vanilla reload/swap scaling (it's
+already the Agility tie the plan wanted for Guns).
 
 ## 7. Luck  — status: audited (formulas found)
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
