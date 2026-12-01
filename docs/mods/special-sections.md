@@ -179,7 +179,10 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
   6, nothing at 6-7, 2% better per point above 7**, applied to three things: **move speed**, **AP drain** (attack
   and sprint costs / regen), and **armor wear** (how fast its condition drops). Endurance 3 = -6% each,
   Endurance 10 = +6% each. (The 2% scale is read as applying to all three; user to correct if speed only.)
-  Not built; needs the light/medium/heavy check from problem 3.
+  Built (untested): armor class comes from the record's flags (0x08 medium, 0x80 heavy); CoreOut.esp lists
+  COHeavyArmorList (64) / COMediumArmorList (79). Hidden perk COHeavyArmorEnd (00080F): AP costs, AP regen and
+  wear. The wear hook covers all your equipment, so your weapon wears at the same rate while in heavy armor.
+  Move speed in Pace.gek. Helmets are in the lists too: a heavy helmet alone counts.
 - b. **Sickness (our own system; the game has none):** causes = dirty water, raw meat, bites from ghouls,
   radroaches and rats, sleeping on the ground. Chance **+5% per Endurance point below 5, -5% per point above**
   (Endurance 3: +10%, Endurance 10: -25%). Cures: **any doctor** (for caps) or a new **Antibiotics** item (sold by
@@ -301,8 +304,9 @@ reads Agility. Governs **Guns and Sneak**. Sneak: armor matters only through boo
   (untested), player only: Pace.gek adds it on top of the pace and sex differences, remembers the value it set
   (aux COPcv), and runs in the regular loop so level-ups count. NPCs: not yet (ability magnitudes are whole
   numbers; would need rounding).
-- c. Medium armor: sneak -10% at Agility below 5; light/no armor never penalised (proposal, not objected to).
-  Not built.
+- c. Medium armor: sneak -10 at Agility below 5; light/no armor never penalised (proposal, not objected to).
+  **Heavy armor at Agility below 5: sneak -50** (coreout.md's "nearly impossible"; it was listed as built but
+  wasn't). Built (untested): CoreOutArmorAbility on every human race, so NPCs too.
 - d. Creatures, mutants and ghouls detect you easily, your own companions excluded (proposal, not objected to).
   Not built.
 ## 7. Luck  — status: audited (formulas found)

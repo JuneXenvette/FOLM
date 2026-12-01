@@ -78,10 +78,13 @@ EQ, GE = 0x00, 0x60
 ID = {name: FIRST_ID + i for i, name in enumerate(
     ["COPreset", "CONoSex", "COReduceMeleeDamage", "COReduceUnarmedDamage", "COReduceSpeedMult",
      "CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CODaddyBook1",
-     "COUnarmedStrength", "COTeamDamage", "COHeavyHitter", "COQuickHands"])}   # new ids go at the end only
+     "COUnarmedStrength", "COTeamDamage", "COHeavyHitter", "COQuickHands",
+     "COReduceSneak", "CoreOutArmorAbility", "COHeavyArmorEnd", "COHeavyArmorList", "COMediumArmorList"])}
+# (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
-            ("COReduceSpeedMult", "CO Reduce Speed", INC_SPEED)]
+            ("COReduceSpeedMult", "CO Reduce Speed", INC_SPEED),
+            ("COReduceSneak", "CO Reduce Sneak", 0x031D73)]   # copy of IncreaseSkillSneak (vanilla has no reduce)
 DETRIMENTAL = 0x4
 
 
@@ -211,7 +214,7 @@ def build(nv_path, ttw_path, dst):
     g.children += [glob("COPreset"), glob("CONoSex")]
     groups.append(g)
 
-    abilities = ["CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility"]
+    abilities = ["CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CoreOutArmorAbility"]
     g = Group(b"RACE", 0, 0, 0, 0, 0)
     for fid in RACES:
         r, subs = copy(src[fid])
@@ -242,7 +245,8 @@ def build(nv_path, ttw_path, dst):
     g = Group(b"SPEL", 0, 0, 0, 0, 0)
     g.children += [spel("CoreOutSexAbility", "CoreOut: sex differences", sex_effects()),
                    spel("CoreOutStrengthAbility", "CoreOut: Strength", strength_effects()),
-                   spel("CoreOutGrimAbility", "CoreOut: Grim accuracy", grim_effects())]
+                   spel("CoreOutGrimAbility", "CoreOut: Grim accuracy", grim_effects()),
+                   spel("CoreOutArmorAbility", "CoreOut: armor and Agility", armor_effects())]
     groups.append(g)
 
     g = Group(b"MESG", 0, 0, 0, 0, 0)
@@ -261,11 +265,12 @@ def build(nv_path, ttw_path, dst):
     g.children.append(r)
     groups.append(g)
 
-    scpt, perk, chal, cont = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
+    scpt, perk, chal, cont, lists = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
     book = perk_book(src[MAGAZINE])
-    perk = perk + strength_perks()
+    perk = perk + strength_perks() + [heavy_armor_perk()]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont, b"SPEL"), (b"ALCH", [book], b"CONT"),
-                             (b"PERK", perk, b"ALCH"), (b"CHAL", chal, b"MESG")):
+                             (b"FLST", lists, b"ALCH"), (b"PERK", perk, b"FLST"),
+                             (b"CHAL", chal, b"MESG")):
         g = Group(typ, 0, 0, 0, 0, 0)
         g.children += recs
         at = next(i for i, x in enumerate(groups) if x.label == after) + 1
@@ -309,7 +314,7 @@ def perk_pass(data_dir):
         p = Plugin.load(os.path.join(data_dir, name))
         own = [MASTERS.index(m) for m in p.masters] + [idx]
         for r in p.records():
-            if r.type in (b"SCPT", b"PERK", b"CHAL") or (r.type == b"CONT" and r.form_id == SCHOOL_SAFE):
+            if r.type in (b"SCPT", b"PERK", b"CHAL", b"ARMO") or (r.type == b"CONT" and r.form_id == SCHOOL_SAFE):
                 fid = (own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)
                 win[fid] = (r, own)
         del p
@@ -395,7 +400,9 @@ def perk_pass(data_dir):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
           f"cut {len(perk)} perks, {len(chal)} challenges re-pointed")
-    return scpt, perk, chal, cont
+    heavy, medium = armor_classes(win)
+    print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
+    return scpt, perk, chal, cont, [formlist("COHeavyArmorList", heavy), formlist("COMediumArmorList", medium)]
 
 
 # ---- Strength section perks (docs/mods/special-sections.md, 2026-11-30) ----
@@ -466,6 +473,61 @@ def strength_perks():
     ]
 
 
+# ---- Endurance and Agility sections: armor (docs/mods/special-sections.md, 2026-11-30) ----
+# Armor class lives in BMDT's general-flags byte (offset 4): 0x08 medium, 0x80 heavy (power armor 0xA0 is heavy
+# too), none = light; 0x40 = not playable. Checked on Leather (light), Combat (medium), Metal and T-45d (heavy).
+BMDT_MEDIUM, BMDT_HEAVY, BMDT_NONPLAYABLE = 0x08, 0x80, 0x40
+GET_EQUIPPED, AV_END, AV_AGI_ = 182, 7, 10
+EP_AP_REGEN, EP_AP_COST, EP_ITEM_DAMAGE = 39, 40, 68   # Nerves of Steel / Fast Shot / Regular Maintenance layouts
+LT = 0x80
+HEAVY_STEP = 0.02                              # 2% per Endurance point below 6 or above 7 (user, 2026-11-30)
+
+
+def armor_classes(win):
+    heavy, medium = [], []
+    for fid, (r, own) in sorted(win.items()):
+        if r.type != b"ARMO":
+            continue
+        bmdt = next((x.data for x in r.subrecords if x.type == b"BMDT"), b"")
+        if len(bmdt) < 5 or bmdt[4] & BMDT_NONPLAYABLE or not any(x.type == b"FULL" for x in r.subrecords):
+            continue
+        if bmdt[4] & BMDT_HEAVY:
+            heavy.append(fid)
+        elif bmdt[4] & BMDT_MEDIUM:
+            medium.append(fid)
+    return heavy, medium
+
+
+def formlist(name, fids):
+    return rec(b"FLST", ID[name], [Subrecord(b"EDID", z(name))] +
+               [Subrecord(b"LNAM", struct.pack("<I", f)) for f in fids])
+
+
+def wearing(name):
+    return cond(GET_EQUIPPED, 1, ID[name])
+
+
+def armor_effects():
+    """Low Agility (below 5): sneaking in medium armor -10, in heavy armor -50 ("nearly impossible"). Everyone."""
+    low = cond(GET_AV, 5, AV_AGI_, LT)
+    return (effect(ID["COReduceSneak"], 10, 42, [wearing("COMediumArmorList"), low]) +
+            effect(ID["COReduceSneak"], 50, 42, [wearing("COHeavyArmorList"), low]))
+
+
+def heavy_armor_perk():
+    """Heavy armor by Endurance (player): 2% worse per point below 6, 2% better per point above 7, on AP costs,
+    AP regen and gear wear (the wear hook covers all equipment). Move speed is in Pace.gek."""
+    entries = []
+    for e in list(range(1, 6)) + list(range(8, 11)):
+        f = HEAVY_STEP * (6 - e) if e < 6 else -HEAVY_STEP * (e - 7)   # >0 = worse
+        owner = [cond(GET_AV, e, AV_END), wearing("COHeavyArmorList")]
+        entries += [entry(EP_AP_COST, 2, 1 + f, owner=owner), entry(EP_AP_REGEN, 2, 1 - f, owner=owner),
+                    entry(EP_ITEM_DAMAGE, 1, 1 + f, owner=owner)]
+    return perk_rec("COHeavyArmorEnd", "CoreOut: heavy armor and Endurance",
+                    "In heavy armor, Endurance below 6 costs 2% per point (AP use, AP regen, wear), above 7 helps.",
+                    [0, 0, 1, 0, 1], [], entries)
+
+
 # ---- Starts package, first piece: the Daddy's Boy/Girl book in the Goodsprings schoolhouse safe ----
 # The book is an aid item like the skill magazines (copy of one, effects removed), so CoreOut's scripts see it
 # being read (OnUseAidItem, PerkBook.gek in make_coreout.py) and add the Boy or Girl rank by the player's sex.
@@ -504,7 +566,8 @@ def check(dst):
     assert len(by[b"RACE"]) == len(RACES)
     for r in by[b"RACE"]:
         splo = [struct.unpack("<I", s.data)[0] for s in r.subrecords if s.type == b"SPLO"]
-        assert splo == [ID["CoreOutSexAbility"], ID["CoreOutStrengthAbility"], ID["CoreOutGrimAbility"]], hex(r.form_id)
+        assert splo == [ID["CoreOutSexAbility"], ID["CoreOutStrengthAbility"], ID["CoreOutGrimAbility"],
+                        ID["CoreOutArmorAbility"]], hex(r.form_id)
     counts = {}
     for r in by[b"SPEL"]:
         subs = r.subrecords
@@ -513,10 +576,15 @@ def check(dst):
         assert all(len(s.data) == 20 for s in subs if s.type == b"EFIT")
         name = next(s.data for s in subs if s.type == b"EDID").rstrip(b"\0").decode()
         counts[name] = sum(1 for s in subs if s.type == b"EFID")
-    assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27}, counts
+    assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27,
+                      "CoreOutArmorAbility": 2}, counts
+    lists = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
+             sum(1 for s in r.subrecords if s.type == b"LNAM") for r in by[b"FLST"]}
+    assert lists["COHeavyArmorList"] > 20 and lists["COMediumArmorList"] > 20, lists
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
-    assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10}, mine
+    assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,
+                    "COHeavyArmorEnd": 24}, mine
     for r in by[b"MGEF"]:
         flags = struct.unpack_from("<I", next(s.data for s in r.subrecords if s.type == b"DATA"))[0]
         assert flags & DETRIMENTAL

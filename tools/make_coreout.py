@@ -821,6 +821,12 @@ Begin Function {}
             player.AddPerk rP 1
         endif
     endif
+    let rP := GetFormFromMod "CoreOut.esp" "00080F"           ; heavy armor by Endurance (Endurance section)
+    if eval (IsFormValid rP)
+        if eval (player.HasPerk rP) == 0
+            player.AddPerk rP
+        endif
+    endif
     SetNumericGameSetting iLevelsPerPerk 3
     SetNumericGameSetting iMaxCharacterLevel 100
     ; Luck stays 1-10, its effects are halved (user, 2026-11-29; formulas from fnv_decomp aiformulas.cpp):
@@ -879,6 +885,8 @@ def pace_lines(indent):
 UDF["Pace.gek"] = f"""; The player's walking/running pace from this save's choice (player aux var GOPace; 0 = Trek).
 ; Only touches a base SpeedMult that is one of ours or vanilla, so a mod holding the player in place is left alone.
 int iP
+int iE
+ref rL
 float fWant
 float fBase
 
@@ -896,6 +904,19 @@ Begin Function {{}}
     endif
     ; Agility section (user, 2026-11-30): move speed +/-0.5% per point of base Agility from 5
     let fWant := fWant + ((player.GetBaseAV Agility) - 5) * 0.5
+    ; Endurance section: in heavy armor (CoreOut.esp list 000810), 2% slower per Endurance point below 6,
+    ; 2% faster per point above 7 (user, 2026-11-30). Current Endurance, so Buffout and the like count.
+    let rL := GetFormFromMod "CoreOut.esp" "000810"
+    if eval (IsFormValid rL)
+        if eval (player.GetEquipped rL)
+            let iE := player.GetAV Endurance
+            if iE < 6
+                let fWant := fWant * (1 - 0.02 * (6 - iE))
+            elseif iE > 7
+                let fWant := fWant * (1 + 0.02 * (iE - 7))
+            endif
+        endif
+    endif
     let fBase := player.GetBaseAV SpeedMult
     if fBase == fWant
         return
