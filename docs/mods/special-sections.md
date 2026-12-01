@@ -191,7 +191,51 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
   radroaches and rats, sleeping on the ground. Chance **+5% per Endurance point below 5, -5% per point above**
   (Endurance 3: +10%, Endurance 10: -25%). Cures: **any doctor** (for caps) or a new **Antibiotics** item (sold by
   the Followers, made at the chemistry stations). Never blocks a quest. Not built; base chances per cause and the
-  sickness effects themselves are to set when building.
+  sickness effects themselves are to set when building. **Design below (2026-11-30), numbers awaiting the user.**
+
+**Sickness design (proposal, 2026-11-30).** One illness, "Wasteland Fever". Each cause rolls once; the chance is the
+cause's base **plus 5 points per Endurance point below 5, minus 5 per point above** (never below 0). While sick, no
+new rolls.
+
+| Cause | Base (Endurance 5) | End. 3 | End. 10 | How it's caught |
+|---|---|---|---|---|
+| Dirty Water / Irradiated Water (items) | 15% | 25% | 0% | JIP aid-use event on a CoreOut list of the two items |
+| Drinking from a dirty source (sinks, toilets, fountains, rivers, puddles: any water with rads) | 15%, one roll per game hour | 25% | 0% | the game casts the water's drink spell; CoreOut adds a 2-second "Dirty water" marker effect to every drink spell that gives rads, and a loop sees it |
+| Raw meat (21 meats: gecko, coyote, brahmin, bighorner, rat, radroach, mole rat, ant, mirelurk...) | 20% | 30% | 0% | aid-use event on a list; cooked food, steaks and canned meat are safe |
+| Strange Meat, Ghost People Flesh | 20%, **0% with Cannibal** | | | same list; the Cannibal perk skips it (perk-rework: cannibals don't get sick from people) |
+| Bites: radroaches, giant rats and mole rats | 10%, one roll per 30 game minutes | 20% | 0% | JIP hit event on the player; attacker's base is on a CoreOut list (by creature model, templates followed) |
+| Bites: feral ghouls (glowing ones too) | 15%, same cooldown | 25% | 0% | same |
+| Sleeping on the ground (floor mattresses, bedrolls, makeshift and hide bedding) | 15% per sleep | 25% | 0% | sleep menu open: `IsCurrentFurnitureObj` on a CoreOut bed list; close: rolls if at least an hour passed |
+
+At Endurance 10 every cause is 0% (the -25 cancels the highest base): the immune-system reward the stat promises.
+
+**Stages** (abilities on the player; it worsens every 2 game days, then you pull through on your own after 6 days,
+so it can never stick in Dead Money or anywhere without a doctor):
+
+| Stage | Days | Effects |
+|---|---|---|
+| 1 Queasy | 0-2 | Endurance -1, AP -10 |
+| 2 Sick | 2-4 | Endurance -2, Strength -1, Agility -1, AP -15 |
+| 3 Fevered | 4-6 | Endurance -3, Strength -2, Agility -2, Perception -1, AP -20 |
+
+Nothing kills; Endurance down means less max health (20 per point). The stage shows in the Pip-Boy effects list, with
+a message when it starts, worsens and ends.
+
+**Cures:**
+- **Any doctor:** a new top-level line, "I've been feeling sick. Can you treat it? (100 caps)", on every doctor with a
+  paid heal service (21 found in NV + TTW: Doc Mitchell, Julie Farkas, Usanagi, Ada Straus, Markland, Hannigan, Alex
+  Richards, Daniel, Church, Banfield, Barrows, Lucy, Cutter, Red, ...). Shown only while sick and with the caps.
+  JIP's dialog-topic event takes the caps and cures. **Also: paying for any doctor's vanilla heal service cures it**
+  (the same JIP event on those topics), so it never costs twice. The topic lives in the vanilla Doctors / VDoctors
+  quests (no new quest); no voice, subtitles only.
+- **Antibiotics** (new aid item, 75 caps, a pill bottle copied from Rad-X with its effects removed): cures on use.
+  Sold by the Followers: Julie Farkas's and Doc Usanagi's vendor stock (3 each, restocks with their stock). Made at
+  the chemistry stations once those exist (recipe then).
+
+**Never blocks a quest:** stat drops only, never dialogue or travel; it ends by itself; the doctor line and
+Antibiotics are always on offer. Old World Gourmet's "never sick from food or drink" (perk-rework) plugs into the same
+check once the rework builds that perk (it isn't in NV + TTW's data). Corpse eating (perk-rework: open to everyone)
+calls the same roll with the Cannibal exemption when it's built.
 - c. **Needs by the hour:** sleep builds faster at night (not with Night Person), thirst climbs faster at midday,
   hunger drains 20% slower at Survival 100, Cyborg slows all needs 5%, needs run at half rate in Dead Money (it
   takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and `fHCDehydrationRate` every
