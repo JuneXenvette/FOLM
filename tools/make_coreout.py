@@ -22,7 +22,8 @@ Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Gr
 | Sex differences | women Agility +1, faster, Strength up to 8; men Strength +1, melee/unarmed +2, slower, Agility up to 8 | the same |
 
 Sickness (Endurance): dirty water, raw meat, vermin and ghoul bites and sleeping on the ground can give you
-Wasteland Fever (three stages over six days, chance by Endurance); any doctor (100 caps) or Antibiotics cure it.
+Wasteland Fever (worse at day 2 and 4, deadly from day 10; chance by Endurance); any doctor (100 caps) or Antibiotics cure it.
+Boil Dirty Water at a campfire (Survival 25) for safe water.
 
 Also: pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
 carry slower backpedaling, harsher prices, half skill points, one perk point per perk level and the XP rate.
@@ -1106,9 +1107,12 @@ def menu():
 # ---- Endurance section: sickness (docs/mods/special-sections.md, decision b; numbers confirmed 2026-11-30) ----
 # State on the player (saved): COSick = stage 0-3, COSickT = GameDaysPassed when caught, COSickW / COSickB = last
 # dirty-drink / bite roll (cooldowns). Global COSick mirrors the stage for the doctor line's condition (Glob.gek).
-SICK_BASE = {"water": 15, "source": 15, "meat": 20, "vermin": 10, "ghoul": 15, "ground": 15}
+SICK_BASE = {"meat": 20, "vermin": 10, "ghoul": 15, "ground": 15}
+SICK_WATER = (5, 25)     # dirty water (bottles and sources): a random base each drink, 5-25% (user, 2026-11-30)
 SICK_STEP = 5            # chance points per Endurance point away from 5
-SICK_DAYS = (2, 4, 6)    # stage 2 from day 2, stage 3 from day 4, over at day 6
+SICK_DAYS = (2, 4, 10)   # stage 2 from day 2, stage 3 from day 4, dying from day 10 (user, 2026-11-30)
+DYING_HP = 10            # health lost per game hour once dying (sleeping or waiting counts)
+SICK_PAUSE = ("DeadMoney.esm", "OldWorldBlues.esm", "Anchorage.esm")   # no way out, no cure: the clock stops
 DRINK_COOLDOWN = 1 / 24  # one dirty-source roll per game hour
 BITE_COOLDOWN = 0.5 / 24  # one bite roll per 30 game minutes
 CURE_PRICE = 100
@@ -1119,7 +1123,8 @@ CAUGHT = {1: "That water tasted wrong. Your stomach is turning.",
           5: "You wake up stiff and chilled from the cold ground."}
 STAGE_MSG = {1: "You've caught Wasteland Fever (Queasy). A doctor or Antibiotics will cure it.",
              2: "Your Wasteland Fever is getting worse (Sick).",
-             3: "Your Wasteland Fever is at its worst (Fevered). It should break in a couple of days."}
+             3: "Your Wasteland Fever is at its worst (Fevered). See a doctor soon.",
+             4: "The fever is killing you. Find a doctor or Antibiotics now."}
 
 
 def sick_udfs():
@@ -1162,6 +1167,7 @@ Begin Function {{iBase, iCause}}
         return
     endif
     PlayerREF.AuxVarSetFlt "COSickT" GameDaysPassed
+    PlayerREF.AuxVarSetFlt "COSickL" GameDaysPassed
     Call (CompileScript "CoreOut\\SickSet.gek") 1
 """ + "".join(f"""    {'if' if k == 1 else 'elseif'} iCause == {k}
         MessageEx "{t}"
@@ -1185,7 +1191,7 @@ Begin Function {{iStage}}
         player.AddSpell r1
     elseif iStage == 2
         player.AddSpell r2
-    elseif iStage == 3
+    elseif iStage >= 3
         player.AddSpell r3
     endif
     PlayerREF.AuxVarSetFlt "COSick" iStage
@@ -1195,12 +1201,21 @@ Begin Function {{iStage}}
     Call (CompileScript "CoreOut\\Glob.gek")
 End
 """
+    pause = "\n".join(f'    if eval iC == (GetModIndex "{m}") || iW == (GetModIndex "{m}")\n'
+                      f'        let iP := 1\n    endif' for m in SICK_PAUSE)
     u["SickLoop.gek"] = f"""; Every 60 frames: a dirty drink from a source (the water's drink spell carries CoreOut's 2-second "Dirty water"
-; marker), and the stage clock: worse at day {SICK_DAYS[0]} and {SICK_DAYS[1]}, over at day {SICK_DAYS[2]} (never sticks without a doctor).
+; marker), and the stage clock: worse at day {SICK_DAYS[0]} and {SICK_DAYS[1]}; from day {SICK_DAYS[2]} untreated you're dying ({DYING_HP} health per game hour).
+; The clock stops in Dead Money, Old World Blues and Anchorage (no way out, no cure there).
 float fNow
 float fDays
+float fH
 ref rMark
+ref rC
+ref rW
 int iS
+int iP
+int iC
+int iW
 
 Begin Function {{}}
     if MenuMode
@@ -1211,17 +1226,44 @@ Begin Function {{}}
     if eval (player.HasMagicEffect rMark)
         if eval (fNow - (PlayerREF.AuxVarGetFlt "COSickW")) >= {DRINK_COOLDOWN:.4f}
             PlayerREF.AuxVarSetFlt "COSickW" fNow
-            Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["source"]} 2
+            Call (CompileScript "CoreOut\\SickRoll.gek") (Rand {SICK_WATER[0]} {SICK_WATER[1] + 1}) 2
         endif
     endif
     let iS := PlayerREF.AuxVarGetFlt "COSick"
     if iS == 0
+        PlayerREF.AuxVarSetFlt "COSickL" fNow
         return
     endif
+    let iC := -1
+    let iW := -1
+    let rC := player.GetParentCell
+    if eval (IsFormValid rC)
+        let iC := GetSourceModIndex rC
+    endif
+    let rW := player.GetParentWorldspace
+    if eval (IsFormValid rW)
+        let iW := GetSourceModIndex rW
+    endif
+    let iP := 0
+{pause}
+    if iP
+        PlayerREF.AuxVarSetFlt "COSickT" ((PlayerREF.AuxVarGetFlt "COSickT") + fNow - (PlayerREF.AuxVarGetFlt "COSickL"))
+        PlayerREF.AuxVarSetFlt "COSickD" ((PlayerREF.AuxVarGetFlt "COSickD") + fNow - (PlayerREF.AuxVarGetFlt "COSickL"))
+        PlayerREF.AuxVarSetFlt "COSickL" fNow
+        return
+    endif
+    PlayerREF.AuxVarSetFlt "COSickL" fNow
     let fDays := fNow - (PlayerREF.AuxVarGetFlt "COSickT")
     if fDays >= {SICK_DAYS[2]}
-        Call (CompileScript "CoreOut\\SickSet.gek") 0
-        MessageEx "The fever breaks. You feel like yourself again."
+        if iS < 4
+            Call (CompileScript "CoreOut\\SickSet.gek") 4
+            PlayerREF.AuxVarSetFlt "COSickD" fNow
+        endif
+        let fH := Floor ((fNow - (PlayerREF.AuxVarGetFlt "COSickD")) * 24)
+        if fH >= 1
+            PlayerREF.AuxVarSetFlt "COSickD" ((PlayerREF.AuxVarGetFlt "COSickD") + fH / 24)
+            player.DamageAV Health ({DYING_HP} * fH)
+        endif
     elseif fDays >= {SICK_DAYS[1]} && iS < 3
         Call (CompileScript "CoreOut\\SickSet.gek") 3
     elseif fDays >= {SICK_DAYS[0]} && iS < 2
@@ -1239,7 +1281,7 @@ Begin Function {{rItem}}
     endif
     let rL := {f("COSickWaterList")}
     if eval (ListGetFormIndex rL rItem) >= 0
-        Call (CompileScript "CoreOut\\SickRoll.gek") {SICK_BASE["water"]} 1
+        Call (CompileScript "CoreOut\\SickRoll.gek") (Rand {SICK_WATER[0]} {SICK_WATER[1] + 1}) 1
         return
     endif
     let rL := {f("COSickHumanMeatList")}

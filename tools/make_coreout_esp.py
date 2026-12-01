@@ -85,7 +85,7 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # sickness (Endurance section, 2026-11-30)
      "COSick", "COSickDrinkMark", "COSickStage1", "COSickStage2", "COSickStage3", "COAntibiotics",
      "COSickWaterList", "COSickMeatList", "COSickHumanMeatList", "COSickVerminList", "COSickGhoulList",
-     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo"])}
+     "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo", "CORecipeBoilWater"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -284,7 +284,7 @@ def build(nv_path, ttw_path, dst):
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"ALCH", [book] + sick["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"], b"ALCH"),
                              (b"FLST", lists + sick["FLST"], b"DIAL"), (b"PERK", perk, b"FLST"),
-                             (b"CHAL", chal, b"MESG")):
+                             (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
         g = Group(typ, 0, 0, 0, 0, 0)
         g.children += recs
         at = next(i for i, x in enumerate(groups) if x.label == after) + 1
@@ -606,6 +606,10 @@ DOCTOR_QUESTS = [0x000963D4, 0x000CE959, 0x0015F0C0]   # Doctors, VDoctors, vDia
 SICK_VENDORS = [0x124B08, 0x14CCDC, 0x156114]        # Julie Farkas's vendor box, Doc Usanagi's two containers
 ANTIBIOTICS_FROM, ANTIBIOTICS_VALUE, ANTIBIOTICS_STOCK = 0x015168, 75, 3   # copy of Rad-X (pill bottle)
 CURE_PRICE = 100
+# boiling: 1 Dirty Water -> 1 Purified Water at a campfire, Survival 25 (user, 2026-11-30); layout of vanilla's
+# campfire recipes (DATA: skill AV, level, category, subcategory)
+AV_SURVIVAL, BOIL_SKILL = 44, 25
+CAMPFIRE, AID_SUB, PURIFIED_WATER = 0x13B2C0, 0x13E119, 0x0151A3
 CURE_PROMPT = f"I've been feeling sick. Can you treat it? ({CURE_PRICE} caps)"
 CURE_REPLY = "Fever, chills, the gut cramps... the wasteland bug. Swallow these, drink clean water, rest. You'll live."
 GET_ITEM_COUNT, CAPS, RUN_TARGET = 47, 0x00000F, 1
@@ -642,7 +646,7 @@ def sickness(win):
     for fid, (r, own) in win.items():
         if r.type in (b"ALCH", b"MGEF"):
             by_edid[(r.type, edid(r))] = fid
-    out = {"SPEL": [], "CONT": [], "ALCH": [], "DIAL": [], "FLST": []}
+    out = {"SPEL": [], "CONT": [], "ALCH": [], "DIAL": [], "FLST": [], "RCPE": []}
 
     # stage abilities
     for k, (name, effs) in enumerate(SICK_STAGES, 1):
@@ -752,6 +756,11 @@ def sickness(win):
     topic.children.append(info)
     out["DIAL"] += [dial, topic]
 
+    out["RCPE"] = [rec(b"RCPE", ID["CORecipeBoilWater"],
+                       [Subrecord(b"EDID", z("CORecipeBoilWater")), Subrecord(b"FULL", z("Boiled Water")),
+                        Subrecord(b"DATA", struct.pack("<IIII", AV_SURVIVAL, BOIL_SKILL, CAMPFIRE, AID_SUB)),
+                        Subrecord(b"RCIL", struct.pack("<I", SICK_WATER[0])), Subrecord(b"RCQY", struct.pack("<I", 1)),
+                        Subrecord(b"RCOD", struct.pack("<I", PURIFIED_WATER)), Subrecord(b"RCQY", struct.pack("<I", 1))])]
     print(f"sickness: {n_drink} dirty drink spells marked, {len(meat)} raw meats, {len(vermin)} vermin and "
           f"{len(ghoul)} ghoul bases, {len(beds)} ground beds, {len(HEAL_TOPICS)} heal topics, {len(DOCTORS)} doctors")
     return out
@@ -796,6 +805,8 @@ def check(dst):
     assert lists["COSickWaterList"] == 2 and lists["COSickMeatList"] == len(SICK_MEAT), lists
     assert lists["COSickVerminList"] > 50 and lists["COSickGhoulList"] > 50 and lists["COGroundBedList"] > 5, lists
     assert lists["COSickHealTopics"] == len(HEAL_TOPICS), lists
+    boil = by[b"RCPE"][0].subrecords
+    assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
     info = by[b"INFO"]
     assert len(info) == 1 and len(by[b"DIAL"]) == 1 and info[0].form_id == ID["COSickCureInfo"]
     assert sum(1 for s in info[0].subrecords if s.type == b"CTDA") == len(DOCTORS) + 2

@@ -201,8 +201,8 @@ new rolls.
 
 | Cause | Base (Endurance 5) | End. 3 | End. 10 | How it's caught |
 |---|---|---|---|---|
-| Dirty Water / Irradiated Water (items) | 15% | 25% | 0% | JIP aid-use event on a CoreOut list of the two items |
-| Drinking from a dirty source (sinks, toilets, fountains, rivers, puddles: any water with rads) | 15%, one roll per game hour | 25% | 0% | the game casts the water's drink spell; CoreOut adds a 2-second "Dirty water" marker effect to every drink spell that gives rads, and a loop sees it |
+| Dirty Water / Irradiated Water (items) | random 5-25% each drink | 15-35% | 0% | JIP aid-use event on a CoreOut list of the two items |
+| Drinking from a dirty source (sinks, toilets, fountains, rivers, puddles: any water with rads) | random 5-25%, one roll per game hour | 15-35% | 0% | the game casts the water's drink spell; CoreOut adds a 2-second "Dirty water" marker effect to every drink spell that gives rads, and a loop sees it |
 | Raw meat (20 meats: gecko, coyote, brahmin, bighorner, rat, radroach, mole rat, ant, mirelurk...) | 20% | 30% | 0% | aid-use event on a list; cooked food, steaks and canned meat are safe |
 | Strange Meat, Ghost People Flesh | 20%, **0% with Cannibal** | | | same list; the Cannibal perk skips it (perk-rework: cannibals don't get sick from people) |
 | Bites: radroaches, giant rats and mole rats | 10%, one roll per 30 game minutes | 20% | 0% | JIP hit event on the player; attacker's base is on a CoreOut list (by creature model, templates followed) |
@@ -211,16 +211,20 @@ new rolls.
 
 At Endurance 10 every cause is 0% (the -25 cancels the highest base): the immune-system reward the stat promises.
 
-**Stages** (abilities on the player; it worsens every 2 game days, then you pull through on your own after 6 days,
-so it can never stick in Dead Money or anywhere without a doctor):
+**Boiling (user, 2026-11-30):** campfire recipe "Boiled Water", 1 Dirty Water -> 1 Purified Water, Survival 25
+(CoreOut.esp CORecipeBoilWater, Campfire / Aid). Irradiated Water can't be boiled clean.
+
+**Stages** (abilities on the player; it worsens at day 2 and day 4, and **from day 10 untreated you're dying**
+(user, 2026-11-30): 10 health per game hour, sleep and waiting included, until a doctor or Antibiotics cure it):
 
 | Stage | Days | Effects |
 |---|---|---|
 | 1 Queasy | 0-2 | Endurance -1, AP -10 |
 | 2 Sick | 2-4 | Endurance -2, Strength -1, Agility -1, AP -15 |
-| 3 Fevered | 4-6 | Endurance -3, Strength -2, Agility -2, Perception -1, AP -20 |
+| 3 Fevered | 4-10 | Endurance -3, Strength -2, Agility -2, Perception -1, AP -20 |
+| 4 Dying | 10+ | as Fevered, and -10 health per game hour |
 
-Nothing kills; Endurance down means less max health (20 per point). The stage shows in the Pip-Boy effects list, with
+Only stage 4 kills; Endurance down means less max health (20 per point). The stage shows in the Pip-Boy effects list, with
 a message when it starts, worsens and ends.
 
 **Cures:**
@@ -234,13 +238,14 @@ a message when it starts, worsens and ends.
   Sold by the Followers: Julie Farkas's and Doc Usanagi's vendor stock (3 each, restocks with their stock). Made at
   the chemistry stations once those exist (recipe then).
 
-**Never blocks a quest:** stat drops only, never dialogue or travel; it ends by itself; the doctor line and
-Antibiotics are always on offer. Old World Gourmet's "never sick from food or drink" (perk-rework) plugs into the same
+**Never blocks a quest:** stat drops only, never dialogue or travel; the doctor line and Antibiotics are always on
+offer. **The clock stops in Dead Money, Old World Blues and Anchorage** (no way out and no cure inside; the cell's or
+worldspace's plugin decides), so a sickness caught before or inside them can't kill you there. Old World Gourmet's "never sick from food or drink" (perk-rework) plugs into the same
 check once the rework builds that perk (it isn't in NV + TTW's data). Corpse eating (perk-rework: open to everyone)
 calls the same roll with the Cannibal exemption when it's built.
 
 **How it's built (2026-11-30):** CoreOut.esp (`sickness()` in `tools/make_coreout_esp.py`): global COSick, the
-"Dirty water" marker MGEF, abilities COSickStage1-3, Antibiotics (COAntibiotics), lists COSickWaterList,
+"Dirty water" marker MGEF, abilities COSickStage1-3 (stage 4 keeps 3's), the Boiled Water recipe, Antibiotics (COAntibiotics), lists COSickWaterList,
 COSickMeatList, COSickHumanMeatList, COSickVerminList (195 bases), COSickGhoulList (181), COGroundBedList (16),
 COSickHealTopics (21), the doctor topic COSickCure + its INFO, the six dirty drink spells (WaterHeal2Good to
 5Terrible, Rads500, the Pitt's) with the marker added, and 3 Antibiotics in Julie Farkas's and Usanagi's vendor
@@ -250,7 +255,7 @@ SleepOpen/SleepClose (menu 1012), SickCure, SickDoc, SickHeal. Script form ids c
 list, so they follow it when branches merge.
 
 **In-game test list (sickness):**
-1. `player.setav endurance 1`, drink a Dirty Water a few times (35% each): "That water tasted wrong", then the
+1. `player.setav endurance 1`, drink a Dirty Water a few times (25-45% each): "That water tasted wrong", then the
    Pip-Boy effects show Wasteland Fever: Queasy (End -1, AP -10). `player.setav endurance 10`: never.
 2. Drink from a sink or river: "Dirty water" shows briefly in effects; at most one roll per game hour. A clean
    (purified) fountain: no marker.
@@ -259,8 +264,10 @@ list, so they follow it when branches merge.
    never rolls.
 5. Sleep on a floor mattress or bedroll (roll on waking), then in a proper bed (none); waiting without sleeping in a
    bed: none.
-6. While sick: `set gamedayspassed to gamedayspassed + 2` (or wait): Sick, then Fevered at day 4, "The fever breaks"
-   at day 6 with all stage abilities gone.
+6. While sick: wait or `set gamedayspassed to gamedayspassed + 2`: Sick, then Fevered at day 4, then at day 10 "The
+   fever is killing you" and 10 health lost per game hour (wait 3 hours: -30). Antibiotics then: all gone.
+6b. Sick in Dead Money or Old World Blues: the stage doesn't move however long you stay; back outside it carries on.
+6c. At a campfire with Survival 25 and a Dirty Water: Boiled Water makes a Purified Water; Survival 24: not listed.
 7. Talk to Doc Mitchell while sick with 100+ caps: "I've been feeling sick..." appears; it takes 100 caps and cures.
    Not sick, or under 100 caps: the line is hidden.
 8. Pay a doctor's normal heal service while sick: "The doctor treats your fever too."
