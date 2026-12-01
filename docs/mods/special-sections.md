@@ -229,7 +229,7 @@ follower quest scripts.
 - c. **Speech checks:** Charisma adds nothing; Speech alone decides them.
 - d. **Quest purchases keep vanilla prices**, so our markups never block a quest (list of such items to find
   when building the Economy package).
-## 5. Intelligence  — status: audited 2026-11-30, waiting on decisions
+## 5. Intelligence  — status: decided 2026-11-30; nothing new to build
 - **Body:** books are wasted on a dim mind (built), hard terminals and advanced medicine on Grim (built),
   skill points per level.
 - **Skills:** Medicine, Science.
@@ -256,10 +256,14 @@ Fallout 3 lines, some NV).
 2. Perk books are books: the Daddy's Boy/Girl book can't be read at Intelligence 3-4 (built reading gate).
 3. Medicine 50 gate vs quests that hand over Doctor's Bags / Super Stimpaks (story-break watch, unchanged).
 
-**Proposed decisions:** a. Keep the reading gate at 4 or lower, but **perk books are exempt** (they're quest/start
-rewards). b. Keep dumb dialogue as is (flavour, fits the gate). c. Chemistry stations as planned, later (own
-package with the Economy). d. Verify the skill-point formula in game (level up once at Int 3: 11 or 12 points).
-
+**Decisions (user, 2026-11-30):**
+- a. **The reading gate stays at Intelligence 4 or lower for everything, perk books included** (user: perk books
+  are affected by "can't read"). A starting character (Intelligence 3) must raise Intelligence to 5 to read
+  Daddy's Lessons or any perk book. Already built that way.
+- b. **Dumb dialogue stays** at Intelligence 4 or lower (vanilla `iDialogueDummySpeakThisIntOrBelow` 4).
+- c. Chemistry stations as planned, built later with the Economy package.
+- d. **Test:** level up once at Intelligence 3 and count the skill points (11 or 12 expected; TTW's
+  `iLevelUpSkillPointsBase` 8 may be ignored by the code).
 ## 6. Agility  — status: audited 2026-11-30, waiting on decisions
 - **Body:** no armor, light and medium armor, sneaking (heavier armor sneaks worse). Action Points
   (fAVDActionPointsMult 3, base 65).
