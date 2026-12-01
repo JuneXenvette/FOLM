@@ -787,7 +787,7 @@ UDF["Perks.gek"] = """; One perk every 3 levels (user, 2026-11-28; Stewie Tweaks
 ; 60, vanilla 30-50; nothing else sets it). The rest of the perks come from challenges, which grant them outright.
 ; No TTW names in here: without TTW this file must still compile (TTW's own global is in TTWPerks.gek).
 ; Strength section (2026-11-30): two hidden CoreOut.esp perks, given once per save (AddPerk is saved):
-; 000809 unarmed +0.2% per Strength point (yours), 00080A companion damage +1% per level (the companion list).
+; 000809 unarmed +0.2% per Strength point (yours), 00080A companion damage +1% per Charisma point, not Nerve's 5% (the companion list).
 ref rP
 
 Begin Function {}

@@ -13,8 +13,8 @@ What's in it:
   - CoreOutStrengthAbility (everyone): Melee damage +1 per point of base Strength above 5, -1 per point below.
 - Strength section perks (2026-11-30), built from vanilla's own entry-point layout (Slayer, Laser Commander):
   - COUnarmedStrength (hidden, player): unarmed damage x (1 + 0.002 x Strength), one entry per Strength value.
-  - COTeamDamage (hidden, player's companion list via AddPerk X 1): undoes the engine's +5% companion damage per
-    player level down to +1% per level: x (1 + 0.01 L) / (1 + 0.05 L), one entry per level 1-100.
+  - COTeamDamage (hidden, player's companion list via AddPerk X 1): vanilla's Nerve gives companions +5% damage
+    per point of the player's Charisma; this brings it to +1%: x (1 + 0.01 C) / (1 + 0.05 C), one entry per value.
   - Heavy Hitter / Quick Hands (level-up picks, one or the other): melee and unarmed damage, or attack speed, by
     Strength.
   - CoreOutGrimAbility (NPCs, Grim preset only): weapon skills (Guns, Energy Weapons, Big Guns) -3 per point of base
@@ -403,7 +403,7 @@ def perk_pass(data_dir):
 # function 3 = multiply value, tab count), PRKC tab + CTDA conditions, EPFT 1 (float), EPFD value, PRKF.
 EP_WEAPON_DAMAGE, EP_ATTACK_SPEED = 0, 43     # Calculate Weapon Damage (3 tabs), Modify Attack Speed (2 tabs)
 GET_AV, GET_LEVEL, GET_WEAPON_SKILL, HAS_PERK = 14, 80, 109, 449
-AV_MELEE_SKILL, AV_UNARMED_SKILL = 38, 45
+AV_MELEE_SKILL, AV_UNARMED_SKILL, AV_CHA = 38, 45, 8
 OR, LE, RUN_REF, PLAYER_REF = 0x01, 0xA0, 2, 0x14
 HEAVY_HITTER_PER_POINT = 0.02                 # +2% melee/unarmed damage per Strength point (Str 10: +20%)
 QUICK_HANDS_PER_POINT = 0.015                 # +1.5% melee/unarmed attack speed per Strength point (Str 10: +15%)
@@ -440,8 +440,8 @@ def strength_perks():
     hidden = [0, 0, 1, 0, 1]                  # trait no, level 0, 1 rank, not playable, hidden
     unarmed = [entry(EP_WEAPON_DAMAGE, 3, 1 + 0.002 * s, owner=[cond(GET_AV, s, AV_STR)],
                      weapon=[cond(GET_WEAPON_SKILL, 1, AV_UNARMED_SKILL)]) for s in range(1, 11)]
-    team = [entry(EP_WEAPON_DAMAGE, 3, (1 + 0.01 * lv) / (1 + 0.05 * lv),
-                  owner=[cond(GET_LEVEL, lv, run=RUN_REF, ref=PLAYER_REF)]) for lv in range(1, 101)]
+    team = [entry(EP_WEAPON_DAMAGE, 3, (1 + 0.01 * c) / (1 + 0.05 * c),
+                  owner=[cond(GET_AV, c, AV_CHA, run=RUN_REF, ref=PLAYER_REF)]) for c in range(1, 11)]
     pick = [0, 6, 1, 1, 0]                    # level-up pick from level 6, 1 rank, playable
     need = [cond(GET_AV, 5, AV_STR, GE)]      # Strength 5
     hh = [entry(EP_WEAPON_DAMAGE, 3, 1 + HEAVY_HITTER_PER_POINT * s, owner=[cond(GET_AV, s, AV_STR)],
@@ -452,7 +452,7 @@ def strength_perks():
         perk_rec("COUnarmedStrength", "CoreOut: Strength (unarmed)", "Unarmed damage +0.2% per point of Strength.",
                  hidden, [], unarmed),
         perk_rec("COTeamDamage", "CoreOut: companion damage",
-                 "Companions gain +1% damage per player level (the game's own is +5%).", hidden, [], team),
+                 "Companions gain +1% damage per point of your Charisma (the game's own Nerve is +5%).", hidden, [], team),
         perk_rec("COHeavyHitter", "Heavy Hitter",
                  "You put your whole back into it. Melee and unarmed attacks do +2% damage per point of Strength. "
                  "You can't also have Quick Hands.", pick,
@@ -516,7 +516,7 @@ def check(dst):
     assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27}, counts
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
-    assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 100, "COHeavyHitter": 10, "COQuickHands": 10}, mine
+    assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10}, mine
     for r in by[b"MGEF"]:
         flags = struct.unpack_from("<I", next(s.data for s in r.subrecords if s.type == b"DATA"))[0]
         assert flags & DETRIMENTAL

@@ -63,8 +63,8 @@ raise the vanilla half and unlock weapons, but not CoreOut's half (base value).
 4. **Story-break watch at Str 3:** the NV start kit is fine (Varmint Rifle 3, 9mm 2). In TTW the Vault 101 10mm
    Pistol is the NV form (Str 4): a Strength 3 Lone Wanderer can't fire it during Escape!. Not a block (the
    quest doesn't need it; the BB gun and melee are exempt), but the player should hear why.
-5. **Found in passing (Charisma/General):** companions deal **+5% damage per player level** (engine, hard-coded).
-   With CoreOut's level cap of 100 that's 6x at the top (vanilla cap 50: 3.5x). Noted for the Charisma section.
+5. **Found in passing (Charisma):** companions deal **+5% damage per point of your Charisma** (vanilla's Nerve,
+   hard-coded). First written up as "per level", which was a misread (see i).
 
 **How the two new perks can work:** damage = more Melee/Unarmed Damage per Strength point (an ability with one
 effect per Strength value, like ours); speed = the perk "attack speed" entry point (what Slayer uses) with a
@@ -90,9 +90,11 @@ condition per Strength value. Both are plain data, no script.
   2026-11-30). Built (untested): the player gets carry weight -100 (women) or -80 (men, whose +1 Strength already
   adds 10), in Sex.gek, tracked in aux COCw. Sex differences off: -100 for everyone. A script change on the player,
   not the game setting, so NPCs and companions keep vanilla carry weight.
-- i. **Companion damage: +1% per player level** (not the engine's 5%; user, 2026-11-30). The 5% is a number
-  inside the game's code. Built (untested): hidden perk COTeamDamage (00080A) on the player's companion list
-  (`AddPerk X 1`), damage x (1 + 0.01 L) / (1 + 0.05 L) per player level 1-100. At level 100: 2x instead of 6x.
+- i. **Companion damage: +1%, not 5%** (user, 2026-11-30). **Correction (same day):** the engine's +5% is per
+  point of the player's **Charisma** (vanilla's Nerve), not per level; the first read took actor value 8 for the
+  level. Built (untested): hidden perk COTeamDamage (00080A) on the companion list (`AddPerk X 1`), damage
+  x (1 + 0.01 C) / (1 + 0.05 C) per Charisma value: Charisma 10 gives +10% instead of +50%. Nerve shows up in two
+  places in the code (damage calc and the hit data); if companions still hit hard in testing, it's applied twice.
 - j. **The two new perks (built, untested; names and numbers are Claude's proposal, user to confirm in test):**
   **Heavy Hitter** (00080B): melee and unarmed damage +2% per Strength point (Str 10: +20%). **Quick Hands**
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
@@ -127,8 +129,8 @@ condition per Strength value. Both are plain data, no script.
   Triumph Of The Bear.
 - **Gates:** quest purchases vs. markups (lock their prices?); haggle line on vendors in special dialogue states;
   Speech + Charisma could double-gate quest checks.
-- **Open:** quest purchase prices; Speech's second stat; companion damage set to +1% per level
-  (decided in the Strength section, item i).
+- **Open:** quest purchase prices; Speech's second stat; companion damage (Nerve) set to +1% per Charisma
+  point (decided in the Strength section, item i).
 
 ## 5. Intelligence  — status: waiting
 - **Body:** books are wasted on a dim mind (built), hard terminals and advanced medicine on Grim (built),
