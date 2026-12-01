@@ -141,7 +141,11 @@ job is **how far away enemies show up on the compass**. NPC Perception also feed
 - c. **Traps are deadly: one-hit kills** (user, 2026-11-30), on both presets, no Perception spotting bonus.
   Not built. How: raise the damage on the trap records themselves (trap weapons such as shotgun and dart traps,
   the explosions of mines, grenade bouquets and gas traps, bear traps' scripted damage), found by a search of
-  NV + TTW data. Story-break watch: traps a quest forces you through (Vault 34, Dead Money's bomb collars are not
+  NV + TTW data. **Finding (2026-11-30):** traps are mostly scripted activators that fire shared explosions (the
+  same ones your own mines use), scripted damage (bear traps) and physics hits (swinging logs), so raising numbers
+  in data would also make the player's mines deadly. Plan instead: a hit handler on the player that kills when
+  the hit comes from a trap (trap activator as the source, or a trap weapon); bear traps need their script read.
+  Story-break watch: traps a quest forces you through (Vault 34, Dead Money's bomb collars are not
   traps) must stay survivable with care; a disarmed trap is always safe.
 - d. **Perception perks stay as perk-rework.md decided** (user, 2026-11-30); each ships with its system package.
 
@@ -190,8 +194,9 @@ Endurance point (dialogue condition). Hardcore needs are game settings: `fHCStar
   sickness effects themselves are to set when building.
 - c. **Needs by the hour:** sleep builds faster at night (not with Night Person), thirst climbs faster at midday,
   hunger drains 20% slower at Survival 100, Cyborg slows all needs 5%, needs run at half rate in Dead Money (it
-  takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and thirst's rate every game hour.
-  Not built.
+  takes your food). By script: set `fHCStarvationRate`, `fHCSleepDeprivationRate` and `fHCDehydrationRate` every
+  game hour. Not built: the engine source never reads these three directly, so which way they go (higher =
+  faster or slower) needs one console test first: `setgs fHCDehydrationRate 500`, wait an hour, watch H2O.
 - d. **Implants:** Doc Usanagi keeps one per Endurance point (3 at the start). Nothing to build.
 ## 4. Charisma  — status: decided 2026-11-30 (companion bonuses: later)
 - **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion bonuses (later; no limit).
@@ -308,7 +313,9 @@ reads Agility. Governs **Guns and Sneak**. Sneak: armor matters only through boo
   **Heavy armor at Agility below 5: sneak -50** (coreout.md's "nearly impossible"; it was listed as built but
   wasn't). Built (untested): CoreOutArmorAbility on every human race, so NPCs too.
 - d. Creatures, mutants and ghouls detect you easily, your own companions excluded (proposal, not objected to).
-  Not built.
+  Not built. Creatures aren't races, so no race ability reaches them; the engine's detection formula
+  (Actor::GetDetectionLevelAgainstActor: detector Perception, light, distance, armor, boot weight, two perk hooks)
+  needs a careful read to find the right lever before building.
 ## 7. Luck  — status: audited (formulas found)
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
