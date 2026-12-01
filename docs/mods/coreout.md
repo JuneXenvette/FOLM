@@ -107,7 +107,7 @@ scripts under CoreOut's folder, its record and settings kept (players who had HS
 - GrimOut 2.0 (personal) keeps the adult parts and switches an automatic preset to Grim.
 - Conflict Patch: race `SPLO` merges as a list, also when the winning race has none.
 
-Not built yet from the table above: Endurance (survival needs), Charisma (companion limit), Agility (sneaking in
+Not built yet from the table above: Endurance (survival needs), Charisma (companion bonuses, later), Agility (sneaking in
 heavy armor), Luck (capture), and the Grim skill barriers for Explosives and Science.
 
 Checks after the test session: NPC stat effects (`GetAV` in the console), the start prompt (new game), the preset
