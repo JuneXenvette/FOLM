@@ -69,7 +69,7 @@ see [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in
 | ✅ Tested | NVForever v0.9.1 started from FOLM (base game; not yet with mods); Linux Mint 22 (Cinnamon, X11), Steam + Proton 10 / GE-Proton, New Vegas + TTW 3.4, Fallout 3 GOTY + FOSE, AMD GPU (RADV); FOLM's Flatpak on Mint 22.1 (built and run, without the optional tools) |
 | ❓ Not tested | Other distros (the AppImage needs glibc 2.28+: Ubuntu 20.04+, Debian 10+, Fedora 29+, Arch...; checked from its libraries, not run there), Wayland, NVIDIA, Steam Deck, Flatpak and Snap Steam (found and started in tests, not with the real thing). Details and how each was checked: [docs/linux-distros.md](docs/linux-distros.md) |
 | ⚠️ Lightly tested | Fallout 3 beyond the start of the game (no long playthrough yet); xEdit and xLODGen from the Tools tab (built and unit-tested, not yet tried on a real game); the low-memory save (tested against a stand-in for the game, not yet in a real session) |
-| 🧪 New, not tried on a real mod yet | BAIN wizard scripts (`wizard.txt`: tested with scripts written like real FNV packages); NVForever with mods (started from FOLM on the base game, v0.9.1) |
+| 🧪 New, not tried on a real mod yet | BAIN wizard scripts in a real FNV mod (Wrye Bash's own 1,157-line Wizard Demo runs through FOLM, every option but one experimental line); NVForever with mods (started from FOLM on the base game, v0.9.1) |
 | ❌ Not supported yet | Nexus Collections, the FO3 → NV converter (only its check report works), Windows (planned) |
 
 ## What's new in 1.3.0

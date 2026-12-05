@@ -2,6 +2,16 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## Next version (not released yet)
+
+### Fixed
+- **BAIN wizards, tried on a real one** (Wrye Bash's BAIN Wizard Demo, 1,157 lines): "simple" packages
+  (files at the top with a `Wizard.txt`, no numbered folders) now run their wizard instead of installing
+  every plugin; the wizard's own `Wizard.txt` and `Wizard Images` aren't installed; a commented-out line
+  ending in `\` no longer swallows the next line; a broken line only stops the wizard if it's reached;
+  `EditINI('a.ini', ...)` call style, unset names, `int()`/`float()` of text and `CompareNVSEVersion` (and
+  the other games' names) work as in Wrye Bash.
+
 ## 1.3.0
 
 ### New

@@ -115,6 +115,8 @@ def _quiet(*a):
     pass
 
 
+WIZARD_FILES = ("wizard.txt", "wizard images")       # a BAIN wizard's own files: not installed
+
 class Manager:
     """One edition's setup: game paths, named profiles, staged mods."""
 
@@ -621,7 +623,9 @@ class Manager:
                 raise FolmError(str(e))
             root = os.path.join(tmp, r["data_root"]) if r["data_root"] else tmp
             wiz = self._run_bain_wizard(root, r, opts, chooser, log) if r.get("wizard") else None
-            if wiz is not None:
+            if r.get("simple"):
+                names = [""]                                  # a simple package is one package: all of it
+            elif wiz is not None:
                 names = wiz.packages()
                 if not names:
                     raise FolmError("the wizard chose no packages, so there's nothing to install")
@@ -633,13 +637,15 @@ class Manager:
                 kids = {k.lower(): k for k in os.listdir(src)}
                 if "data" in kids and os.path.isdir(os.path.join(src, kids["data"])):
                     src = os.path.join(src, kids["data"])     # a package that mirrors the game folder
-                shutil.copytree(src, dest, dirs_exist_ok=True)
+                shutil.copytree(src, dest, dirs_exist_ok=True,
+                                ignore=lambda d, fs, top=src: {f for f in fs if f.lower() in WIZARD_FILES}
+                                if d == top else set())
         notes = ""
         if wiz is not None:
             notes = self._apply_bain_wizard(dest, wiz, log)
         tidy = nvcase.Fixer(lowercase=False)
         tidy.fix_dir(dest)
-        log(f"  BAIN: installed {', '.join(names)}")
+        log("  BAIN: installed the package" if names == [""] else f"  BAIN: installed {', '.join(names)}")
         choices = {"BAIN/Packages": names}
         if wiz is not None:
             choices.update(wiz.choices)

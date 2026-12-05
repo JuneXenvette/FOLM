@@ -193,6 +193,11 @@ def classify(files, dirs, source_name=""):
         if wizard:
             r["wizard"] = pre + wizard
             r["notes"] = "BAIN package with a wizard: FOLM asks its questions"
+    elif r["type"] == "unknown" and wizard and not bain and (
+            any(k in DATA_DIRS for k in kids) or any(k.endswith(DATA_FILE_EXTS) for k in kids)):
+        # a "simple" BAIN package: the Data files at the top, with a wizard that picks plugins, INI edits...
+        r.update(type="bain", options=[""], data_root=prefix, wizard=pre + wizard, simple=True,
+                 notes="BAIN package with a wizard: FOLM asks its questions")
 
     # Plain data / game-root
     if r["type"] == "unknown":

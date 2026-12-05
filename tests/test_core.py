@@ -1600,7 +1600,7 @@ SelectSubPackage "20 Large"
             self.run_wiz('If CompareGameVersion("1.5") < 0\n    Cancel "Needs a newer game"\nEndIf',
                          env={"versions": {"game": "1.4.0.525"}})
         for bad, where in (('SelectSubPackage "99 Nope"', "line 1"), ("If 1\nSelectAll", "line 1"),
-                           ("\n\nfoo bar", "line 3"), ("x = y + 1", "line 1"), ("While 1\nEndWhile", "looping")):
+                           ("\n\nfoo bar", "line 3"), ("x = (1 + 2", "line 1"), ("While 1\nEndWhile", "looping")):
             with self.assertRaises(bainwizard.WizardError) as cm:
                 self.run_wiz(bad)
             self.assertIn(where, str(cm.exception))
@@ -1666,6 +1666,60 @@ SelectSubPackage "20 Large"
                             log=said.append)
         self.assertTrue(any("wizard couldn't run" in x and "line 1" in x for x in said))
         self.assertEqual(sorted(os.listdir(os.path.join(m.mods_dir, name))), ["A.esp", "B.esp"])
+
+    def test_what_a_real_wizard_needed(self):
+        """Found by running Wrye Bash's own BAIN Wizard Demo (Nexus Oblivion 38857) on 2026-12-05."""
+        text = "\n".join([
+            ';; SelectOne "an old question, commented out",\\',     # a comment ending in \\ isn't continued
+            'SelectMany "Test:", "|A", "", "", "Broken", "", ""',
+            '    Case "A"',
+            "        EditINI('TestPack.ini', 'General', 'bFoo', 1)",   # a command written like a call
+            '        v = NeverSet',                                    # an unset name is empty
+            '        Note "v=" + str(v) + " i=" + str(int("3.4")) + " f=" + str(float("Barq\'s"))',
+            '        If CompareNVSEVersion("6.0") >= 0',              # each game's own name works
+            '            Note "nvse ok"',
+            '        EndIf',
+            '        Break',
+            '    Case "Broken"',
+            '        If something is wrong. \\n Note "x"',           # unreadable, but only fails if reached
+            '        Break',
+            'EndSelect'])
+        from folm_core import bainwizard
+        r, asked = self.run_wiz(text, env={"versions": {"se": "6.4.9"}})
+        self.assertEqual([g["name"] for g in asked], ["Test:"])
+        self.assertEqual(r.ini_edits, [("TestPack.ini", "General", "bFoo", "1")])
+        self.assertEqual(r.notes, ["v= i=3 f=0.0", "nvse ok"])
+        with self.assertRaises(bainwizard.WizardError) as cm:
+            self.run_wiz(text, {"Test:": ["Broken"]})
+        self.assertIn("line 12", str(cm.exception))
+
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_simple_package_with_a_wizard(self):
+        """Data files at the top with a wizard.txt beside them (no numbered folders): the wizard picks the
+        plugins; the wizard's own files aren't installed."""
+        old = {k: os.environ.get(k) for k in ("FOLM_HOME", "FOLM_OFFLINE")}
+        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+                                 for k, v in old.items()])
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        from folm_core import detect
+        from folm_core.manager import Manager
+        self.write("game/Data/FalloutNV.esm", _tes4(master=True))
+        m = Manager("courier")
+        m.init(game_dir=os.path.join(self.tmp, "game"), prefix=os.path.join(self.tmp, "pfx"))
+        z = os.path.join(self.tmp, "Simple-1-0.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("Wizard.txt", 'DeSelectAllEspms\nSelectEspm "Main.esp"\nNote "Thanks"\n')
+            zf.writestr("Main.esp", _tes4("FalloutNV.esm"))
+            zf.writestr("Optional.esp", _tes4("FalloutNV.esm"))
+            zf.writestr("Textures/a.dds", "a")
+            zf.writestr("Wizard Images/pic.png", "img")
+        info = detect.detect(z)
+        self.assertEqual((info["type"], info.get("simple"), info["options"]), ("bain", True, [""]))
+        name, _ = m.install(z, "Simple")
+        d = os.path.join(m.mods_dir, name)
+        self.assertEqual(sorted(deploy.walk_rel(d)), ["Main.esp", "Textures/a.dds"])
+        self.assertIn("Thanks", m.mod(name)["notes"])
 
 
 class CommandLine(unittest.TestCase):

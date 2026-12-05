@@ -102,3 +102,9 @@ and Quick Start puts the character outside Vault 101.
 | Command Extender | | Nexus | data | ✅ | ✅ loads | |
 | Delay DLC Plus Updated - ENG | 1.0 | Nexus 25573 | data | ✅ | ✅ loads | |
 | FO3 Quick Start | 1.0 | Nexus 24644 | data | ✅ | ✅ intro skipped | |
+
+## BAIN wizards, checked 2026-12-05
+
+| Package | State | Notes |
+|---|---|---|
+| BAIN Wizard Demo 292, simple structure (Nexus Oblivion 38857; Wrye Bash's own wizard showcase, 1,157 lines) | ✅ runs | Default answers and every test option, through FOLM's install. The one exception is its "OBSE Plugins Check" branch: an experiment in `Exec` that its own author marks as not working. Five fixes came from it (CHANGELOG, next version) |

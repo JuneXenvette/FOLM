@@ -106,18 +106,28 @@ def lines_of(text):
     for n, raw in enumerate(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"), 1):
         line = raw.rstrip()
         if not buf:
+            if line.lstrip().startswith(";"):            # a comment line: never continued, even if it ends in \
+                continue
             start = n
         if line.endswith("\\") and not line.endswith("\\\\"):
             buf += line[:-1] + " "
             continue
         buf += line
-        toks = tokenize(buf, start)
+        out.extend(_tokens_or_bad(buf, start))
         buf = ""
-        if toks:
-            out.append((start, toks))
     if buf.strip():
-        out.append((start, tokenize(buf, start)))
+        out.extend(_tokens_or_bad(buf, start))
     return out
+
+
+def _tokens_or_bad(line, n):
+    """A line's tokens; a line FOLM can't read becomes a "bad" statement that fails only if the wizard
+    reaches it (Wrye Bash reads lines as it runs them, so a broken line in an unused branch is harmless)."""
+    try:
+        toks = tokenize(line, n)
+    except WizardError as e:
+        return [(n, [("bad", str(e))])]
+    return [(n, toks)] if toks else []
 
 
 # ------------------------------------------------------------------ expressions
@@ -147,7 +157,16 @@ class Expr:
         return self.i >= len(self.t)
 
     def args(self):
-        """A comma-separated list to the end of the line."""
+        """A comma-separated list to the end of the line. Commands may also be written like calls,
+        EditINI('a.ini', 'General', 'key', 0): parentheses around the whole list are dropped."""
+        if self.t and self.t[0] == ("op", "(") and self.t[-1] == ("op", ")"):
+            depth = 0
+            for k, (kind, text) in enumerate(self.t):
+                depth += (text == "(") - (text == ")") if kind == "op" else 0
+                if depth == 0:
+                    break
+            if k == len(self.t) - 1:                      # the first "(" closes at the very end
+                self.t = self.t[1:-1]
         out = [] if self.at_end() else [self.expr()]
         while not self.at_end() and self.peek()[1] == ",":
             self.take(",")
@@ -244,7 +263,7 @@ class Expr:
                 return list(self.w.packages)
             if low in self.w.vars:
                 return self.w.vars[low]
-            raise WizardError(f"line {self.n}: {text} isn't set")
+            return ""                                     # never set: empty, as Wrye Bash runs such scripts
         raise WizardError(f"line {self.n}: unexpected {text!r}")
 
 
@@ -497,6 +516,8 @@ class Wizard:
 
     # ---------------------------------------------------------- plain statements
     def s_do(self, n, toks):
+        if toks[0][0] == "bad":
+            raise WizardError(toks[0][1])
         c = _cmd(toks)
         rest = toks[1:]
         if c in ("break", "continue", "return"):
@@ -610,7 +631,11 @@ class Wizard:
         low = name.lower()
         versions = self.env.get("versions", {})
         cmp_key = {"comparegameversion": "game", "compareobversion": "game", "comparesversion": "se",
-                   "compareseversion": "se", "comparegeversion": "ge", "comparewbversion": "wb"}
+                   "compareseversion": "se", "comparegeversion": "ge", "comparewbversion": "wb",
+                   # each game's own names, as wizards written for it use them
+                   "comparefoversion": "game", "comparefnvversion": "game", "comparenvversion": "game",
+                   "compareobseversion": "se", "comparefoseversion": "se", "comparenvseversion": "se",
+                   "compareskseversion": "se", "compareobgeversion": "ge", "comparefogeversion": "ge"}
         try:
             if low in cmp_key:
                 have = versions.get(cmp_key[low])
@@ -622,10 +647,12 @@ class Wizard:
                 return self.env.get("espm_status", lambda p: -1)(str(a[0]))
             if low == "str":
                 return str(a[0])
-            if low == "int":
-                return int(float(a[0])) if a[0] != "" else 0
-            if low == "float":
-                return float(a[0]) if a[0] != "" else 0.0
+            if low in ("int", "float"):                   # Wrye Bash: 0 when it isn't a number
+                try:
+                    v = float(a[0])
+                except (TypeError, ValueError):
+                    v = 0.0
+                return int(v) if low == "int" else v
             if low == "len":
                 return len(a[0])
             if low == "lower":
