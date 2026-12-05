@@ -24,7 +24,7 @@ import json
 import os
 import struct
 
-from .esp import Group, Plugin, Record, Subrecord, build_subrecords
+from .esp import Plugin, Record, Subrecord, build_subrecords
 
 TTW_ESM = "TaleOfTwoWastelands.esm"
 HARDCODED = 0x800
