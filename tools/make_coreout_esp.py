@@ -93,7 +93,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "COSickWaterList", "COSickMeatList", "COSickHumanMeatList", "COSickVerminList", "COSickGhoulList",
      "COGroundBedList", "COSickHealTopics", "COSickCure", "COSickCureInfo", "CORecipeBoilWater",
      "CORecipeVendWater", "CORecipeVendAntibiotics",
-     "COSickDrinkSpells", "COCleanCells", "COCleanWorlds", "COCleanMarkers"])}
+     "COSickDrinkSpells", "COCleanCells", "COCleanWorlds", "COCleanMarkers",
+     # easter eggs (docs/mods/easter-eggs.md, 2026-12-05)
+     "COMailPackage", "COWaterChip", "COWaterPurifier"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -209,7 +211,7 @@ def header(n):
 
 
 def build(nv_path, ttw_path, dst):
-    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF)}
+    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
     ttw_masters = read_masters(ttw_path)
     if ttw_masters != MASTERS[:-1]:
@@ -290,12 +292,14 @@ def build(nv_path, ttw_path, dst):
     perk = perk + strength_perks() + [heavy_armor_perk()]
     sick = sickness(win)
     del win
+    eggs = easter_eggs(src)
     g = next(x for x in groups if x.label == b"GLOB")
     g.children.append(glob("COSick"))
     g = next(x for x in groups if x.label == b"SPEL")
     g.children += sick["SPEL"]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
-                             (b"ALCH", [book] + sick["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"], b"ALCH"),
+                             (b"MISC", eggs["MISC"], b"CONT"),
+                             (b"ALCH", [book] + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"], b"ALCH"),
                              (b"FLST", lists + sick["FLST"], b"DIAL"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
         g = Group(typ, 0, 0, 0, 0, 0)
@@ -907,6 +911,75 @@ def sickness(win):
     return out
 
 
+# ---- Easter eggs (docs/mods/easter-eggs.md, user 2026-12-05; only with Wild Wasteland, the scripts check) ----
+# "Undeliverable": the Mojave Express office in Primm holds a package for Vault 13 from December 5, 7:21 AM (the
+# Vault Dweller left on December 5, 2161, 7:21 AM). The package and the purifier are aid items like the perk book
+# (copies of a skill magazine, effects removed), so CoreOut's scripts see them used (OnUseAidItem) and hand them
+# back; the choice window and the purifying are scripts (Package.gek, PkgPick.gek, Purify.gek in make_coreout.py).
+EGG_BOX = 0x166D50                             # BoxCase9mm: a small box (model, icon)
+EGG_GADGET = 0x022109                          # SensorModule: a gadget (model, icon)
+EGG_CHIP = 0x1554ED                            # VHDOverrideChip, a chip MISC item to copy
+EGG_SOURCES = (EGG_BOX, EGG_GADGET, EGG_CHIP)
+EGG_ITEMS = [  # name, shown name, value, weight, model from
+    ("COMailPackage", "Undelivered Package (Vault 13)", 0, 3.0, EGG_BOX),
+    ("COWaterPurifier", "Portable Water Purifier", 150, 2.0, EGG_GADGET),
+]
+CHIP_NAME, CHIP_VALUE, CHIP_WEIGHT = "Water Purification Chip (Vault 13)", 0, 5.0
+LOOKS = (b"MODL", b"MODT", b"ICON", b"MICO")
+
+
+def _named(subs, name, full):
+    out = []
+    for s in subs:
+        if s.type == b"EDID":
+            s = Subrecord(b"EDID", z(name))
+        elif s.type == b"FULL":
+            s = Subrecord(b"FULL", z(full))
+        out.append(s)
+    return out
+
+
+def easter_eggs(src):
+    out = {"ALCH": [], "MISC": []}
+    for name, full, value, weight, look in EGG_ITEMS:
+        r, subs = copy(src[MAGAZINE], ID[name])
+        looks = [Subrecord(s.type, s.data) for s in src[look].subrecords if s.type in LOOKS]
+        keep, placed = [], False
+        for s in _named(subs, name, full):
+            if s.type in (b"EFID", b"EFIT", b"CTDA"):
+                continue
+            if s.type == b"OBND":                     # bounds of the new model
+                s = next(Subrecord(b"OBND", x.data) for x in src[look].subrecords if x.type == b"OBND")
+            if s.type in LOOKS:
+                if not placed:
+                    keep += looks
+                    placed = True
+                continue
+            if s.type == b"ENIT":
+                d = bytearray(s.data)
+                struct.pack_into("<i", d, 0, value)
+                s = Subrecord(b"ENIT", bytes(d))
+            elif s.type == b"DATA":
+                s = Subrecord(b"DATA", struct.pack("<f", weight))
+            keep.append(s)
+        assert placed, name
+        r.raw = build_subrecords(keep)
+        r._subs = None
+        out["ALCH"].append(r)
+    r, subs = copy(src[EGG_CHIP], ID["COWaterChip"])
+    keep = []
+    for s in _named(subs, "COWaterChip", CHIP_NAME):
+        if s.type == b"SCRI":
+            continue                                  # no quest script on ours
+        if s.type == b"DATA":
+            s = Subrecord(b"DATA", struct.pack("<if", CHIP_VALUE, CHIP_WEIGHT))
+        keep.append(s)
+    r.raw = build_subrecords(keep)
+    r._subs = None
+    out["MISC"].append(r)
+    return out
+
+
 def _efid_iter(subs, efid):
     it = iter(efid)
     for s in subs:
@@ -968,6 +1041,12 @@ def check(dst):
             assert struct.unpack_from("<Ii", d, 64) == (0, 50), d      # value modifier, Night Eye
         else:
             assert struct.unpack_from("<I", d)[0] & DETRIMENTAL
+    items = {r.form_id: r for r in by[b"ALCH"] + by[b"MISC"]}
+    for name, full, value, weight, _ in EGG_ITEMS + [("COWaterChip", CHIP_NAME, CHIP_VALUE, CHIP_WEIGHT, 0)]:
+        subs = items[ID[name]].subrecords
+        assert next(s.data for s in subs if s.type == b"FULL") == z(full), name
+        assert not any(s.type in (b"EFID", b"SCRI") for s in subs), name
+        assert any(s.type == b"MODL" for s in subs), name
     mesg = by[b"MESG"][0]
     assert mesg.form_id == PROMPT
     assert [s.data for s in mesg.subrecords if s.type == b"ITXT"] == [z(b) for b in BUTTONS]

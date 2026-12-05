@@ -129,7 +129,11 @@ Call (CompileScript "CoreOut\SickReg.gek")
 SetGameMainLoopCallback (CompileScript "CoreOut\SickLoop.gek") 1 60 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\SleepOpen.gek") 1 1012
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\SleepClose.gek") 1 1012
-"""
+SetGameMainLoopCallback (CompileScript "CoreOut\Mail.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Winter.gek") 1 300 1
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\Package.gek") 1 (GetFormFromMod "CoreOut.esp" "{pkg}")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\Purify.gek") 1 (GetFormFromMod "CoreOut.esp" "{pur}")
+""".replace("{pkg}", f"{esp.ID['COMailPackage'] & 0xFFFFFF:06X}").replace("{pur}", f"{esp.ID['COWaterPurifier'] & 0xFFFFFF:06X}")
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
 Call (CompileScript "CoreOut\Perks.gek")
@@ -1453,6 +1457,7 @@ End
 
 UDF["Open.gek"] = """; Pause menu opened: show this save's choices on the CoreOut page.
 int iMenuID
+string_var sLine
 
 Begin Function {iMenuID}
     if eval (IsFormValid (player.GetParentCell)) == 0
@@ -1463,6 +1468,12 @@ Begin Function {iMenuID}
     AuxStringMapSetFlt "CoreOut" "pace" (player.AuxVarGetFlt "GOPace")
     AuxStringMapSetFlt "CoreOut" "wreq" (player.AuxVarGetFlt "GOWReq")
     AuxStringMapSetFlt "CoreOut" "compass" (player.AuxVarGetFlt "COCmp")
+    if eval (player.AuxVarGetFlt "COWinter") > 0               ; easter egg (Winter.gek): shown once it has happened
+        let sLine := sv_Construct "Times Wished for a Nuclear Winter: %.0f" (player.AuxVarGetFlt "COWinter")
+        AuxStringMapSetStr "CoreOut" "winter" (sLine)
+    else
+        AuxStringMapSetStr "CoreOut" "winter" " "
+    endif
 End
 """
 
@@ -1494,6 +1505,196 @@ Begin Function {}
         endif
     loop
     PrintC "CoreOut: compile check done, %g failed" iBad
+End
+"""
+
+
+# ---- Easter eggs (docs/mods/easter-eggs.md, user 2026-12-05): only with the Wild Wasteland trait ----
+WILD_WASTELAND = '(GetFormFromMod "FalloutNV.esm" "0ED568")'
+MAIL_CELL = "0D70E2"            # PrimmNashResidence: Johnson and Ruby Nash's house, the Mojave Express office in Primm
+MAIL_HOUR = 7 + 21 / 60         # December 5, 7:21 AM: the Vault Dweller leaves Vault 13 (2161)
+PURIFY_GRIM = 3                 # Grim: bottles a game day (CoreOut's thirst is about three a day); Core: no limit
+WINTER_DAYS = 7                 # at most once a game week
+WINTER_NEED = 400               # thirst, hunger, sleep: 400+ is the second Hardcore stage
+WINTER_HEALTH = 0.25
+WINTER_BAD = 3                  # this many bad things at once
+WINTER_LINE = "You catch yourself wishing for a nuclear winter. At least it'd be cool."
+PACKAGE_TEXT = ("A Vault-Tec water purification chip, still in its foam.%r%r"
+                "ATTN: Overseer, Vault 13. URGENT: 150 DAYS.%r"
+                "Status: delivery attempt failed (120 years).%r"
+                "Do not open near time portals.%r%r"
+                "Vault 13 got its chip in the end. The courier who carried this one never made it, "
+                "and there's no one left to sign for it now.")
+PACKAGE_LOW = "%r%r(With Repair 50 you could make something of this.)"
+PACKAGE_BUTTONS = "|Keep it as it is|Leave it for now"
+PACKAGE_REWIRE = "|Rewire it into a water purifier (Repair 50)"
+MAIL_TEXT = ("On the Mojave Express counter sits a package nobody ever claimed. Under the dust the label still reads: "
+             "Vault 13, URGENT. You're the only courier here. You take it.")
+
+
+def mail_gek():
+    return f"""; Easter egg (Wild Wasteland): from December 5, 7:21 AM (the Vault Dweller left Vault 13 on December 5, 2161, at
+; 7:21 AM, with 150 days of water), the Mojave Express office in Primm holds an undelivered package for Vault 13.
+; Player aux var COMail: 0 not yet, 1 the date has come, 2 delivered (once per save). Every 300 frames.
+ref rC
+
+Begin Function {{}}
+    if MenuMode
+        return
+    endif
+    if eval (player.AuxVarGetFlt "COMail") >= 2
+        return
+    endif
+    if eval (player.HasPerk {WILD_WASTELAND}) == 0
+        return
+    endif
+    if eval (player.AuxVarGetFlt "COMail") == 0
+        if eval (GameYear >= 2282) || (GameMonth == 11 && (GameDay > 5 || (GameDay == 5 && GameHour >= {MAIL_HOUR:.4f})))
+            player.AuxVarSetFlt "COMail" 1
+        endif
+        return
+    endif
+    let rC := GetFormFromMod "FalloutNV.esm" "{MAIL_CELL}"
+    if eval (player.GetParentCell) != rC
+        return
+    endif
+    player.AuxVarSetFlt "COMail" 2
+    player.AddItem {co_form("COMailPackage")} 1 1
+    MessageBoxEx "{MAIL_TEXT}"
+End
+"""
+
+
+def package_gek():
+    return f"""; Easter egg: the Vault 13 package was opened (used from the Pip-Boy's Aid list). Using it never uses it up: it's
+; handed back, and the choice (PkgPick.gek) takes it. Repair 50 adds the rewire button (last, so the indexes hold).
+ref rItem
+
+Begin Function {{rItem}}
+    player.AddItem rItem 1 1
+    if eval (player.GetAV Repair) >= 50
+        MessageBoxExAlt (CompileScript "CoreOut\\PkgPick.gek") "{PACKAGE_TEXT}{PACKAGE_BUTTONS}{PACKAGE_REWIRE}"
+    else
+        MessageBoxExAlt (CompileScript "CoreOut\\PkgPick.gek") "{PACKAGE_TEXT}{PACKAGE_LOW}{PACKAGE_BUTTONS}"
+    endif
+End
+"""
+
+
+def pkgpick_gek():
+    return f"""; Easter egg: the package's choice. 0 keep the chip as it is, 1 leave it for now, 2 rewire it (Repair 50 only).
+int iButton
+ref rPkg
+
+Begin Function {{iButton}}
+    if iButton == 1
+        return
+    endif
+    let rPkg := {co_form("COMailPackage")}
+    if eval (player.GetItemCount rPkg) < 1
+        return
+    endif
+    player.RemoveItem rPkg 1 1
+    if iButton == 2
+        player.AddItem {co_form("COWaterPurifier")} 1 1
+        MessageEx "You rewire the old chip into a portable water purifier. It still hums."
+    else
+        player.AddItem {co_form("COWaterChip")} 1 1
+        MessageEx "You keep the Vault 13 water chip, foam and all."
+    endif
+End
+"""
+
+
+def purify_gek():
+    return f"""; Easter egg: the portable water purifier was used. All your Dirty Water becomes Purified Water, no campfire
+; needed; on Grim only {PURIFY_GRIM} bottles a game day (player aux vars COPurD = the day, COPurN = bottles that day).
+; It's handed back: using it never uses it up.
+ref rItem
+ref rDirty
+int iN
+int iDay
+int iLeft
+
+Begin Function {{rItem}}
+    player.AddItem rItem 1 1
+    let rDirty := GetFormFromMod "FalloutNV.esm" "0151A4"
+    let iN := player.GetItemCount rDirty
+    if iN < 1
+        MessageEx "No Dirty Water to run through the purifier."
+        return
+    endif
+    if eval (player.AuxVarGetFlt "COPreset") == 2
+        let iDay := GameDaysPassed
+        if eval (player.AuxVarGetFlt "COPurD") != iDay
+            player.AuxVarSetFlt "COPurD" iDay
+            player.AuxVarSetFlt "COPurN" 0
+        endif
+        let iLeft := {PURIFY_GRIM} - (player.AuxVarGetFlt "COPurN")
+        if iLeft < 1
+            MessageEx "The old chip runs hot. It needs until tomorrow before it cleans any more."
+            return
+        endif
+        if iN > iLeft
+            let iN := iLeft
+        endif
+        player.AuxVarSetFlt "COPurN" ((player.AuxVarGetFlt "COPurN") + iN)
+    endif
+    player.RemoveItem rDirty iN 1
+    player.AddItem (GetFormFromMod "FalloutNV.esm" "0151A3") iN 1
+    MessageEx "The Vault 13 chip hums. %g Dirty Water became Purified Water." iN
+End
+"""
+
+
+def winter_gek():
+    return f"""; Easter egg (Grim, Wild Wasteland): at night out in the open, when at least {WINTER_BAD} things are badly wrong at once
+; (thirst, hunger or sleep at {WINTER_NEED}+, health at {round(WINTER_HEALTH * 100)}% or less, sickness stage 2+), a thought.
+; At most once a game week (COWinterT = GameDaysPassed when it last came). Counted in COWinter: the CoreOut menu shows
+; "Times Wished for a Nuclear Winter" once it's above 0. Every 300 frames.
+int iBad
+
+Begin Function {{}}
+    if MenuMode
+        return
+    endif
+    if eval (player.AuxVarGetFlt "COPreset") != 2
+        return
+    endif
+    if eval (player.HasPerk {WILD_WASTELAND}) == 0
+        return
+    endif
+    if eval (player.AuxVarGetFlt "COWinter") > 0 && (GameDaysPassed - (player.AuxVarGetFlt "COWinterT")) < {WINTER_DAYS}
+        return
+    endif
+    if eval GameHour >= 5 && GameHour < 22
+        return
+    endif
+    if player.IsInInterior
+        return
+    endif
+    let iBad := 0
+    if eval (player.GetAV Dehydration) >= {WINTER_NEED}
+        let iBad += 1
+    endif
+    if eval (player.GetAV Hunger) >= {WINTER_NEED}
+        let iBad += 1
+    endif
+    if eval (player.GetAV SleepDeprivation) >= {WINTER_NEED}
+        let iBad += 1
+    endif
+    if eval (player.GetHealthPercentage) <= {WINTER_HEALTH}
+        let iBad += 1
+    endif
+    if eval (player.AuxVarGetFlt "COSick") >= 2
+        let iBad += 1
+    endif
+    if iBad < {WINTER_BAD}
+        return
+    endif
+    player.AuxVarSetFlt "COWinter" ((player.AuxVarGetFlt "COWinter") + 1)
+    player.AuxVarSetFlt "COWinterT" GameDaysPassed
+    MessageEx "{WINTER_LINE}"
 End
 """
 
@@ -1574,7 +1775,8 @@ def menu():
     subs = {"0": {"listTitle": "", "pageTitle": "", "columns": 1, "enable": 1, "active": 1,
                   "options": {"1": head(f"CoreOut {VERSION}"),
                               "2": head("Hardcore, and far beyond Very Hard. Pick a page on the left."),
-                              "3": head("Numpad 0: free camera for screenshots (Shift: freeze the world).")}}}
+                              "3": head("Numpad 0: free camera for screenshots (Shift: freeze the world)."),
+                              "4": head(live("winter"))}}}
     for n, (title, opts) in enumerate(pages.items(), 1):
         subs[str(n)] = {"listTitle": title, "pageTitle": title, "columns": 1, "enable": 1,
                         "options": {str(i): o for i, o in enumerate(opts, 1)}}
@@ -1959,6 +2161,11 @@ def main():
              "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__,
              "NVSE/plugins/Tweaks/INIs/CoreOut.ini": stewie_ini()}
     UDF["Mags.gek"] = mags_gek()
+    UDF["Mail.gek"] = mail_gek()
+    UDF["Package.gek"] = package_gek()
+    UDF["PkgPick.gek"] = pkgpick_gek()
+    UDF["Purify.gek"] = purify_gek()
+    UDF["Winter.gek"] = winter_gek()
     UDF["Start.gek"] = start_gek()
     UDF["QuestWeap.gek"] = questweap_gek()
     UDF["Acc.gek"] = acc_gek()
