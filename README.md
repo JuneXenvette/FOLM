@@ -291,7 +291,7 @@ for TTW). The format:
 ```yaml
 folm_list: 1
 name: My list
-edition: courier          # courier (New Vegas / TTW) or wanderer (Fallout 3)
+edition: courier          # courier (New Vegas / TTW), wanderer (Fallout 3) or nvforever
 mods:
   - file: Much Needed LOD # the download's title, as Nexus names the file
     nexus: 64805          # the Nexus page (optional, but makes matching exact)
@@ -426,16 +426,22 @@ Which Linux setups FOLM runs on, and how that was checked: [docs/linux-distros.m
 ### NVForever (the open-source New Vegas engine)
 
 [NVForever](https://github.com/LootJunkieAzza/NVForever) is a clean-room, GPL-3 rewrite of the New Vegas
-engine, like OpenMW: native on Linux, 64-bit, on your own game files. FOLM can play the same profile in it:
-**▶ NVForever** in the app (or `folm.py nvforever play`). FOLM deploys as usual (NVForever reads the game's
-`Data` folder, hard links included), writes NVForever's own plugin list
-(`~/.local/share/nvforever/plugins.txt`) in FOLM's load order, and starts it. NVForever never writes into the
-game folder, and FOLM never changes an `NVForever.ini` that exists.
+engine, like OpenMW: native on Linux, 64-bit, on your own game files. In FOLM it's its own **edition**
+(pick "NVForever" in the Edition box, or `--edition nvforever` on the command line), with its own mods and
+profiles, apart from the Courier edition: many older mods need engine DLLs NVForever doesn't load.
+
+Its mods never go into the game folder. **▶ Play** writes NVForever's plugin list
+(`~/.local/share/nvforever/plugins.txt`) in FOLM's load order and starts NVForever with every enabled mod
+folder as a `--mod-layer` (lower mods win, as everywhere in FOLM). The first time, FOLM asks where your
+NVForever build is (or `folm.py nvforever --set-path DIR`). NVForever never writes into the game folder, and
+FOLM never changes an `NVForever.ini` that exists. NVForever also reads the game's `Data` folder, so if the
+Courier edition's mods are deployed there, Play says to undeploy them first.
 
 NVForever doesn't load NVSE plugin DLLs: xNVSE, JIP LN, JohnnyGuitar, ShowOff, kNVSE, SUP, NX and TTW NVSE's
-script functions are built into it, but mods that patch the original engine (NVHR, Second Wind, Stewie's
-Tweaks, Enhanced Camera, crash loggers, DXVK builds) do nothing there. FOLM lists those mods for your
-information when it starts NVForever; it isn't a pre-Play warning. NVForever itself is young: most systems
+script functions are built into it (FOLM marks those mods "built into NVForever"), but mods that patch the
+original engine (NVHR, Second Wind, Stewie's Tweaks, Enhanced Camera, crash loggers, DXVK builds) do nothing
+there. A mod that is only a DLL is installed but left off and greyed out; a mod with a DLL and other files
+keeps its files, and its DLL is marked as not running. NVForever itself is young: most systems
 in its status map are "Partly" built (December 2026), so expect gaps.
 
 ## Project layout
@@ -454,7 +460,7 @@ docs/               compatibility notes, known issues, recommended mods, develop
 mods/               a home for original mods made for FOLM (none released)
 ```
 
-Both editions share one engine; each edition is a thin game layer, so a fix in the core helps both.
+All editions share one engine; each edition is a thin game layer (NVForever uses the Courier game files), so a fix in the core helps all of them.
 How FOLM came together, and everything learned about modding these games on Linux:
 [docs/development-log.md](docs/development-log.md).
 
@@ -490,7 +496,7 @@ python3 folm.py convert-check SomeFO3Mod.esp  # what converting a Fallout 3 plug
 python3 folm.py settings                      # e.g. archive invalidation (app: Settings tab)
 python3 folm.py set archive-invalidation on   # loose mod files override the game's archives (default on)
 python3 folm.py set fps-cap 120                # or off; written to dxvk.conf on deploy
-python3 folm.py nvforever play                # play this profile in NVForever (status / write; --set-path DIR once)
+python3 folm.py --edition nvforever play      # NVForever edition (own mods); folm.py nvforever --set-path DIR once
 python3 folm.py preflight                     # the pre-Play checks (play runs them too; --force to skip)
 python3 folm.py health                        # are mods really working? (files, plugins, what loaded)
 python3 folm.py requires                      # what mods need that isn't installed (plugin checks + Nexus lists)
@@ -502,7 +508,7 @@ python3 folm.py handled add PLUGIN TEXT --by MOD --note ...   # mark a LOOT mess
 ./backup.sh                                   # back up the project, FOLM data, saves and INIs
 ```
 
-Add `--edition wanderer` for Fallout 3. Profiles, staged mods and backups live in `~/Games/FOLM` (override with `FOLM_HOME`).
+Add `--edition wanderer` for Fallout 3, `--edition nvforever` for NVForever. Profiles, staged mods and backups live in `~/Games/FOLM` (override with `FOLM_HOME`).
 
 - **Hard links:** mods appear in the game folder without using extra disk space; deploy/undeploy is near-instant.
 - **Case fixing:** a mod's `textures/` merges into the game's existing `Textures/` instead of creating a twin.

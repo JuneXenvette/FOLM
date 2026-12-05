@@ -25,7 +25,10 @@ STEAM_ROOTS = ("~/.local/share/Steam", "~/.steam/steam", "~/.steam/debian-instal
                "~/.var/app/com.valvesoftware.Steam/data/Steam", "~/snap/steam/common/.local/share/Steam")
 FLATPAK_STEAM = "com.valvesoftware.Steam"
 OVERWRITE = "Overwrite"
-EDITIONS = ("courier", "wanderer")
+EDITIONS = ("courier", "wanderer", "nvforever")
+# The game each edition plays: NVForever runs New Vegas (and TTW) in its own engine, so LOOT, Nexus and the
+# base plugins are New Vegas's; its mods, profiles and folders are its own.
+GAME_OF = {"courier": "courier", "wanderer": "wanderer", "nvforever": "courier"}
 
 # Mod list sections, in load order. "Sort mods" arranges by these. The order follows
 # the community-standard New Vegas guide structure (Utilities, Bug Fixes, User Interface,
@@ -47,7 +50,7 @@ def home():
 
 
 def game_info(edition):
-    with open(os.path.join(HERE, "games", edition, "game.json")) as fh:
+    with open(os.path.join(HERE, "games", GAME_OF.get(edition, edition), "game.json")) as fh:
         return json.load(fh)
 
 
@@ -119,6 +122,8 @@ class Manager:
         if edition not in EDITIONS:
             raise FolmError(f"unknown edition {edition!r}")
         self.edition = edition
+        self.game = GAME_OF[edition]
+        self.nvf = edition == "nvforever"
         self.dir = os.path.join(home(), edition)
         self.path = os.path.join(self.dir, "profile.json")
         self.data = {}
@@ -193,6 +198,8 @@ class Manager:
 
     @property
     def deployed(self):
+        if self.nvf:                      # nothing goes into the game: "deployed" = NVForever has the list
+            return os.path.exists(self.deploy_state)
         return os.path.exists(self.manifest)
 
     def mods(self):
@@ -216,7 +223,7 @@ class Manager:
 
     # ------------------------------------------------------------ setup
     def init(self, game_dir=None, prefix=None):
-        g = game_info(self.edition)
+        g = game_info(self.game)
         lib = None
         if not game_dir:
             for lib in steam_libraries():
@@ -393,6 +400,9 @@ class Manager:
         entry = next((x for x in self.cur["mods"] if x["name"] == result[0]), None)
         if entry is not None:
             entry["source_fp"] = self.file_fingerprint(archive)
+            if self.nvf and self.nvf_kinds([entry["name"]]).get(entry["name"]) == "dll-only":
+                entry["enabled"] = False
+                log("  ℹ Only an engine plugin (DLL), which NVForever doesn't load: installed, but left off.")
             self.save()
         try:
             from . import requires
@@ -481,7 +491,7 @@ class Manager:
         if r["type"] == "bain":
             return self._install_bain(archive, name, r, chooser or (lambda s, g: fomod.default_choice(g)), log)
         if r["type"] == "unknown":
-            raise FolmError(f"{os.path.basename(archive)} doesn't look like a {game_info(self.edition)['game']} mod: "
+            raise FolmError(f"{os.path.basename(archive)} doesn't look like a {game_info(self.game)['game']} mod: "
                             "no plugins, game folders, installer or script extender files in it. "
                             "Is it for another game?")
         if r["type"] not in ("data", "data+game-root", "game-root"):
@@ -575,7 +585,7 @@ class Manager:
             os.makedirs(dest)
             plugins, _ = loadorder.scan_plugins(self.data_dir) if os.path.isdir(self.data_dir) else ({}, [])
             ini_dir = os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
-                                   os.path.basename(game_info(self.edition)["ini_dir"]))
+                                   os.path.basename(game_info(self.game)["ini_dir"]))
             try:
                 plan = legacy.run(root, self.data["game_dir"], dest, list(plugins), ini_dir=ini_dir, log=log)
             except legacy.LegacyError as e:
@@ -668,8 +678,8 @@ class Manager:
             low = name.lower()
             return 2 if low in active else 0 if low in present or (
                 game_dir and dep.exists_ci(self.data_dir, name)) else -1
-        versions = {"game": "1.4.0.525" if self.edition == "courier" else "1.7.0.3", "wb": "314"}
-        loader = "nvse_steam_loader.dll" if self.edition == "courier" else "fose_loader.exe"
+        versions = {"game": "1.4.0.525" if self.game == "courier" else "1.7.0.3", "wb": "314"}
+        loader = "nvse_steam_loader.dll" if self.game == "courier" else "fose_loader.exe"
         se_mod = next((m["name"] for m in self.cur["mods"] if m.get("enabled") and os.path.isdir(
             os.path.join(self.mods_dir, m["name"])) and dep.exists_ci(os.path.join(self.mods_dir, m["name"]),
                                                                       "_root/" + loader)), None)
@@ -737,8 +747,8 @@ class Manager:
     def other_game_dirs(self):
         """The other Fallout game's folder, if installed (TTW's installer needs both)."""
         out = {}
-        for ed in EDITIONS:
-            if ed == self.edition:
+        for ed in ("courier", "wanderer"):
+            if ed == self.game:
                 continue
             for lib in steam_libraries():
                 cand = os.path.join(lib, "common", game_info(ed)["install_dir"])
@@ -814,7 +824,7 @@ class Manager:
                 taken_out = True
             game_dir = self.data["game_dir"]
             others = self.other_game_dirs()
-            reg = {"HKLM\\Software\\Bethesda Softworks\\" + ("FalloutNV" if self.edition == "courier" else "Fallout3"):
+            reg = {"HKLM\\Software\\Bethesda Softworks\\" + ("FalloutNV" if self.game == "courier" else "Fallout3"):
                    game_dir}
             for ed, d in others.items():
                 reg["HKLM\\Software\\Bethesda Softworks\\" + ("FalloutNV" if ed == "courier" else "Fallout3")] = d
@@ -1151,7 +1161,7 @@ class Manager:
         """LOOT's masterlist for this edition (downloaded from LOOT's GitHub, cached a week)."""
         from . import loot
         if getattr(self, "_loot", None) is None or force:
-            self._loot = loot.load(loot.update(home(), self.edition, log=log, force=force))
+            self._loot = loot.load(loot.update(home(), self.game, log=log, force=force))
         return self._loot
 
     def game_view(self):
@@ -1223,6 +1233,8 @@ class Manager:
     # ------------------------------------------------------------ game
     def deploy(self, log=_quiet):
         self.need()
+        if self.nvf:
+            return self._nvf_deploy(log)
         self.finish_interrupted_tool(log)
         self._game_settings(apply=False)          # undo the last run's INI/dxvk changes first (never caught as strays)
         if os.path.exists(self.lo_state):
@@ -1237,7 +1249,7 @@ class Manager:
         rules = (lc[0], lc[1]) if lc else None
         invalidate = self.setting("archive_invalidation")
         order, active, problems = loadorder.apply(self.data_dir, self.plugins_txt, self.cur["plugin_order"],
-                                                  self.cur["disabled_plugins"], self.edition, self.lo_state,
+                                                  self.cur["disabled_plugins"], self.game, self.lo_state,
                                                   log=log, rules=rules, redate_bsas=invalidate,
                                                   last=self.cur.get("plugin_last", []))
         self._game_settings(apply=True, log=log)
@@ -1248,6 +1260,11 @@ class Manager:
 
     def undeploy(self, log=_quiet):
         self.need()
+        if self.nvf:
+            if os.path.exists(self.deploy_state):
+                os.remove(self.deploy_state)
+            log("NVForever reads FOLM's mod folders directly, so there's nothing to take out of the game.")
+            return
         self.finish_interrupted_tool(log)
         self._game_settings(apply=False, log=log)
         loadorder.restore(self.plugins_txt, self.lo_state, log=log)
@@ -1334,10 +1351,15 @@ class Manager:
             self.steam_fixes()
 
     def steam_fixes(self, log=_quiet):
+        if self.nvf:
+            return
+        self._steam_fixes(log)
+
+    def _steam_fixes(self, log=_quiet):
         """Put FOLM's quiet launch-option fixes into Steam (or take them out), while Steam is closed.
         Nothing to see: with Steam open it waits until next time."""
         from . import steamopts
-        app = self.data.get("steam_app_id") or game_info(self.edition)["steam_app_id"]
+        app = self.data.get("steam_app_id") or game_info(self.game)["steam_app_id"]
         wanted = {v: x for v, (x, key) in steamopts.FIXES.items() if self.setting(key)
                   and (v != "gamemoderun" or steamopts.gamemode_why_not() is None)}
         before = set(self.data.get("steam_fixes", []))
@@ -1357,7 +1379,7 @@ class Manager:
 
     def ini_dir(self):
         return os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
-                            os.path.basename(game_info(self.edition)["ini_dir"]))
+                            os.path.basename(game_info(self.game)["ini_dir"]))
 
     def _profile_save_folder(self):
         """None: every profile saves in the game's Saves folder (separate folders per profile were dropped
@@ -1386,6 +1408,11 @@ class Manager:
         return os.path.join(base, sub) if sub else base
 
     def _game_settings(self, apply, log=_quiet):
+        if self.nvf:                       # NVForever has its own settings; the game's INIs aren't used
+            return
+        self._game_settings_proton(apply, log)
+
+    def _game_settings_proton(self, apply, log=_quiet):
         """Write (apply) or undo FOLM's game settings, reversibly.
 
         - archive invalidation: [Archive] keys in FalloutCustom.ini (JIP LN) or Fallout.ini
@@ -1461,7 +1488,7 @@ class Manager:
                 done.append("Wine loads " + ", ".join(f"{d}.dll ({proxies[d]})" for d in sorted(proxies)))
         if self.setting("low_memory_save"):
             from . import lowmemsave
-            why = lowmemsave.why_not(self.edition, self.data["game_dir"], self.data_dir)
+            why = lowmemsave.why_not(self.game, self.data["game_dir"], self.data_dir)
             if not why:
                 st["files"].append({"path": lowmemsave.install(self.data_dir), "backup": None})
                 save_state()
@@ -1511,7 +1538,7 @@ class Manager:
         """None if NVTF's bUseDefaultPoolForTextures can be turned on safely here, else why not.
         It breaks alt-tab in exclusive fullscreen, so only when the game runs in a window."""
         from . import ini
-        if self.edition != "courier":
+        if self.game != "courier":
             return "New Vegas only (NVTF is a New Vegas plugin)"
         if not dep.exists_ci(self.data_dir, "NVSE/Plugins/NVTF.ini"):
             return "needs NVTF and its NVTF.ini"
@@ -1529,6 +1556,8 @@ class Manager:
     def save_warnings(self, active=None):
         """[(save, [plugins it needs that won't be active])] for this profile's newest saves."""
         from . import saves
+        if self.nvf:                       # NVForever's saves are its own format, in its own folder
+            return []
         if active is None:
             rows, _ = self.plugin_order()
             active = [n for n, on, _, _ in rows if on]
@@ -1536,6 +1565,8 @@ class Manager:
 
     def _game_plugins(self):
         """Plugins in Data that came with the game (not deployed from a mod): lowercase names."""
+        if self.nvf:
+            return {p.lower() for p in self._nvf_base_plugins()[0]}
         plugins, _ = loadorder.scan_plugins(self.data_dir)
         mine, theirs = set(), set()
         if os.path.exists(self.manifest):
@@ -1566,6 +1597,8 @@ class Manager:
         "plugins" is None when a save can't be read. `cache` ({path: (mtime, plugins)}) skips saves read
         before, so a long list of saves is only read once."""
         from . import saves
+        if self.nvf:
+            return []
         game = self._game_plugins()
         if active is None:
             active = self.profile_plugins(self.active, game)
@@ -1593,7 +1626,7 @@ class Manager:
         page, LOOT's link for the plugin, or a Nexus search for its name. "link" says which, for the label."""
         from urllib.parse import quote
         from . import requires
-        domain = requires.GAME_DOMAIN.get(self.edition, "newvegas")
+        domain = requires.GAME_DOMAIN.get(self.game, "newvegas")
         entries = {}
         for prof in self.data["profiles"].values():         # Nexus records live on the profile entries
             for mod in prof["mods"]:
@@ -1653,7 +1686,7 @@ class Manager:
         return sorted(f for f in os.listdir(d) if f.lower().endswith((".esm", ".esp"))) if os.path.isdir(d) else []
 
     def _exe_is_4gb(self):
-        exe = os.path.join(self.data["game_dir"], game_info(self.edition)["exe"])
+        exe = os.path.join(self.data["game_dir"], game_info(self.game)["exe"])
         try:
             with open(exe, "rb") as fh:
                 d = fh.read(4096)
@@ -1665,6 +1698,8 @@ class Manager:
     def preflight(self):
         """Checks before Play: [(severity, message)], severity 'error' or 'warn'."""
         self.need()
+        if self.nvf:
+            return self._nvf_preflight()
         out = []
         if not self.deployed:
             out.append(("warn", "Your mods aren't deployed, so the game will start without them."))
@@ -1676,7 +1711,7 @@ class Manager:
             if r["severity"] in ("error", "warn"):
                 out.append((r["severity"], requires.describe(r)))
         if self._exe_is_4gb() is False and dep.exists_ci(self.data_dir, "NVSE/Plugins") is not None:
-            out.append(("error", f"{game_info(self.edition)['exe']} isn't 4GB-patched any more (verifying files in "
+            out.append(("error", f"{game_info(self.game)['exe']} isn't 4GB-patched any more (verifying files in "
                                  "Steam undoes it). Re-run the 4GB patcher, or xNVSE and its plugins won't load."))
         plugins_dir = dep.exists_ci(self.data_dir, "NVSE/Plugins")
         if plugins_dir and any(f.lower().endswith(".dll") for f in os.listdir(plugins_dir)) \
@@ -1709,6 +1744,8 @@ class Manager:
 
     def catch(self, log=_quiet):
         self.need()
+        if self.nvf:
+            raise FolmError("NVForever writes into its own folder, never into the mods, so there's nothing to catch.")
         if not self.deployed:
             raise FolmError("Nothing is deployed, so there's nothing to catch.")
         return self._catch_into(self.overwrite_dir, log)
@@ -1725,10 +1762,10 @@ class Manager:
     def plugin_order(self):
         """[(name, active, load_index_or_None)], problems."""
         self.need()
-        plugins, bad = loadorder.scan_plugins(self.data_dir)
+        plugins, bad = self._nvf_plugins() if self.nvf else loadorder.scan_plugins(self.data_dir)
         lc = self.loot_check()
         extra, ranks = (lc[0], lc[1]) if lc else ({}, {})
-        order, problems = loadorder.sort_plugins(plugins, self.cur["plugin_order"], self.edition, extra, ranks,
+        order, problems = loadorder.sort_plugins(plugins, self.cur["plugin_order"], self.game, extra, ranks,
                                                  self.cur.get("plugin_last", []))
         self.last_loot_messages = lc[2] if lc else []
         problems = loadorder.active_problems(plugins, problems, self.cur["disabled_plugins"])
@@ -1795,7 +1832,7 @@ class Manager:
 
     def _scan_conflicts(self):
         baseline = None
-        if self.deployed:
+        if self.deployed and os.path.exists(self.manifest):
             with open(self.manifest) as fh:
                 baseline = json.load(fh).get("baseline")
         return dep.conflicts(self.data["game_dir"], self.data_dir, self.mods_dir, self.enabled(), baseline)
@@ -1853,7 +1890,7 @@ class Manager:
     def _geck_ini(self):
         """Make GECK accept several master files (needed to build anything that uses a DLC or another mod's ESM)."""
         d = os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
-                         os.path.basename(game_info(self.edition)["ini_dir"]))
+                         os.path.basename(game_info(self.game)["ini_dir"]))
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, "GECKCustom.ini")
         lines = open(path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(path) else []
@@ -1880,7 +1917,7 @@ class Manager:
         exe = self.geck_path()
         if not exe and runner is None:
             raise FolmError("GECK isn't installed. In Steam: Library > Tools > " + (
-                            "'Fallout 3 Garden of Eden Creation Kit'" if self.edition == "wanderer" else
+                            "'Fallout 3 Garden of Eden Creation Kit'" if self.game == "wanderer" else
                             "'Fallout New Vegas: Garden of Eden Creation Kit'") + " (it installs into the game folder).")
         if not self.deployed:
             self.deploy(log)
@@ -1896,7 +1933,7 @@ class Manager:
             except wintool.ToolError as e:
                 raise FolmError(f"to run GECK, {e}")
             from .requires import LOADERS
-            name = next((f for f in os.listdir(g) if f.lower() == LOADERS[self.edition]), None)
+            name = next((f for f in os.listdir(g) if f.lower() == LOADERS[self.game]), None)
             cmd = [wine, name, "-editor"] if name else [wine, os.path.basename(exe)]   # with xNVSE / FOSE
             env = dict(os.environ, WINEPREFIX=os.path.join(self.data["prefix"], "pfx"), WINEDEBUG="-all")
             log("Opening GECK (close it when you're done; FOLM will collect what you saved)...")
@@ -1943,13 +1980,13 @@ class Manager:
             if t["id"] == "geck":
                 exe = self.geck_path() if self.data.get("game_dir") and os.path.isdir(self.data["game_dir"]) else None
             else:
-                exe = tools.find_exe(tools.tools_dir(home(), t["id"]), t["id"], self.edition)
+                exe = tools.find_exe(tools.tools_dir(home(), t["id"]), t["id"], self.game)
             if t["id"] == "geck":
                 ver = tools.pe_version(exe) if exe else None
             else:
                 ver = tools.tool_version(tools.tools_dir(home(), t["id"]), exe) if exe else None
-            out.append({"id": t["id"], "name": t["names"][self.edition], "what": t["what"], "how": t["how"],
-                        "get": t["get"][self.edition], "exe": exe, "version": ver})
+            out.append({"id": t["id"], "name": t["names"][self.game], "what": t["what"], "how": t["how"],
+                        "get": t["get"][self.game], "exe": exe, "version": ver})
         return out
 
     def install_tool(self, archive, tool_id, log=_quiet):
@@ -1963,7 +2000,7 @@ class Manager:
                 shutil.copy2(archive, os.path.join(tmp, os.path.basename(archive)))
             else:
                 archive_mod.extract(archive, tmp)
-            if not tools.find_exe(tmp, tool_id, self.edition):
+            if not tools.find_exe(tmp, tool_id, self.game):
                 raise FolmError(f"{os.path.basename(archive)} doesn't contain the tool's program")
             keep = os.path.join(dest, "FOLM backups")          # xEdit backups survive an update
             if os.path.isdir(keep):
@@ -1977,7 +2014,7 @@ class Manager:
         finally:
             if os.path.isdir(tmp):
                 shutil.rmtree(tmp, ignore_errors=True)
-        name = tools.BY_ID[tool_id]["names"][self.edition]
+        name = tools.BY_ID[tool_id]["names"][self.game]
         log(f"Installed the tool {name}. Open it from the Tools tab.")
         return name, {"type": "tool", "tool": tool_id, "warnings": []}
 
@@ -2209,7 +2246,7 @@ class Manager:
             if runner:
                 runner(out)
             else:
-                cmd = [wine, os.path.basename(exe)] + tools.args_for(tool_id, self.edition, self.data_dir, out) \
+                cmd = [wine, os.path.basename(exe)] + tools.args_for(tool_id, self.game, self.data_dir, out) \
                     + list(extra_args)
                 env = dict(os.environ, WINEPREFIX=os.path.join(self.data["prefix"], "pfx"), WINEDEBUG="-all")
                 log(f"Opening {info['name']} (close it when you're done; FOLM collects what it saved)...")
@@ -2281,6 +2318,13 @@ class Manager:
     def play_watched(self, log=_quiet, stop=None):
         """Launch through Steam, watch the session, write a report when the game exits."""
         from . import crash
+        if self.nvf:
+            r = self.launch()
+            log(f"NVForever started with {len(r['layers'])} mod folder(s). Its logs are in {r['home']}/logs.")
+            from . import nvforever
+            for line in nvforever.info_lines(r["dlls"]):
+                log("  " + line)
+            return {"report": None, "crashed": False, "findings": [], "started": None}
         if in_flatpak():                     # the sandbox can't see the game's process, so nothing to watch
             self.launch()
             log("Game launched. (The Flatpak can't watch the game for crashes; the AppImage can.)")
@@ -2289,7 +2333,7 @@ class Manager:
         self.launch()
         if self.setting("borderless"):
             from . import window
-            window.borderless_when_ready(self.edition, log=log, stop=stop)
+            window.borderless_when_ready(self.game, log=log, stop=stop)
         log("Game launched; FOLM is watching for crashes...")
         seen = crash.watch(session, stop=stop)
         if not seen:
@@ -2301,7 +2345,9 @@ class Manager:
     def launch(self):
         """Start the game through Steam (Proton handles the rest)."""
         self.need()
-        app = self.data.get("steam_app_id") or game_info(self.edition)["steam_app_id"]
+        if self.nvf:
+            return self._nvf_launch()
+        app = self.data.get("steam_app_id") or game_info(self.game)["steam_app_id"]
         cmd = steam_command(app)
         if not cmd:
             raise FolmError("Couldn't find Steam: no steam program, no Flatpak Steam, and no xdg-open to "
@@ -2310,55 +2356,113 @@ class Manager:
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return app
 
-    # ------------------------------------------------------------ NVForever (folm_core/nvforever.py)
+    # ------------------------------------------------------------ the NVForever edition (folm_core/nvforever.py)
+    # NVForever plays New Vegas in its own engine. Its mods are staged here like any edition's, but nothing is
+    # put into the game: NVForever is started with each enabled mod folder as a --mod-layer (lowest priority
+    # first, as FOLM lists them), and reads its plugin list from its own folder, which FOLM writes.
     def nvforever_launcher(self):
-        from . import nvforever
-        return nvforever.find_launcher(self.data.get("nvforever_launcher"))
+        from . import appprefs, nvforever
+        return nvforever.find_launcher(appprefs.get(home(), "nvforever_launcher"))
 
     def set_nvforever_launcher(self, path):
-        from . import nvforever
+        from . import appprefs, nvforever
         found = nvforever.launcher_in(os.path.abspath(os.path.expanduser(path)))
         if not found:
             raise FolmError(f"No NVForever launcher (nvforever.sh or nvforever) in {path!r}.")
-        self.data["nvforever_launcher"] = found
-        self.save()
+        appprefs.set(home(), "nvforever_launcher", found)
         return found
 
-    def nvforever_status(self):
-        """What FOLM knows about NVForever for this profile: launcher, home, game folder it uses, and the
-        enabled mods with DLLs (info only: NVForever runs without them)."""
+    def nvf_kinds(self, names=None):
+        """{mod: 'builtin' / 'partly' / 'dll-only'} for mods with DLLs (others aren't listed)."""
         from . import nvforever
-        self.need()
-        if self.edition != "courier":
-            raise FolmError("NVForever plays Fallout: New Vegas (and TTW) only.")
-        return {"launcher": self.nvforever_launcher(), "home": nvforever.home(),
-                "game_path": nvforever.game_path(),
-                "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
+        names = [m["name"] for m in self.cur["mods"]] if names is None else names
+        return {n: k for n, k, _ in nvforever.dll_report(self.mods_dir, names)}
 
-    def nvforever_sync(self):
-        """Write NVForever's plugins.txt from this profile's load order (needs a deploy, so the mods'
-        plugins are in Data where NVForever reads them). Returns (path, active plugins)."""
+    def _courier_plugins_in_data(self):
+        """Lowercase names of the plugins the Courier edition deployed at the top of Data: they belong to its
+        profile, not to the game, so the NVForever edition leaves them out."""
+        try:
+            with open(os.path.join(home(), "courier", "deployed.json")) as fh:
+                mf = json.load(fh)
+        except (OSError, ValueError):
+            return set()
+        top = os.path.normpath(self.data_dir)
+        return {os.path.basename(r["target"]).lower() for r in mf.get("files", [])
+                if os.path.dirname(os.path.normpath(r["target"])) == top}
+
+    def _nvf_base_plugins(self):
+        plugins, bad = loadorder.scan_plugins(self.data_dir)
+        courier = self._courier_plugins_in_data()
+        return {n: h for n, h in plugins.items() if n.lower() not in courier}, bad
+
+    def _nvf_plugins(self):
+        """The game's own plugins, then the enabled mods' (a later mod's copy of a plugin wins), with headers."""
+        from .plugins import PluginError, read_header
+        plugins, bad = self._nvf_base_plugins()
+        for name in self.enabled():
+            for f in self.mod_plugins(name):
+                try:
+                    head = read_header(os.path.join(self.mods_dir, name, f))
+                except (PluginError, OSError) as e:
+                    bad.append(str(e))
+                    continue
+                for old in [k for k in plugins if k.lower() == f.lower()]:
+                    del plugins[old]
+                plugins[f] = head
+        return plugins, bad
+
+    def _nvf_deploy(self, log=_quiet):
+        """Write NVForever's plugin list in this profile's load order. Nothing is linked or copied."""
         from . import nvforever
-        rows, _ = self.plugin_order()
+        rows, problems = self.plugin_order()
         path = nvforever.write_plugins([(n, on) for n, on, _, _ in rows])
-        nvforever.ensure_game_path(self.data["game_dir"])
-        return path, [n for n, on, _, _ in rows if on]
+        if nvforever.ensure_game_path(self.data["game_dir"]):
+            log(f"NVForever had no settings yet: pointed it at {self.data['game_dir']}.")
+        active = [n for n, on, _, _ in rows if on]
+        log(f"NVForever's plugin list: {len(active)} active plugin(s), in this profile's order ({path}).")
+        for p in problems:
+            log(f"  ! {p}")
+        with open(self.deploy_state, "w") as fh:
+            json.dump(self._fingerprint(), fh, indent=1)
+        return {"order": [n for n, *_ in rows], "active": active, "problems": problems,
+                "loot": getattr(self, "last_loot_messages", []), "save_warnings": []}
 
-    def nvforever_launch(self):
-        """Write the plugin list and start NVForever. The deploy (Play's first step) is the caller's."""
+    def _nvf_layers(self):
+        """The enabled mod folders, lowest priority first (a later folder's file wins), Overwrite last."""
+        return [os.path.join(self.mods_dir, n) for n in self.enabled() if os.path.isdir(os.path.join(self.mods_dir, n))]
+
+    def _nvf_preflight(self):
         from . import nvforever
-        st = self.nvforever_status()
-        if not st["launcher"]:
-            raise FolmError("NVForever isn't set up in FOLM yet: unpack a NVForever release and tell FOLM "
-                            "where (folm.py nvforever --set-path <folder>, or pick it in the app).")
-        gp = st["game_path"]
+        out = []
+        if not self.nvforever_launcher():
+            out.append(("error", "FOLM doesn't know where NVForever is: unpack a release (github.com/LootJunkieAzza/"
+                                 "NVForever) and choose its folder (folm.py nvforever --set-path FOLDER)."))
+        gp = nvforever.game_path()
         if gp and os.path.normpath(gp) != os.path.normpath(self.data["game_dir"]):
-            raise FolmError(f"NVForever is set to the game in {gp}, but this profile deploys to "
-                            f"{self.data['game_dir']}. Change Path in {os.path.join(st['home'], 'NVForever.ini')} "
-                            "so both use the same game.")
-        path, active = self.nvforever_sync()
-        nvforever.launch(st["launcher"])
-        return {"launcher": st["launcher"], "plugins_txt": path, "active": active, "dlls": st["dlls"]}
+            out.append(("error", f"NVForever is set to the game in {gp}, but this profile uses "
+                                 f"{self.data['game_dir']}. Change Path in "
+                                 f"{os.path.join(nvforever.home(), nvforever.INI_FILE)} so both use the same game."))
+        if self._courier_plugins_in_data() or os.path.exists(os.path.join(home(), "courier", "deployed.json")):
+            out.append(("warn", "The Courier edition's mods are deployed in the game's Data folder, and NVForever "
+                                "reads that folder too, so they mix into this profile. Undeploy them in the Courier "
+                                "edition first (its ▶ Play puts them back)."))
+        if not self.deployed:
+            out.append(("warn", "NVForever's plugin list isn't written yet, so it starts with the game's own plugins."))
+        rows, problems = self.plugin_order()
+        out += [("error", p) for p in problems]
+        return out
+
+    def _nvf_launch(self):
+        from . import nvforever
+        launcher = self.nvforever_launcher()
+        if not launcher:
+            raise FolmError("FOLM doesn't know where NVForever is yet: choose its folder first "
+                            "(folm.py nvforever --set-path FOLDER, or ▶ Play in the app asks).")
+        layers = self._nvf_layers()
+        extra = [a for layer in layers for a in ("--mod-layer", layer)]
+        nvforever.launch(launcher, extra)
+        return {"launcher": launcher, "layers": layers, "home": nvforever.home(),
+                "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
 
 
 # ------------------------------------------------------------ the change journal (folm_core/journal.py)

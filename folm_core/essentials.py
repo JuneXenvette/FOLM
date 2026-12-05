@@ -79,7 +79,7 @@ LIST = {
 def check(m):
     """[{id, name, why, url, have (True/False/None = can't tell), level, used_by}] for this edition."""
     out = []
-    for ident, name, why, url, test, level, used_by in LIST[m.edition]:
+    for ident, name, why, url, test, level, used_by in LIST[getattr(m, "game", m.edition)]:
         try:
             have = test(m)
         except Exception:

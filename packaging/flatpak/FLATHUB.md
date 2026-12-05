@@ -19,7 +19,7 @@ answers to the reviewers).
 - The self-test (Qt starts, FOLM's code loads, the bundled 7-Zip runs) passes inside the sandbox.
 - `--cli doctor` inside the sandbox: finds Steam, the game folder and its Proton prefix; hard links from
   `~/Games/FOLM` into the game's `Data` work (no copy fallback).
-- The app window opens on the real profile (278 mods); the NVForever button is there; "Add FOLM to the
+- The app window opens on the real profile (278 mods); the NVForever edition is in the Edition box; "Add FOLM to the
   app menu" is hidden (the Flatpak has its own entry).
 - `--cli nvforever` resolves NVForever's folder to the real `~/.local/share/nvforever`, not the sandbox's.
 

@@ -36,7 +36,8 @@ Making mods
 Fallout 3 -> New Vegas converter
   folm.py convert-check PLUGIN        report everything converting this FO3 plugin needs
 
-Edition: --edition courier (default, New Vegas/TTW) or wanderer (Fallout 3).
+Edition: --edition courier (default, New Vegas/TTW), wanderer (Fallout 3) or nvforever (New Vegas in the
+open-source NVForever engine: its own mods and profiles).
 FOLM_HOME (default ~/Games/FOLM) holds profiles, staged mods and backups.
 The app (folm_gui.py) uses the same engine: folm_core/manager.py.
 """
@@ -422,8 +423,13 @@ def cmd_play(a, m):
         print_preflight(items)
         if any(sev == "error" for sev, _ in items) and not a.force:
             raise FolmError("fix the problems marked ✖, or use --force to play anyway")
-    if a.no_watch:
-        print(f"Launching Steam app {m.launch()}...")
+    if a.no_watch or m.nvf:
+        r = m.launch()
+        print(f"Started NVForever with {len(r['layers'])} mod folder(s)." if m.nvf else f"Launching Steam app {r}...")
+        if m.nvf:
+            from folm_core import nvforever
+            for line in nvforever.info_lines(r["dlls"]):
+                print("  " + line)
         return
     r = m.play_watched(log=print)
     for f in r["findings"]:
@@ -431,30 +437,23 @@ def cmd_play(a, m):
 
 
 def cmd_nvforever(a, m):
-    """NVForever: show what FOLM knows, set where it is, write its plugin list, or play the profile in it."""
+    """Where NVForever is, and (in the NVForever edition) which mods have DLLs it won't run."""
     from folm_core import nvforever
+    from folm_core.manager import Manager
+    nv = m if m.nvf else Manager("nvforever")
     if a.set_path:
-        print(f"NVForever launcher: {m.set_nvforever_launcher(a.set_path)}")
-    st = m.nvforever_status()
-    if a.action == "status":
-        print(f"  Launcher:    {st['launcher'] or 'not found (unpack a release, then --set-path <folder>)'}")
-        print(f"  Its folder:  {st['home']}  (plugins.txt, NVForever.ini, saves)")
-        print(f"  Game folder: {st['game_path'] or 'not set yet (FOLM sets it on the first play)'}")
-    lines = nvforever.info_lines(st["dlls"])
-    if a.action == "write":
-        if m.pending_changes() and not a.no_deploy:
-            cmd_deploy(a, m)
-        path, active = m.nvforever_sync()
-        print(f"Wrote {path}: {len(active)} active plugin(s), in this profile's load order.")
-    elif a.action == "play":
-        if m.pending_changes() and not a.no_deploy:
-            print("Putting your changes in the game first (NVForever reads the same Data folder):")
-            cmd_deploy(a, m)
-        r = m.nvforever_launch()
-        print(f"Started NVForever ({r['launcher']}) with {len(r['active'])} active plugin(s).")
+        print(f"NVForever launcher: {nv.set_nvforever_launcher(a.set_path)}")
+    print(f"  Launcher:    {nv.nvforever_launcher() or 'not found (unpack a release, then --set-path <folder>)'}")
+    print(f"  Its folder:  {nvforever.home()}  (plugins.txt, NVForever.ini, saves, logs)")
+    print(f"  Game folder: {nvforever.game_path() or 'not set yet (FOLM sets it on the first play)'}")
+    if not nv.ready:
+        print("The NVForever edition isn't set up yet:  folm.py --edition nvforever init")
+        return
+    lines = nvforever.info_lines(nvforever.dll_report(nv.mods_dir, nv.enabled()))
     if lines:
-        print("Mods with DLLs (for your information; NVForever runs without them):")
+        print("Mods with DLLs in the NVForever edition (NVForever runs without them):")
         print("\n".join("  " + x for x in lines))
+    print("Play:  folm.py --edition nvforever play")
 
 
 def cmd_settings(a, m):
@@ -535,7 +534,7 @@ def cmd_modlist(a, m):
 def main(argv=None):
     from folm_core.version import VERSION
     p = argparse.ArgumentParser(prog="folm.py", description=f"The FOLM Project mod manager (v{VERSION})")
-    p.add_argument("--edition", default="courier", choices=["courier", "wanderer"])
+    p.add_argument("--edition", default="courier", choices=["courier", "wanderer", "nvforever"])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("init"); s.add_argument("--game-dir"); s.add_argument("--prefix")
     s = sub.add_parser("install"); s.add_argument("archive"); s.add_argument("--name")
@@ -558,11 +557,9 @@ def main(argv=None):
     s = sub.add_parser("play"); s.add_argument("--no-watch", action="store_true")
     s.add_argument("--force", action="store_true", help="play even if the pre-Play checks find problems")
     s.add_argument("--no-deploy", action="store_true", help="don't deploy changes first")
-    s = sub.add_parser("nvforever", help="play this profile in NVForever, the open-source New Vegas engine")
-    s.add_argument("action", nargs="?", default="status", choices=["status", "write", "play"],
-                   help="status (default), write (its plugin list only) or play")
+    s = sub.add_parser("nvforever", help="where NVForever (the open-source New Vegas engine) is; the "
+                                         "NVForever edition's DLL mods")
     s.add_argument("--set-path", metavar="FOLDER", help="where NVForever is unpacked (nvforever.sh)")
-    s.add_argument("--no-deploy", action="store_true", help="don't deploy changes first")
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")

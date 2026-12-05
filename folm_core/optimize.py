@@ -37,7 +37,7 @@ def check(m):
     """[{key, name, why, on (bool), state, available, recommended, value}] for the Optimize window.
     state: a short line saying where the fix stands."""
     from .manager import game_info
-    app = m.data.get("steam_app_id") or game_info(m.edition)["steam_app_id"]
+    app = m.data.get("steam_app_id") or game_info(getattr(m, "game", m.edition))["steam_app_id"]
     opts = steamopts.current(app)
     ours = set(m.data.get("steam_fixes", []))
     out = []

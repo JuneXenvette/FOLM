@@ -1261,7 +1261,8 @@ def _tes4(*masters, master=False):
 
 
 class NVForever(Temp):
-    """Playing a FOLM profile in NVForever: its plugin list, its game path, mods with DLLs, the launch."""
+    """The NVForever edition: its own mods and profiles, nothing put into the game, started with each enabled
+    mod folder as a --mod-layer and its plugin list written in its own folder."""
 
     def setUp(self):
         super().setUp()
@@ -1273,7 +1274,7 @@ class NVForever(Temp):
         self.game = os.path.join(self.tmp, "game")
         self.write("game/Data/FalloutNV.esm", _tes4(master=True))
         self.write("game/Data/DeadMoney.esm", _tes4("FalloutNV.esm", master=True))
-        self.m = Manager("courier")
+        self.m = Manager("nvforever")
         self.m.init(game_dir=self.game, prefix=os.path.join(self.tmp, "pfx"))
         for name, files in {"Quest": {"Quest.esp": _tes4("FalloutNV.esm")},
                             "Off Mod": {"Off.esp": _tes4("FalloutNV.esm")},
@@ -1282,9 +1283,12 @@ class NVForever(Temp):
                                        "Meshes/cam.nif": b"n", "readme.txt": b"r"},
                             "JIP LN": {"NVSE/Plugins/jip_nvse.dll": b"MZ"}}.items():
             for rel, data in files.items():
-                self.write(os.path.join("home/courier/mods", name, rel), data)
+                self.write(os.path.join("home/nvforever/mods", name, rel), data)
             self.m.add_folder(name)
         self.m.set_plugin_active("Off.esp", False)
+        self.sh = self.write("NVForever-0.9/nvforever.sh",
+                             f"#!/bin/sh\nprintf '%s\\n' \"$PWD\" \"$@\" > '{self.tmp}/launched'\n")
+        os.chmod(self.sh, 0o755)
 
     def tearDown(self):
         for k, v in self.old.items():
@@ -1299,20 +1303,38 @@ class NVForever(Temp):
         self.assertEqual(nvforever.home({"HOME": "/h", "FLATPAK_ID": "x", "XDG_DATA_HOME": "/h/.var/app/x/data"}),
                          "/h/.local/share/nvforever")                  # FOLM's Flatpak: the real one
 
-    def test_plugin_list_from_folm_order(self):
+    def test_own_edition_and_folders(self):
+        from folm_core.manager import Manager
+        self.assertEqual((self.m.edition, self.m.game), ("nvforever", "courier"))
+        self.assertTrue(self.m.dir.endswith(os.path.join("home", "nvforever")))
+        self.assertEqual([x["name"] for x in Manager("courier").data.get("profiles", {}).get("Default", {})
+                          .get("mods", [])], [])                       # Courier's list is untouched
+
+    def test_deploy_writes_only_the_plugin_list(self):
         from folm_core import nvforever
-        self.m.deploy()
-        path, active = self.m.nvforever_sync()
-        rows = nvforever.parse(open(path).read())
+        before = sorted(os.listdir(os.path.join(self.game, "Data")))
+        r = self.m.deploy()
+        self.assertEqual(sorted(os.listdir(os.path.join(self.game, "Data"))), before)   # the game isn't touched
+        self.assertTrue(self.m.deployed)
+        self.assertEqual(self.m.pending_changes(), [])
+        rows = nvforever.parse(open(os.path.join(self.tmp, "nvf-home", "plugins.txt")).read())
         self.assertEqual(rows[:2], [("FalloutNV.esm", True), ("DeadMoney.esm", True)])
         self.assertIn(("Quest.esp", True), rows)
-        self.assertIn(("Off.esp", False), rows)                    # off in FOLM: listed, not loaded
-        self.assertEqual(active, [n for n, on in rows if on])
+        self.assertIn(("Off.esp", False), rows)
+        self.assertEqual(r["active"], [n for n, on in rows if on])
         with open(os.path.join(self.tmp, "nvf-home", "NVForever.ini")) as fh:
-            self.assertIn(f"Path={self.game}", fh.read())         # first start: FOLM points it at the game
-        # The deployed files are in Data, where NVForever reads them (hard links).
-        self.assertTrue(os.path.samefile(os.path.join(self.game, "Data", "Quest.esp"),
-                                         os.path.join(self.m.mods_dir, "Quest", "Quest.esp")))
+            self.assertIn(f"Path={self.game}", fh.read())
+        self.m.undeploy()
+        self.assertFalse(self.m.deployed)
+
+    def test_courier_deploy_is_not_this_editions(self):
+        """Plugins the Courier edition deployed into Data aren't NVForever's, and Play says to undeploy them."""
+        self.write("game/Data/CourierMod.esp", _tes4("FalloutNV.esm"))
+        target = os.path.join(self.game, "Data", "CourierMod.esp")
+        self.write("home/courier/deployed.json", json.dumps({"files": [{"target": target}]}))
+        rows, _ = self.m.plugin_order()
+        self.assertNotIn("CourierMod.esp", [n for n, *_ in rows])
+        self.assertTrue(any("Courier edition's mods are deployed" in t for s, t in self.m.preflight()))
 
     def test_keeps_nvforevers_own_plugins_and_backs_up_once(self):
         from folm_core import nvforever
@@ -1330,44 +1352,44 @@ class NVForever(Temp):
         ini = self.write("nvf-home/nvforever.ini", "[Game]\nPath=/elsewhere\n")
         self.assertFalse(nvforever.ensure_game_path(self.game, os.path.join(self.tmp, "nvf-home")))
         self.assertEqual(open(ini).read(), "[Game]\nPath=/elsewhere\n")
-        self.assertEqual(nvforever.game_path(os.path.join(self.tmp, "nvf-home")), "/elsewhere")
+        self.assertTrue(any("/elsewhere" in t for s, t in self.m.preflight() if s == "error"))
 
-    def test_dll_mods_are_listed_as_info(self):
+    def test_dll_mods(self):
         from folm_core import nvforever
-        rep = {n: (k, d) for n, k, d in nvforever.dll_report(self.m.mods_dir, self.m.enabled())}
-        self.assertEqual(rep["NVHR"], ("dll-only", ["nvhr.dll"]))
-        self.assertEqual(rep["Camera"][0], "partly")
-        self.assertEqual(rep["JIP LN"][0], "builtin")
-        self.assertNotIn("Quest", rep)
+        kinds = self.m.nvf_kinds()
+        self.assertEqual(kinds, {"NVHR": "dll-only", "Camera": "partly", "JIP LN": "builtin"})
         lines = nvforever.info_lines(nvforever.dll_report(self.m.mods_dir, self.m.enabled()))
         self.assertTrue(any("NVHR: won't do anything" in x for x in lines))
         self.assertTrue(any("Built into NVForever" in x and "JIP LN" in x for x in lines))
-        self.assertFalse(any("NVForever" in msg for _, msg in self.m.preflight()))   # not a pre-Play warning
 
-    def test_launch_runs_the_chosen_launcher(self):
-        out = os.path.join(self.tmp, "launched")
-        sh = self.write("NVForever-0.9/nvforever.sh", f"#!/bin/sh\necho \"$PWD\" > '{out}'\n")
-        os.chmod(sh, 0o755)
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_dll_only_mod_installs_turned_off(self):
+        z = os.path.join(self.tmp, "Tick Fix.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("NVSE/Plugins/nvtf.dll", "MZ")
+        said = []
+        name, _ = self.m.install(z, "Tick Fix", log=said.append)
+        self.assertFalse(self.m.mod(name)["enabled"])
+        self.assertTrue(any("left off" in x for x in said))
+
+    def test_play_passes_the_mod_folders(self):
         with self.assertRaises(Exception):
             self.m.set_nvforever_launcher(os.path.join(self.tmp, "nothing-here"))
-        self.assertEqual(self.m.set_nvforever_launcher(os.path.dirname(sh)), sh)
+        self.assertTrue(any("doesn't know where NVForever is" in t for s, t in self.m.preflight()))
+        self.assertEqual(self.m.set_nvforever_launcher(os.path.dirname(self.sh)), self.sh)
         self.m.deploy()
-        r = self.m.nvforever_launch()
-        self.assertIn("Quest.esp", r["active"])
+        r = self.m.play_watched()
+        self.assertFalse(r["crashed"])
+        out = os.path.join(self.tmp, "launched")
         for _ in range(50):
-            if os.path.exists(out):
+            if os.path.exists(out) and open(out).read().count("\n") > 1:
                 break
             time.sleep(0.05)
-        self.assertEqual(open(out).read().strip(), os.path.dirname(sh))   # run from its own folder
-
-    def test_other_game_folder_is_refused(self):
-        sh = self.write("NVForever/nvforever.sh", "#!/bin/sh\n")
-        os.chmod(sh, 0o755)
-        self.m.set_nvforever_launcher(sh)
-        self.write("nvf-home/NVForever.ini", "[Game]\nPath=/some/other/game\n")
-        from folm_core.manager import FolmError
-        with self.assertRaises(FolmError):
-            self.m.nvforever_launch()
+        got = open(out).read().split("\n")
+        self.assertEqual(got[0], os.path.dirname(self.sh))             # run from its own folder
+        layers = [got[i + 1] for i, a in enumerate(got) if a == "--mod-layer"]
+        self.assertEqual([os.path.basename(x) for x in layers], [n for n in self.m.enabled()])   # lowest first
+        self.assertFalse(any(p[1] for p in self.m.preflight() if "isn't written" in p[1]))
 
 
 class SteamLayouts(Temp):

@@ -195,7 +195,7 @@ def status(m, lst, folder):
             installed_as = same[0]["name"] if same else None
         state = "installed" if installed_as else "ready" if path else "missing"
         rows.append({"entry": e, "file": path, "state": state, "installed_as": installed_as,
-                     "link": page(m.edition, e["nexus"]) if e["nexus"] else None})
+                     "link": page(getattr(m, "game", m.edition), e["nexus"]) if e["nexus"] else None})
     return rows
 
 

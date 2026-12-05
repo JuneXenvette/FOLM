@@ -38,10 +38,11 @@ played**: no NVForever build was on the test PC (it ships as source; releases ar
 
 | Part | State | Notes |
 |---|---|---|
-| Files from FOLM's deploy | ✅ by design | NVForever reads the game's `Data` folder, archives and loose files; FOLM's hard links are ordinary files there |
+| Own edition | ✅ (tests) | Its own mods and profiles; nothing is deployed into the game folder. Each enabled mod folder is passed as `--mod-layer` (NVForever's own option: plugins and loose files, lowest priority first) |
+| Courier mods in `Data` | ⚠️ warned | NVForever also reads the game's `Data` folder; Play warns when the Courier edition is deployed there and leaves those plugins out of the list |
 | Load order | ✅ (tests) | FOLM writes NVForever's `plugins.txt` (`*` = on, line order = load order) in `~/.local/share/nvforever` (or `NVFOREVER_HOME`); plugins only NVForever's Mods page knows are kept; the first list FOLM replaces is kept as `plugins.txt.folm-backup` |
 | Game folder | ✅ (tests) | Without an `NVForever.ini`, FOLM writes one pointing at the profile's game; an existing one is never changed, and FOLM refuses to start NVForever on a different game folder |
-| NVSE plugin DLLs | ❌ by design | Not loaded. Built in (function lists): xNVSE, JIP LN, JohnnyGuitar, ShowOff, kNVSE, SUP, NX, TTW NVSE (most of Stewie's Tweaks as its own options). Engine patches do nothing: NVHR, Second Wind, Enhanced Camera, crash loggers, Mod Limit Fix, DXVK builds (`d3d9.dll`). FOLM lists them as info |
+| NVSE plugin DLLs | ❌ by design | Not loaded. Built in (function lists): xNVSE, JIP LN, JohnnyGuitar, ShowOff, kNVSE, SUP, NX, TTW NVSE (most of Stewie's Tweaks as its own options). Engine patches do nothing: NVHR, Second Wind, Enhanced Camera, crash loggers, Mod Limit Fix, DXVK builds (`d3d9.dll`). a DLL-only mod is installed but left off and greyed out |
 | The engine itself | ⚠️ Partly | Its own status map (docs/status.md) marks most systems "Partly"; the format, world, scripting core and saving are further along |
 | TTW | ❓ | NVForever has TTW-specific work in its notes (TTW NVSE functions, TTW benchmark scenes); not tried |
 

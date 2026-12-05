@@ -5,9 +5,10 @@ What changed in each FOLM release. The newest is on top.
 ## Next version (not released yet)
 
 ### New
-- **Play in NVForever.** NVForever, the open-source New Vegas engine, can play the same profile: ▶ NVForever
-  (or `folm.py nvforever play`) deploys, writes NVForever's plugin list in FOLM's load order and starts it.
-  Mods that only work as DLLs (NVHR, Enhanced Camera...) are listed for your information.
+- **NVForever edition.** NVForever, the open-source New Vegas engine, is a third edition next to Courier and
+  Wanderer, with its own mods and profiles, because many older mods need DLLs it doesn't load. Its mods are
+  never put in the game folder: ▶ Play writes NVForever's plugin list and starts it with each mod folder as a
+  mod layer. Mods that only work as DLLs are installed but left off and greyed out; built-in ones are marked.
 - **BAIN wizard scripts.** Packages with a `wizard.txt` now ask their questions and install what you pick
   (packages, plugins, INI settings, notes). A script FOLM can't run falls back to the package list.
 - **A Flatpak of FOLM** (`packaging/flatpak/`), alongside the AppImage. Not on Flathub yet.

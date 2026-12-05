@@ -19,7 +19,7 @@
       <li>FOMOD and BAIN installers, including BAIN wizard scripts</li>
       <li>Profiles, file conflicts, load order sorting and a pre-play check</li>
       <li>Mod health check, requirement lists and update check</li>
-      <li>Play the same profile in NVForever, the open-source New Vegas engine</li>
+      <li>An NVForever edition for the open-source New Vegas engine, with its own mods</li>
     </ul>
     <p>
       In the Flatpak, Windows installer tools, old FOMM script installers and the crash watch are not
