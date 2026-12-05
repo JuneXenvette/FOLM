@@ -30,6 +30,21 @@ Fallout 3 GOTY, GE-Proton10-34, FOLM v0.3 (New Vegas/TTW) and v0.4 (Fallout 3).
 | GECK (New Vegas Edition) | 1.4 | user's zip (copied Geck.exe + ssce5432.dll into the game folder) | tool | ✅ | ✅ opens via FOLM's Tools tab | Launched through xNVSE's editor loader (`nvse_loader.exe -editor`) in the game's Proton prefix; FOLM sets bAllowMultipleMasterLoads=1. Capturing saved work not yet tested with the real GECK |
 | Project Nevada | 2.5 | Nexus 40040 | fomod-csharp (old FOMM script) | ✅ (FOLM legacy installer: Mono + FOMM shim + bubblewrap sandbox) | ⏳ not deployed (Testing profile only; not for TTW) | The mod's own WinForms installer ran natively. Needed: `CreateCustomForm` in the shim; font-matched scaling (layout was stretched off-window). Patched the player's current start_menu.xml (+5 lines) like FOMM did. 756 files, 16 duplicate-case folders merged. Community Safe Modding list advises against using it in a modern setup |
 
+## NVForever (open-source engine), checked 2026-12-04
+
+[NVForever](https://github.com/LootJunkieAzza/NVForever) (GPL-3, clean-room New Vegas engine, native
+Linux). Read from its source (the `main` branch zip of 2026-12-03); FOLM's side is unit-tested. **Not yet
+played**: no NVForever build was on the test PC (it ships as source; releases are on its GitHub page).
+
+| Part | State | Notes |
+|---|---|---|
+| Files from FOLM's deploy | ✅ by design | NVForever reads the game's `Data` folder, archives and loose files; FOLM's hard links are ordinary files there |
+| Load order | ✅ (tests) | FOLM writes NVForever's `plugins.txt` (`*` = on, line order = load order) in `~/.local/share/nvforever` (or `NVFOREVER_HOME`); plugins only NVForever's Mods page knows are kept; the first list FOLM replaces is kept as `plugins.txt.folm-backup` |
+| Game folder | ✅ (tests) | Without an `NVForever.ini`, FOLM writes one pointing at the profile's game; an existing one is never changed, and FOLM refuses to start NVForever on a different game folder |
+| NVSE plugin DLLs | ❌ by design | Not loaded. Built in (function lists): xNVSE, JIP LN, JohnnyGuitar, ShowOff, kNVSE, SUP, NX, TTW NVSE (most of Stewie's Tweaks as its own options). Engine patches do nothing: NVHR, Second Wind, Enhanced Camera, crash loggers, Mod Limit Fix, DXVK builds (`d3d9.dll`). FOLM lists them as info |
+| The engine itself | ⚠️ Partly | Its own status map (docs/status.md) marks most systems "Partly"; the format, world, scripting core and saving are further along |
+| TTW | ❓ | NVForever has TTW-specific work in its notes (TTW NVSE functions, TTW benchmark scenes); not tried |
+
 ## Problems found and fixed in FOLM while testing
 
 - **Loose files losing to archives:** the engine only uses a loose file if it's newer than the

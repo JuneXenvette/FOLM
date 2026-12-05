@@ -244,8 +244,13 @@ Prostitution for Fallout 3). The report names them, so it's clear how much hand 
      apps. Needs a manifest (python + Qt runtime, AppRun equivalent), permissions for Steam's game folder,
      compatdata, ~/Games/FOLM, the Downloads folder, and both Steam installs (native and Flatpak Steam).
      Publishing to Flathub is an outward step: the user submits/approves it.
+     **Done 2026-12-04:** manifest, local build and run (packaging/flatpak/, FLATHUB.md); not submitted.
+     Left: the Flathub submission (owner), a build with flatpak-builder + the 26.08 Sdk.
      **Same cycle: BAIN wizard scripts (wizard.txt)** (user, 2026-11-30: FOLM says it installs every type of
-     mod, so this can't wait). Plain BAIN packages work; wizard ones don't yet.
+     mod, so this can't wait). **Done 2026-12-04** (folm_core/bainwizard.py); left: try it on a real
+     wizard package (none among the owner's downloads).
+     **Same cycle, also done 2026-12-04:** NVForever support (play the profile there; not yet played: needs
+     an NVForever build), and the distro check (docs/linux-distros.md).
   2. **Steam Deck test pass.** README says "not tested" (also Flatpak Steam). Game Mode vs Desktop Mode, the
      Deck's Proton paths, SD-card libraries, controller-only use of the window. Needs a Deck or a tester.
      Reports from Deck users only come if FOLM asks for them: an opt-in "send a report" (what was found, no

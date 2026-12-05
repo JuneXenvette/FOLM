@@ -66,10 +66,11 @@ see [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in
 
 | | |
 |---|---|
-| ✅ Tested | Linux Mint 22 (Cinnamon, X11), Steam + Proton 10 / GE-Proton, New Vegas + TTW 3.4, Fallout 3 GOTY + FOSE, AMD GPU (RADV) |
-| ❓ Not tested | Wayland, other distros (should work), NVIDIA, Steam Deck, Flatpak Steam |
+| ✅ Tested | Linux Mint 22 (Cinnamon, X11), Steam + Proton 10 / GE-Proton, New Vegas + TTW 3.4, Fallout 3 GOTY + FOSE, AMD GPU (RADV); FOLM's Flatpak on Mint 22.1 (built and run, without the optional tools) |
+| ❓ Not tested | Other distros (the AppImage needs glibc 2.28+: Ubuntu 20.04+, Debian 10+, Fedora 29+, Arch...; checked from its libraries, not run there), Wayland, NVIDIA, Steam Deck, Flatpak and Snap Steam (found and started in tests, not with the real thing). Details and how each was checked: [docs/linux-distros.md](docs/linux-distros.md) |
 | ⚠️ Lightly tested | Fallout 3 beyond the start of the game (no long playthrough yet); xEdit and xLODGen from the Tools tab (built and unit-tested, not yet tried on a real game); the low-memory save (tested against a stand-in for the game, not yet in a real session) |
-| ❌ Not supported yet | BAIN wizard scripts (`wizard.txt`; plain BAIN packages work), Nexus Collections, the FO3 → NV converter (only its check report works), Windows (planned) |
+| 🧪 New, not tried on a real mod yet | BAIN wizard scripts (`wizard.txt`: tested with scripts written like real FNV packages); NVForever (no NVForever build on the test PC yet) |
+| ❌ Not supported yet | Nexus Collections, the FO3 → NV converter (only its check report works), Windows (planned) |
 
 ## What's new in 1.2.0
 
@@ -188,6 +189,16 @@ Optional extras switch on features the AppImage can't bring along: `unrar` (rare
 `mono-complete` and `bubblewrap` (old FOMM script installers, sandboxed Windows installers), `xdotool x11-utils wmctrl`
 (borderless window). If the AppImage won't start with a "FUSE" message, install `fuse3` (or run it with
 `--appimage-extract-and-run`).
+
+### Flatpak (sandboxed)
+
+Built from `packaging/flatpak/` (`packaging/flatpak/build-local.sh --install`; on Flathub later). Install a
+`FOLM-<version>.flatpak` with `flatpak install --user FOLM-<version>.flatpak`, start it from the menu or with
+`flatpak run io.github.JuneXenvette.FOLM` (`--cli doctor` for the command line). It has access to your home
+folder, because FOLM's hard links need its folder and the game's in one place. A Steam library on another
+drive needs `flatpak override --user --filesystem=<library> io.github.JuneXenvette.FOLM` (`doctor` names it).
+The sandbox can't run the PC's Wine, Mono or bubblewrap or see the game's process, so Windows installer tools
+(the TTW installer), old FOMM script installers and the crash watch need the AppImage.
 
 ### From source (for development)
 
@@ -410,6 +421,23 @@ Problems other mod managers have, and how FOLM handles each: [docs/known-issues.
 
 Every mod tested with FOLM, and what happened: [docs/compatibility.md](docs/compatibility.md).
 
+Which Linux setups FOLM runs on, and how that was checked: [docs/linux-distros.md](docs/linux-distros.md).
+
+### NVForever (the open-source New Vegas engine)
+
+[NVForever](https://github.com/LootJunkieAzza/NVForever) is a clean-room, GPL-3 rewrite of the New Vegas
+engine, like OpenMW: native on Linux, 64-bit, on your own game files. FOLM can play the same profile in it:
+**▶ NVForever** in the app (or `folm.py nvforever play`). FOLM deploys as usual (NVForever reads the game's
+`Data` folder, hard links included), writes NVForever's own plugin list
+(`~/.local/share/nvforever/plugins.txt`) in FOLM's load order, and starts it. NVForever never writes into the
+game folder, and FOLM never changes an `NVForever.ini` that exists.
+
+NVForever doesn't load NVSE plugin DLLs: xNVSE, JIP LN, JohnnyGuitar, ShowOff, kNVSE, SUP, NX and TTW NVSE's
+script functions are built into it, but mods that patch the original engine (NVHR, Second Wind, Stewie's
+Tweaks, Enhanced Camera, crash loggers, DXVK builds) do nothing there. FOLM lists those mods for your
+information when it starts NVForever; it isn't a pre-Play warning. NVForever itself is young: most systems
+in its status map are "Partly" built (December 2026), so expect gaps.
+
 ## Project layout
 
 ```
@@ -462,6 +490,7 @@ python3 folm.py convert-check SomeFO3Mod.esp  # what converting a Fallout 3 plug
 python3 folm.py settings                      # e.g. archive invalidation (app: Settings tab)
 python3 folm.py set archive-invalidation on   # loose mod files override the game's archives (default on)
 python3 folm.py set fps-cap 120                # or off; written to dxvk.conf on deploy
+python3 folm.py nvforever play                # play this profile in NVForever (status / write; --set-path DIR once)
 python3 folm.py preflight                     # the pre-Play checks (play runs them too; --force to skip)
 python3 folm.py health                        # are mods really working? (files, plugins, what loaded)
 python3 folm.py requires                      # what mods need that isn't installed (plugin checks + Nexus lists)
