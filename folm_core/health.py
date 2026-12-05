@@ -272,7 +272,7 @@ def _graphics(m, manifest):
                 out.append(_f("warn", "Graphics (Proton)", f"{dll}.dll ({mod}) is in the game folder, but Wine is set to "
                               "use its own built-in copy, so the mod does nothing.", "Close the game and Deploy again; "
                               "FOLM sets the override."))
-    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[getattr(m, "game", m.edition)][0]}/Plugins")
+    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[getattr(m, 'game', m.edition)][0]}/Plugins")
     if pdir:
         have = {f.lower() for f in os.listdir(pdir)}
         if {"vegasshaders.dll", "newvegasreloaded.dll"} <= have:

@@ -266,7 +266,7 @@ def check(m, online=None, only=None):
         return ext[0]
 
     # 1 + 2: script extender plugins, from the deployed Plugins folder and each enabled mod's own files
-    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[getattr(m, "game", m.edition)][0]}/Plugins")
+    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[getattr(m, 'game', m.edition)][0]}/Plugins")
     # plugins the game will have after the next Deploy: the enabled mods' (added below) plus any that
     # are in the game folder but not from a FOLM mod (installed by hand)
     from_mods = set()

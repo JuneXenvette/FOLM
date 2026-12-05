@@ -101,7 +101,7 @@ find "$APPDIR/usr/share/folm" -name __pycache__ -prune -exec rm -rf {} +
 command -v i686-w64-mingw32-gcc >/dev/null || { echo "i686-w64-mingw32-gcc is needed to build (MinGW)" >&2; exit 1; }
 mkdir -p "$APPDIR/usr/share/folm/memwatch"
 cp "$ROOT/memwatch/memwatch.c" "$APPDIR/usr/share/folm/memwatch/"
-i686-w64-mingw32-gcc -O2 -s -o "$APPDIR/usr/share/folm/memwatch/folm-memwatch.exe" "$ROOT/memwatch/memwatch.c"
+i686-w64-mingw32-gcc -O2 -s -o "$APPDIR/usr/share/folm/memwatch/folm-memwatch.exe" "$ROOT/memwatch/memwatch.c" -lpsapi   # GetMappedFileNameA: older MinGW needs the library named
 "$PY" -s -E -m compileall -q -j0 --invalidation-mode unchecked-hash "$APPDIR/usr/share/folm" "$SP" >/dev/null
 mkdir -p "$APPDIR/usr/share/doc/FOLM"
 cp "$ROOT/packaging/THIRD-PARTY.txt" "$APPDIR/usr/share/doc/FOLM/"
