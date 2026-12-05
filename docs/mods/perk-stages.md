@@ -97,3 +97,7 @@ release priority. A4 and A6 can slot in anywhere after A3.
 (base container LootSafeGoodspringsSchoolhouse). Reading it gives one rank of Daddy's Girl (women) or Daddy's Boy
 (men) (`PerkBook.gek`). Both perks are off the level-up screen now. Only a safe the save hasn't opened yet gets the
 book: test on a new game or a save that hasn't been in the schoolhouse. Ranks 2-3 and the Vault 101 start: Friday.
+
+Stopgap (user, 2026-11-30): on a Vault 101 start, finishing CG04 "Escape!" gives all three copies of Vol. 1 at once
+(`VaultBooks.gek`, every 300 frames, once per save via aux var CODadV). Replace it with the one-by-one vault ranks
+when the Starts package is built.

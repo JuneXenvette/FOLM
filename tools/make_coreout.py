@@ -102,6 +102,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\Team.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Compass.gek") 1 60 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Senses.gek") 1 30 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Needs.gek") 1 30 3
+SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
@@ -737,6 +738,34 @@ Begin Function {rItem}
     endif
     player.AddPerk rPerk
     MessageEx "You read %n. You learned %n." rItem rPerk
+End
+"""
+
+UDF["VaultBooks.gek"] = """; Every 300 frames, stopgap until the Starts package (user, 2026-11-30): on a Vault 101 start, leaving the vault
+; (TTW's CG04 "Escape!" completed) gives the three Daddy's Boy/Girl books at once, once per save (player aux var
+; CODadV). Later the ranks come one by one: birthday party, G.O.A.T., stepping out (perk-rework.md).
+ref rQ
+
+Begin Function {}
+    if MenuMode
+        return
+    endif
+    if eval (player.AuxVarGetFlt "CODadV") == 1
+        return
+    endif
+    if eval (IsModLoaded "TaleOfTwoWastelands.esm") == 0
+        return
+    endif
+    let rQ := GetFormFromMod "Fallout3.esm" "014E86"           ; CG04, Escape!
+    if eval (IsFormValid rQ) == 0
+        return
+    endif
+    if eval (GetQuestCompleted rQ) == 0
+        return
+    endif
+    player.AuxVarSetFlt "CODadV" 1
+    player.AddItem (GetFormFromMod "CoreOut.esp" "000808") 3 1
+    MessageBoxEx "Tucked in your pack: three copies of Daddy's Lessons, Vol. 1, in Dad's handwriting. Each one you read teaches you a little more."
 End
 """
 

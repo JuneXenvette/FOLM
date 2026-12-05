@@ -112,8 +112,9 @@ def pages():
     c = {n: call(n) for n in ["Items", "Char", "Perks", "Rep", "Quests", "World", "Tele", "Comp"]}
     p = {}
     p["Items"] = [
-        choice("Source", ["Everything", "Fallout 3", "New Vegas", "Other mods"], "src", c["Items"],
-               "Which game's items to list. 'Other mods' is everything not from the base games or DLC."),
+        choice("Source", ["Everything", "Fallout 3", "New Vegas", "Other mods", "Sexout"], "src", c["Items"],
+               "Which game's items to list. 'Other mods' is everything not from the base games, DLC or Sexout; "
+               "'Sexout' is every plugin whose name starts with Sexout (a stopgap until GrimOut and CoreOut are split)."),
         choice("Section", SECTIONS, "sec", c["Items"]),
         choice("Category", [live(f"cn{j}") for j in range(13)], "cat", c["Items"]),
         choice("Quantity", [f"x{q}" for q in QTYS], "qty", c["Items"],
@@ -247,6 +248,14 @@ def udfs():
     gen = old.generated()
     for name in ["SrcOf.gek", "GetStat.gek", "SetStat.gek", "StatName.gek"]:
         out[name] = gen[name]
+    # Sexout gets its own source (4th group) so its many outfits don't fill "Other mods" (user, 2026-11-30).
+    # New cache key: saves made with 0.7 cached Sexout files as "Mods".
+    src = out["SrcOf.gek"].replace('"*FCG"', '"*FCS"')
+    src = src.replace("0 Fallout 3, 1 New Vegas, 2 Mods", "0 Fallout 3, 1 New Vegas, 2 Mods, 3 Sexout")
+    anchor = "    endif\n    player.AuxVarSetFlt (sKey) f\n"
+    assert src.count(anchor) == 1 and src.count('"*FCS"') == 1, "SrcOf layout changed"
+    src = src.replace(anchor, '    elseif eval (sv_Find "Sexout" sN) == 0\n        let f := 4\n' + anchor)
+    out["SrcOf.gek"] = src
     out["CatName.gek"] = cat_name()
     for fn, text in out.items():
         assert "@" not in text, fn

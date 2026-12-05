@@ -2118,7 +2118,9 @@ class Manager:
 
     def latest_session(self):
         d = os.path.join(self.dir, "sessions")
-        runs = sorted(os.listdir(d)) if os.path.isdir(d) else []
+        # only real session folders: other files (perf-*.csv from the frame-time recorder) sort after them
+        runs = sorted(r for r in os.listdir(d) if os.path.isfile(os.path.join(d, r, "session.json"))) \
+            if os.path.isdir(d) else []
         return os.path.join(d, runs[-1]) if runs else None
 
     def crash_report(self, session=None):

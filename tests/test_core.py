@@ -318,6 +318,9 @@ class Requirements(Temp):
         self.assertTrue(requires.CONDITIONAL.search("Soft requirement due to new normal texture being used"))
         self.assertTrue(requires.CONDITIONAL.search("Only required for FNV version."))   # Atmospheric Lighting Tweaks
         self.assertTrue(requires.CONDITIONAL.search("Only needed in Dead Money"))
+        self.assertTrue(requires.CONDITIONAL.search("You'll need to download this mod if you plan on using the robobuddy ms. galtron patch"))   # TTW Perks Expanded
+        self.assertTrue(requires.CONDITIONAL.search("Needed if you're using the DLC version"))
+        self.assertTrue(requires.CONDITIONAL.search("If you intend to use the ESP"))
         self.assertFalse(requires.CONDITIONAL.search("Required for the updated star rotation."))
         self.assertFalse(requires.CONDITIONAL.search("The only fix for the crash"))
 

@@ -75,7 +75,7 @@ def _is_extender(name):
     return bool({"nvse", "xnvse", "fose"} & set(words) or {"script", "extender"} <= set(words)) and \
         all(w in EXTENDER_WORDS or w.isdigit() for w in words)
 # "Only for X" / "optional" notes: the requirement applies only to some setups
-CONDITIONAL = re.compile(r"\bonly (?:(?:required|needed|necessary|used) )?(?:for|if|when|with|in)\b|\bonly needed\b|\boptional\b|\bif you (?:use|want|have|need)\b|\bif using\b"
+CONDITIONAL = re.compile(r"\bonly (?:(?:required|needed|necessary|used) )?(?:for|if|when|with|in)\b|\bonly needed\b|\boptional\b|\bif you(?:'re| are)? (?:use|using|want|have|need|plan|intend|decide|choose)\b|\bif using\b"
                          r"|\bsoft[ -]?req|\bnot (?:strictly )?required\b|\brecommended\b", re.I)
 # Requirements that are modding tools, not something the game loads. The game never needs the GECK or
 # xEdit (they're for making mods); a LOD generator is needed once, and its result is FOLM's Generated LOD.
