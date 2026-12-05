@@ -1295,7 +1295,9 @@ class NVForever(Temp):
         from folm_core import nvforever
         self.assertEqual(nvforever.home({"NVFOREVER_HOME": "/x/h"}), "/x/h")
         self.assertEqual(nvforever.home({"XDG_DATA_HOME": "/d"}), "/d/nvforever")
-        self.assertTrue(nvforever.home({}).endswith("/.local/share/nvforever"))
+        self.assertEqual(nvforever.home({"HOME": "/h"}), "/h/.local/share/nvforever")
+        self.assertEqual(nvforever.home({"HOME": "/h", "FLATPAK_ID": "x", "XDG_DATA_HOME": "/h/.var/app/x/data"}),
+                         "/h/.local/share/nvforever")                  # FOLM's Flatpak: the real one
 
     def test_plugin_list_from_folm_order(self):
         from folm_core import nvforever
@@ -1432,6 +1434,11 @@ class SteamLayouts(Temp):
         self.assertEqual(path, "/no/such/library")
         self.assertIn("flatpak override --user --filesystem=/no/such/library io.github.JuneXenvette.FOLM", fix)
         self.assertTrue(any(t[0] == ("pgrep", "ps") and t[2] for t in setupcheck.TOOLS))   # needed, checked
+        a, b = os.path.join(self.tmp, "a"), os.path.join(self.tmp, "b")
+        os.makedirs(a), os.makedirs(b)
+        self.assertTrue(setupcheck.hardlinks_ok(a, b))
+        self.assertEqual(os.listdir(a) + os.listdir(b), [])                # leaves nothing behind
+        self.assertIsNone(setupcheck.hardlinks_ok(a, "/no/such"))
 
 
 class CommandLine(unittest.TestCase):

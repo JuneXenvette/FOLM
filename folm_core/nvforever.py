@@ -24,9 +24,12 @@ LAUNCHERS = ("nvforever.sh", "nvforever")                   # release script fir
 HEADER = ("; NVForever's plugins, in load order (top loads first). A * in front of a plugin turns it on.\n"
           "; Written by FOLM from its profile's load order when you play NVForever from FOLM; changes made\n"
           "; here are replaced the next time. Plugins FOLM doesn't know (NVForever's own Mods page) are kept.\n")
-# Extenders the NVForever README names as built into its engine: their DLLs aren't needed there.
+# Extenders whose script functions NVForever has built in, so their DLLs aren't needed there: xNVSE, JIP LN
+# and JohnnyGuitar (its README), ShowOff, kNVSE, SUP and NX (its v0.6/v0.7 release notes), TTW NVSE's
+# functions (docs/spec-notes/ext-small.md). File names as the mods ship them.
 BUILTIN_DLLS = {"nvse_1_4.dll", "nvse_steam_loader.dll", "nvse_editor_1_4.dll", "jip_nvse.dll",
-                "johnnyguitarnvse.dll"}
+                "johnnyguitar.dll", "johnnyguitarnvse.dll", "showoffnvse.dll", "knvse.dll", "supnvse.dll",
+                "nvse_extender.dll", "ttw_nvse.dll"}
 DOCS = (".txt", ".md", ".pdf", ".html", ".htm", ".rtf", ".png", ".jpg", ".url")
 
 
@@ -35,7 +38,10 @@ def home(env=None):
     env = os.environ if env is None else env
     if env.get("NVFOREVER_HOME"):
         return os.path.expanduser(env["NVFOREVER_HOME"])
-    xdg = env.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    # Inside FOLM's Flatpak, XDG_DATA_HOME is the sandbox's own folder; NVForever runs outside it.
+    flatpak = env.get("FLATPAK_ID") or (env is os.environ and os.path.exists("/.flatpak-info"))
+    xdg = (env.get("HOST_XDG_DATA_HOME") if flatpak else env.get("XDG_DATA_HOME")) \
+        or os.path.join(os.path.expanduser(env.get("HOME") or "~"), ".local/share")
     return os.path.join(xdg, "nvforever")
 
 

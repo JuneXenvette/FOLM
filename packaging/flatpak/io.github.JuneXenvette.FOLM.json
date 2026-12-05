@@ -1,0 +1,101 @@
+{
+    "id": "io.github.JuneXenvette.FOLM",
+    "runtime": "org.freedesktop.Platform",
+    "runtime-version": "26.08",
+    "sdk": "org.freedesktop.Sdk",
+    "command": "folm",
+    "finish-args": [
+        "--share=ipc",
+        "--share=network",
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--filesystem=home",
+        "--filesystem=xdg-download",
+        "--env=FOLM_7Z=/app/bin/7zz"
+    ],
+    "cleanup": [
+        "/share/doc/7-Zip/readme.txt",
+        "/lib/python*/site-packages/PySide6/scripts",
+        "/lib/python*/site-packages/PySide6/Qt/qml",
+        "/lib/python*/site-packages/PySide6/Qt/libexec",
+        "/lib/python*/site-packages/PySide6/Qt/metatypes",
+        "/lib/python*/site-packages/PySide6/include",
+        "/lib/python*/site-packages/PySide6/typesystems",
+        "/lib/python*/site-packages/PySide6/glue",
+        "/lib/python*/site-packages/PySide6/designer",
+        "/lib/python*/site-packages/PySide6/assistant",
+        "/lib/python*/site-packages/PySide6/linguist",
+        "/lib/python*/site-packages/PySide6/lrelease",
+        "/lib/python*/site-packages/PySide6/lupdate",
+        "/lib/python*/site-packages/PySide6/qmllint",
+        "/lib/python*/site-packages/PySide6/qmlformat",
+        "/lib/python*/site-packages/PySide6/qmlls",
+        "/lib/python*/site-packages/PySide6/Qt/plugins/designer",
+        "/lib/python*/site-packages/PySide6/Qt/plugins/qmltooling",
+        "/lib/python*/site-packages/PySide6/Qt/plugins/sqldrivers"
+    ],
+    "modules": [
+        {
+            "name": "python-deps",
+            "buildsystem": "simple",
+            "build-commands": [
+                "pip3 install --no-index --no-deps --no-build-isolation --prefix=/app --find-links=. shiboken6 PySide6-Essentials PyYAML"
+            ],
+            "sources": [
+                {
+                    "type": "file",
+                    "url": "https://files.pythonhosted.org/packages/58/21/e5af942e6fc5a8c6b973aac8d822415ac54041b6861c3d835be9d217f538/shiboken6-6.8.1-cp39-abi3-manylinux_2_28_x86_64.whl",
+                    "sha256": "1dc4c1976809b0e68872bb98474cccd590455bdcd015f0e0639907e94af27b6a"
+                },
+                {
+                    "type": "file",
+                    "url": "https://files.pythonhosted.org/packages/b1/cc/5af1e0c0306cd75864fba49934977d0a96bec4b293b2244f6f80460c2ff5/PySide6_Essentials-6.8.1-cp39-abi3-manylinux_2_28_x86_64.whl",
+                    "sha256": "2f600b149e65b57acd6a444edb17615adc42cc2491548ae443ccb574036d86b1"
+                },
+                {
+                    "type": "file",
+                    "url": "https://files.pythonhosted.org/packages/88/f9/16491d7ed2a919954993e48aa941b200f38040928474c9e85ea9e64222c3/pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+                    "sha256": "c458b6d084f9b935061bc36216e8a69a7e293a2f1e68bf956dcd9e6cbcd143f5"
+                }
+            ]
+        },
+        {
+            "name": "7zip",
+            "buildsystem": "simple",
+            "build-commands": [
+                "install -Dm755 7zzs /app/bin/7zz",
+                "install -Dm644 License.txt /app/share/doc/7-Zip/License.txt"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/ip7z/7zip/releases/download/26.05/7z2605-linux-x64.tar.xz",
+                    "sha256": "22cf82fcc6eb7474f1d5bb4f02c0f8ebd573a718089d6833dc30f8350a3b232e",
+                    "strip-components": 0
+                }
+            ]
+        },
+        {
+            "name": "folm",
+            "buildsystem": "simple",
+            "build-commands": [
+                "mkdir -p /app/share/folm",
+                "cp -r folm.py folm_gui.py folm_core games lists assets LICENSE README.md /app/share/folm/",
+                "find /app/share/folm -name __pycache__ -prune -exec rm -rf {} +",
+                "install -Dm755 packaging/flatpak/folm.sh /app/bin/folm",
+                "install -Dm644 packaging/flatpak/io.github.JuneXenvette.FOLM.desktop /app/share/applications/io.github.JuneXenvette.FOLM.desktop",
+                "install -Dm644 packaging/flatpak/io.github.JuneXenvette.FOLM.metainfo.xml /app/share/metainfo/io.github.JuneXenvette.FOLM.metainfo.xml",
+                "for s in 48 64 128 256 512; do install -Dm644 assets/folm-icon-$s.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.JuneXenvette.FOLM.png; done",
+                "install -Dm644 packaging/THIRD-PARTY.txt /app/share/doc/FOLM/THIRD-PARTY.txt",
+                "python3 -m compileall -q /app/share/folm"
+            ],
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "../.."
+                }
+            ]
+        }
+    ]
+}

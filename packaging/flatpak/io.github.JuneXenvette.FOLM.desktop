@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=FOLM
+GenericName=Fallout Linux Manager
+Comment=Mod manager for Fallout: New Vegas and Fallout 3 on Linux
+Exec=folm
+Icon=io.github.JuneXenvette.FOLM
+Terminal=false
+Categories=Game;
+Keywords=mods;fallout;new vegas;ttw;proton;

@@ -71,6 +71,8 @@ def missing():
     fam = family()
     out = []
     for cmds, why, required, pkgs in TOOLS:
+        if in_flatpak() and not required:
+            continue        # host programs the sandbox can't use anyway; `doctor` says what that leaves out
         if cmds == ("steam",):
             ok = steam_present()
         elif cmds == ("7z",):
@@ -111,6 +113,29 @@ def unreachable(paths):
                if in_flatpak() else None)
         out.append((p, fix))
     return out
+
+
+def hardlinks_ok(src_dir, dst_dir):
+    """Can FOLM hard-link from its mods folder into the game's Data? (Different drives, or two folders a
+    Flatpak was given one by one, can't: deploy then copies, which works but takes space and time.)
+    None if either folder isn't there."""
+    import errno
+    import tempfile
+    if not (os.path.isdir(src_dir) and os.path.isdir(dst_dir)):
+        return None
+    fd, src = tempfile.mkstemp(prefix=".folm-linktest-", dir=src_dir)
+    os.close(fd)
+    dst = os.path.join(dst_dir, os.path.basename(src))
+    try:
+        os.link(src, dst)
+        os.remove(dst)
+        return True
+    except OSError as e:
+        if e.errno in (errno.EXDEV, errno.EPERM, errno.EOPNOTSUPP):
+            return False
+        raise
+    finally:
+        os.remove(src)
 
 
 def environment():

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.JuneXenvette.FOLM</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>FOLM</name>
+  <summary>Mod manager for Fallout: New Vegas and Fallout 3</summary>
+  <developer id="io.github.junexenvette">
+    <name>FOLM Project</name>
+  </developer>
+  <description>
+    <p>
+      FOLM (Fallout Linux Manager) installs mods for Fallout: New Vegas (with optional Tale of Two
+      Wastelands) and Fallout 3, puts them into the game, sorts the load order with LOOT's rules and
+      applies the Proton fixes these games need. The game runs through Steam and Proton as usual.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>FOMOD and BAIN installers, including BAIN wizard scripts</li>
+      <li>Profiles, file conflicts, load order sorting and a pre-play check</li>
+      <li>Mod health check, requirement lists and update check</li>
+      <li>Play the same profile in NVForever, the open-source New Vegas engine</li>
+    </ul>
+    <p>
+      In the Flatpak, Windows installer tools, old FOMM script installers and the crash watch are not
+      available, because the sandbox cannot start the system's Wine or see the game's process. The
+      AppImage on the project's releases page has them.
+    </p>
+    <p>
+      Unofficial fan-made tool. Not affiliated with or endorsed by Bethesda Softworks, Obsidian
+      Entertainment, Nexus Mods, LOOT or the Tale of Two Wastelands team.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.JuneXenvette.FOLM.desktop</launchable>
+  <url type="homepage">https://github.com/JuneXenvette/FOLM</url>
+  <url type="bugtracker">https://github.com/JuneXenvette/FOLM/issues</url>
+  <url type="vcs-browser">https://github.com/JuneXenvette/FOLM</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Mods and the load order</caption>
+      <image>https://raw.githubusercontent.com/JuneXenvette/FOLM/main/assets/screenshots/plugins.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Which mod wins each file</caption>
+      <image>https://raw.githubusercontent.com/JuneXenvette/FOLM/main/assets/screenshots/conflicts.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Game settings in plain words</caption>
+      <image>https://raw.githubusercontent.com/JuneXenvette/FOLM/main/assets/screenshots/settings.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="1.2.0" date="2026-11-22"/>
+  </releases>
+</component>

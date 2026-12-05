@@ -350,6 +350,16 @@ def cmd_doctor(a, m):
     # The game folder must be reachable; inside the Flatpak a Steam library it wasn't given looks missing.
     want = ([m.data["game_dir"]] if m.ready else []) + (steam_libraries() if setupcheck.in_flatpak() else [])
     bad = setupcheck.unreachable(want)
+    if m.ready and not bad:
+        try:
+            linked = setupcheck.hardlinks_ok(m.mods_dir, m.data_dir)
+        except OSError:
+            linked = None
+        if linked is False:
+            lines.append("ℹ FOLM can't hard-link from " + m.mods_dir + " into the game, so deploy copies files "
+                         "(works, but uses disk space twice). Keep FOLM's folder on the game's drive"
+                         + (", and give the Flatpak one folder holding both (it has your home)"
+                            if setupcheck.in_flatpak() else "") + ".")
     for path, fix in bad:
         lines.append(f"✖ FOLM can't open {path}" + (f": give it access with  {fix}" if fix else
                                                      " (check it exists and you own it)"))

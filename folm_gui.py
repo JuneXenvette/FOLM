@@ -1115,6 +1115,7 @@ class Main(QMainWindow):
         self.menu_action = QPushButton("Add FOLM to the app menu")
         self.menu_action.clicked.connect(self.add_to_app_menu)
         ah.addWidget(self.menu_action)
+        self.menu_action.setVisible(not os.path.exists("/.flatpak-info"))   # a Flatpak is in the menu already
         ah.addStretch(1)
         v.addWidget(app)
         self.watch_box = QCheckBox("Offer to install new mod files when they appear in Downloads "
@@ -2408,7 +2409,7 @@ def main():
     for size in (48, 64, 128, 256, 512):                                   # FOLM's own logo (assets/)
         icon.addFile(os.path.join(HERE, "assets", f"folm-icon-{size}.png"))
     app.setWindowIcon(icon)
-    app.setDesktopFileName("folm")
+    app.setDesktopFileName(os.environ.get("FLATPAK_ID") or "folm")   # the Flatpak's entry is its app ID
     w = Main()
     w.show()
     QTimer.singleShot(0, w.welcome)
