@@ -129,6 +129,11 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 QT_QPA_PLATFORM=offscreen "$APPDIR/AppRun" --self-test
+# The oldest glibc the AppImage runs on is set by its newest-needing library. The X11 helper libraries
+# above are copied from the build PC, so build releases on the oldest system (GitHub: Ubuntu 22.04).
+floor="$(find "$APPDIR/usr" -type f \( -name '*.so*' -o -path '*/bin/*' \) -print0 | xargs -0 objdump -T 2>/dev/null |
+         grep -o 'GLIBC_2\.[0-9]*' | sort -t. -k2,2n -u | tail -1)"
+echo "Needs glibc ${floor#GLIBC_} or newer (README: Install, which distros)."
 
 say "Packing"
 TOOL="$(fetch appimagetool-1.9.1-x86_64.AppImage)"; chmod +x "$TOOL"

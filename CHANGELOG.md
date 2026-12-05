@@ -5,6 +5,15 @@ What changed in each FOLM release. The newest is on top.
 ## Next version (not released yet)
 
 ### New
+- **NVForever edition.** NVForever, the open-source New Vegas engine, is a third edition next to Courier and
+  Wanderer, with its own mods and profiles, because many older mods need DLLs it doesn't load. Its mods are
+  never put in the game folder: ▶ Play writes NVForever's plugin list and starts it with each mod folder as a
+  mod layer. Mods that only work as DLLs are installed but left off and greyed out; built-in ones are marked.
+- **BAIN wizard scripts.** Packages with a `wizard.txt` now ask their questions and install what you pick
+  (packages, plugins, INI settings, notes). A script FOLM can't run falls back to the package list.
+- **A Flatpak of FOLM** (`packaging/flatpak/`), alongside the AppImage. Not on Flathub yet.
+- **`doctor` says more:** your distro and Steam, folders FOLM can't open (with the exact fix in the Flatpak),
+  whether hard links work, and two tools it uses but never checked (`pgrep`/`ps`, `xdg-open`).
 - **A thank-you on first start.** The first time FOLM opens, it thanks you and links to the Posts section
   of FOLM's Nexus page for ideas and recommendations, asks you to share FOLM with other Linux players, and
   says what's next (The Elder Scrolls; a fully modded Skyrim after a PC upgrade). It shows once, never again.
@@ -15,6 +24,8 @@ What changed in each FOLM release. The newest is on top.
   used to refuse it because it isn't an archive. It now installs as a mod of its own.
 
 ### Fixed
+- **Flatpak, Snap and Debian-packaged Steam.** FOLM only looked in `~/.local/share/Steam` and needed the
+  `steam` command; it now finds the game with any of them and starts it the matching way.
 - **No missing-master error for a plugin you turned off.** A mod that ships two versions of a plugin
   (one for a mod you don't have) no longer blocks Play when you turn the unneeded one off. The
   reverse is now caught: an active plugin whose master you turned off is reported before you play.

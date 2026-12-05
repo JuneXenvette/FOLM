@@ -43,7 +43,7 @@ LOADERS = {"courier": "nvse_loader.exe", "wanderer": "fose_loader.exe"}
 def _has_xnvse(m):
     """The game's script extender (xNVSE for New Vegas, FOSE for Fallout 3) is in the game folder,
     or in an enabled mod (not deployed yet)."""
-    loader = LOADERS.get(m.edition, "nvse_loader.exe")
+    loader = LOADERS.get(getattr(m, "game", m.edition), "nvse_loader.exe")
     if any(f.lower() == loader for f in os.listdir(m.data["game_dir"])):
         return True
     for mod in m.mods():
@@ -202,7 +202,7 @@ def _fetch(domain, ids, opener=urllib.request.urlopen):
 
 def nexus_requirements(m, ids, online=True, opener=urllib.request.urlopen):
     """{mod id: [requirement]} using the cache; fetches ids that are missing or older than a week."""
-    domain = GAME_DOMAIN.get(m.edition, "newvegas")
+    domain = GAME_DOMAIN.get(getattr(m, "game", m.edition), "newvegas")
     cache = _load_cache(m)
     now = time.time()
     stale = [i for i in ids if now - cache.get(f"{domain}/{i}", {}).get("fetched", 0) > CACHE_DAYS * 86400]
@@ -266,7 +266,7 @@ def check(m, online=None, only=None):
         return ext[0]
 
     # 1 + 2: script extender plugins, from the deployed Plugins folder and each enabled mod's own files
-    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[m.edition][0]}/Plugins")
+    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[getattr(m, "game", m.edition)][0]}/Plugins")
     # plugins the game will have after the next Deploy: the enabled mods' (added below) plus any that
     # are in the game folder but not from a FOLM mod (installed by hand)
     from_mods = set()
@@ -301,7 +301,7 @@ def check(m, online=None, only=None):
                         "url": url, "notes": ""})
 
     # 3: Nexus requirement lists
-    domain = GAME_DOMAIN.get(m.edition, "newvegas")
+    domain = GAME_DOMAIN.get(getattr(m, "game", m.edition), "newvegas")
     ids = {x["name"]: nexus_id(x) for x in enabled if not only or x["name"] == only}
     by_id = {}
     for x in mods:

@@ -91,7 +91,7 @@ def mod_updates(m, opener=urllib.request.urlopen):
     """Installed Nexus mods with a newer file on their page:
     [{"mod", "have", "new", "url", "kind"}], kind "update" (a newer file with the same name) or
     "old" (Nexus moved your file to old versions and there's no same-named newer one)."""
-    domain = requires.GAME_DOMAIN.get(m.edition, "newvegas")
+    domain = requires.GAME_DOMAIN.get(getattr(m, "game", m.edition), "newvegas")
     mods = []
     for x in m.mods():
         i = requires.nexus_id(x)
@@ -100,7 +100,7 @@ def mod_updates(m, opener=urllib.request.urlopen):
             mods.append((x, i, t, slack))
     if not mods:
         return []
-    files = _file_lists(GAME_ID.get(m.edition, 130), {i for _, i, _, _ in mods}, opener)
+    files = _file_lists(GAME_ID.get(getattr(m, "game", m.edition), 130), {i for _, i, _, _ in mods}, opener)
     out = []
     for x, i, t, slack in mods:
         mine = [f for f in files.get(i, []) if abs(int(f.get("date") or 0) - t) <= slack]
@@ -160,7 +160,7 @@ def mod_status(m, opener=urllib.request.urlopen):
       "unknown" - FOLM can't tell ("why" says why); url is still where to look, by hand.
     Links: the mod's Nexus files page; for mods FOLM can't place on Nexus, their known home (xNVSE on
     GitHub, TTW's site), LOOT's link for one of their plugins, or a Nexus search for the name."""
-    domain = requires.GAME_DOMAIN.get(m.edition, "newvegas")
+    domain = requires.GAME_DOMAIN.get(getattr(m, "game", m.edition), "newvegas")
     from .tools import OUTPUT_MOD
     ours = set(OUTPUT_MOD.values())
     rows, todo = [], []
@@ -181,7 +181,7 @@ def mod_status(m, opener=urllib.request.urlopen):
             row.update(url=url, link=label, why="not a Nexus download FOLM can recognise")
         rows.append(row)
     if todo:
-        files = _file_lists(GAME_ID.get(m.edition, 130), {i for _, i, _, _ in todo}, opener)
+        files = _file_lists(GAME_ID.get(getattr(m, "game", m.edition), 130), {i for _, i, _, _ in todo}, opener)
         for row, i, t, slack in todo:
             mine = [f for f in files.get(i, []) if abs(int(f.get("date") or 0) - t) <= slack]
             if not mine:

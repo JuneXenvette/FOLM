@@ -104,7 +104,7 @@ def start(m):
         rows, problems, loot = [], [f"couldn't read load order: {e}"], []
     from .manager import game_info, home
     snap = {"started": time.time(), "edition": m.edition, "game": m.data.get("game"),
-            "exe": game_info(m.edition).get("exe", "FalloutNV.exe"), "home": home(),
+            "exe": game_info(getattr(m, "game", m.edition)).get("exe", "FalloutNV.exe"), "home": home(),
             "game_dir": m.data["game_dir"], "profile": m.active,
             "data_dir": m.data_dir, "save_dir": _save_dir(m),
             "mods": [{"name": x["name"], "enabled": x["enabled"], "type": x.get("type")} for x in m.mods()],

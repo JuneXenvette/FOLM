@@ -1254,6 +1254,420 @@ class Journal(Temp):
         self.assertEqual(len(journal.read(m.dir, "Run 2")), 3)
 
 
+def _tes4(*masters, master=False):
+    """A plugin file with just a TES4 header (what FOLM reads for load order)."""
+    subs = b"".join(b"MAST" + struct.pack("<H", len(m) + 1) + m.encode() + b"\0" for m in masters)
+    return b"TES4" + struct.pack("<IIIII", len(subs), 1 if master else 0, 0, 0, 0)[:20] + subs
+
+
+class NVForever(Temp):
+    """The NVForever edition: its own mods and profiles, nothing put into the game, started with each enabled
+    mod folder as a --mod-layer and its plugin list written in its own folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = {k: os.environ.get(k) for k in ("FOLM_HOME", "FOLM_OFFLINE", "NVFOREVER_HOME")}
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        os.environ["NVFOREVER_HOME"] = os.path.join(self.tmp, "nvf-home")
+        from folm_core.manager import Manager
+        self.game = os.path.join(self.tmp, "game")
+        self.write("game/Data/FalloutNV.esm", _tes4(master=True))
+        self.write("game/Data/DeadMoney.esm", _tes4("FalloutNV.esm", master=True))
+        self.m = Manager("nvforever")
+        self.m.init(game_dir=self.game, prefix=os.path.join(self.tmp, "pfx"))
+        for name, files in {"Quest": {"Quest.esp": _tes4("FalloutNV.esm")},
+                            "Off Mod": {"Off.esp": _tes4("FalloutNV.esm")},
+                            "NVHR": {"NVSE/Plugins/nvhr.dll": b"MZ", "NVSE/Plugins/nvhr.ini": b"x"},
+                            "Camera": {"NVSE/Plugins/NVSE_EnhancedCamera.dll": b"MZ",
+                                       "Meshes/cam.nif": b"n", "readme.txt": b"r"},
+                            "JIP LN": {"NVSE/Plugins/jip_nvse.dll": b"MZ"}}.items():
+            for rel, data in files.items():
+                self.write(os.path.join("home/nvforever/mods", name, rel), data)
+            self.m.add_folder(name)
+        self.m.set_plugin_active("Off.esp", False)
+        self.sh = self.write("NVForever-0.9/nvforever.sh",
+                             f"#!/bin/sh\nprintf '%s\\n' \"$PWD\" \"$@\" > '{self.tmp}/launched'\n")
+        os.chmod(self.sh, 0o755)
+
+    def tearDown(self):
+        for k, v in self.old.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        super().tearDown()
+
+    def test_home_follows_nvforever(self):
+        from folm_core import nvforever
+        self.assertEqual(nvforever.home({"NVFOREVER_HOME": "/x/h"}), "/x/h")
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": "/d"}), "/d/nvforever")
+        self.assertEqual(nvforever.home({"HOME": "/h"}), "/h/.local/share/nvforever")
+        self.assertEqual(nvforever.home({"HOME": "/h", "FLATPAK_ID": "x", "XDG_DATA_HOME": "/h/.var/app/x/data"}),
+                         "/h/.local/share/nvforever")                  # FOLM's Flatpak: the real one
+
+    def test_own_edition_and_folders(self):
+        from folm_core.manager import Manager
+        self.assertEqual((self.m.edition, self.m.game), ("nvforever", "courier"))
+        self.assertTrue(self.m.dir.endswith(os.path.join("home", "nvforever")))
+        self.assertEqual([x["name"] for x in Manager("courier").data.get("profiles", {}).get("Default", {})
+                          .get("mods", [])], [])                       # Courier's list is untouched
+
+    def test_deploy_writes_only_the_plugin_list(self):
+        from folm_core import nvforever
+        before = sorted(os.listdir(os.path.join(self.game, "Data")))
+        r = self.m.deploy()
+        self.assertEqual(sorted(os.listdir(os.path.join(self.game, "Data"))), before)   # the game isn't touched
+        self.assertTrue(self.m.deployed)
+        self.assertEqual(self.m.pending_changes(), [])
+        rows = nvforever.parse(open(os.path.join(self.tmp, "nvf-home", "plugins.txt")).read())
+        self.assertEqual(rows[:2], [("FalloutNV.esm", True), ("DeadMoney.esm", True)])
+        self.assertIn(("Quest.esp", True), rows)
+        self.assertIn(("Off.esp", False), rows)
+        self.assertEqual(r["active"], [n for n, on in rows if on])
+        with open(os.path.join(self.tmp, "nvf-home", "NVForever.ini")) as fh:
+            self.assertIn(f"Path={self.game}", fh.read())
+        self.m.undeploy()
+        self.assertFalse(self.m.deployed)
+
+    def test_courier_deploy_is_not_this_editions(self):
+        """Plugins the Courier edition deployed into Data aren't NVForever's, and Play says to undeploy them."""
+        self.write("game/Data/CourierMod.esp", _tes4("FalloutNV.esm"))
+        target = os.path.join(self.game, "Data", "CourierMod.esp")
+        self.write("home/courier/deployed.json", json.dumps({"files": [{"target": target}]}))
+        rows, _ = self.m.plugin_order()
+        self.assertNotIn("CourierMod.esp", [n for n, *_ in rows])
+        self.assertTrue(any("Courier edition's mods are deployed" in t for s, t in self.m.preflight()))
+
+    def test_keeps_nvforevers_own_plugins_and_backs_up_once(self):
+        from folm_core import nvforever
+        home = os.path.join(self.tmp, "nvf-home")
+        own = self.write("nvf-home/plugins.txt", "; NVForever's own\n*FalloutNV.esm\n*OwnPage.esp\nQuest.esp\n")
+        nvforever.write_plugins([("FalloutNV.esm", True), ("Quest.esp", True)], home)
+        rows = nvforever.parse(open(own).read())
+        self.assertEqual(rows, [("FalloutNV.esm", True), ("Quest.esp", True), ("OwnPage.esp", True)])
+        self.assertIn("NVForever's own", open(own + ".folm-backup").read())
+        nvforever.write_plugins([("FalloutNV.esm", True)], home)    # FOLM's own list: no new backup
+        self.assertIn("NVForever's own", open(own + ".folm-backup").read())
+
+    def test_existing_settings_are_never_changed(self):
+        from folm_core import nvforever
+        ini = self.write("nvf-home/nvforever.ini", "[Game]\nPath=/elsewhere\n")
+        self.assertFalse(nvforever.ensure_game_path(self.game, os.path.join(self.tmp, "nvf-home")))
+        self.assertEqual(open(ini).read(), "[Game]\nPath=/elsewhere\n")
+        self.assertTrue(any("/elsewhere" in t for s, t in self.m.preflight() if s == "error"))
+
+    def test_dll_mods(self):
+        from folm_core import nvforever
+        kinds = self.m.nvf_kinds()
+        self.assertEqual(kinds, {"NVHR": "dll-only", "Camera": "partly", "JIP LN": "builtin"})
+        lines = nvforever.info_lines(nvforever.dll_report(self.m.mods_dir, self.m.enabled()))
+        self.assertTrue(any("NVHR: won't do anything" in x for x in lines))
+        self.assertTrue(any("Built into NVForever" in x and "JIP LN" in x for x in lines))
+
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_dll_only_mod_installs_turned_off(self):
+        z = os.path.join(self.tmp, "Tick Fix.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("NVSE/Plugins/nvtf.dll", "MZ")
+        said = []
+        name, _ = self.m.install(z, "Tick Fix", log=said.append)
+        self.assertFalse(self.m.mod(name)["enabled"])
+        self.assertTrue(any("left off" in x for x in said))
+
+    def test_play_passes_the_mod_folders(self):
+        with self.assertRaises(Exception):
+            self.m.set_nvforever_launcher(os.path.join(self.tmp, "nothing-here"))
+        self.assertTrue(any("doesn't know where NVForever is" in t for s, t in self.m.preflight()))
+        self.assertEqual(self.m.set_nvforever_launcher(os.path.dirname(self.sh)), self.sh)
+        self.m.deploy()
+        r = self.m.play_watched()
+        self.assertFalse(r["crashed"])
+        out = os.path.join(self.tmp, "launched")
+        for _ in range(50):
+            if os.path.exists(out) and open(out).read().count("\n") > 1:
+                break
+            time.sleep(0.05)
+        got = open(out).read().split("\n")
+        self.assertEqual(got[0], os.path.dirname(self.sh))             # run from its own folder
+        layers = [got[i + 1] for i, a in enumerate(got) if a == "--mod-layer"]
+        self.assertEqual([os.path.basename(x) for x in layers], [n for n in self.m.enabled()])   # lowest first
+        self.assertFalse(any(p[1] for p in self.m.preflight() if "isn't written" in p[1]))
+
+
+class SteamLayouts(Temp):
+    """Steam installed different ways: FOLM finds the game and starts it with each (distro check, 2026-12-04)."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = {k: os.environ.get(k) for k in ("HOME", "FOLM_HOME")}
+        os.environ["HOME"] = os.path.join(self.tmp, "u")
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "folm")
+
+    def tearDown(self):
+        for k, v in self.old.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        super().tearDown()
+
+    def test_flatpak_steam_and_its_second_library(self):
+        from folm_core import manager, setupcheck
+        root = "u/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+        lib2 = os.path.join(self.tmp, "games2")
+        self.write(f"{root}/steamapps/libraryfolders.vdf",
+                   f'"libraryfolders"\n{{\n "0"\n {{\n  "path" "{self.tmp}/{root}"\n }}\n'
+                   f' "1"\n {{\n  "path" "{lib2}"\n }}\n}}\n')
+        self.write("games2/steamapps/common/Fallout New Vegas/Data/FalloutNV.esm", b"TES4")
+        libs = manager.steam_libraries()
+        self.assertEqual(len(libs), 2)                           # the root's own library listed once
+        self.assertIn(os.path.join(lib2, "steamapps"), libs)
+        r = manager.Manager("courier").init()
+        self.assertTrue(r["game_dir"].startswith(lib2))
+        self.assertEqual(r["prefix"], os.path.join(lib2, "steamapps", "compatdata", "22380"))
+        self.assertEqual(setupcheck.steam_kinds(), ["Flatpak Steam"])
+        self.assertTrue(setupcheck.steam_present())
+
+    def test_debian_layout_and_link_counted_once(self):
+        from folm_core import manager, setupcheck
+        self.write("u/.steam/debian-installation/steamapps/common/Fallout New Vegas/Data/x", b"")
+        os.symlink(os.path.join(self.tmp, "u/.steam/debian-installation"), os.path.join(self.tmp, "u/.steam/steam"))
+        self.assertEqual(len(manager.steam_roots()), 1)
+        self.assertEqual(setupcheck.steam_kinds(), ["Steam (Debian/Ubuntu package)"])
+        self.assertTrue(manager.Manager("courier").init()["game_dir"].endswith("Fallout New Vegas"))
+
+    def test_launch_command_without_steam_on_path(self):
+        from unittest import mock
+        from folm_core import manager
+        which = lambda tools: (lambda c: f"/usr/bin/{c}" if c in tools else None)
+        with mock.patch("shutil.which", which({"steam", "xdg-open"})), \
+                mock.patch.object(manager, "in_flatpak", return_value=False):
+            self.assertEqual(manager.steam_command(22380), ["/usr/bin/steam", "-applaunch", "22380"])
+        with mock.patch("shutil.which", which({"xdg-open"})), \
+                mock.patch.object(manager, "in_flatpak", return_value=False):
+            self.assertEqual(manager.steam_command(22380), ["/usr/bin/xdg-open", "steam://rungameid/22380"])
+        with mock.patch("shutil.which", which({"steam", "flatpak", "xdg-open"})), \
+                mock.patch.object(manager, "in_flatpak", return_value=True):     # FOLM's own Flatpak: the portal
+            self.assertEqual(manager.steam_command(22380)[1], "steam://rungameid/22380")
+        with mock.patch("shutil.which", which(set())):
+            self.assertIsNone(manager.steam_command(22380))
+
+    def test_doctor_names_folders_it_cant_open(self):
+        from unittest import mock
+        from folm_core import setupcheck
+        here = self.write("lib/x", b"")
+        with mock.patch.object(setupcheck, "in_flatpak", return_value=True):
+            (path, fix), = setupcheck.unreachable([os.path.dirname(here), "/no/such/library"])
+        self.assertEqual(path, "/no/such/library")
+        self.assertIn("flatpak override --user --filesystem=/no/such/library io.github.JuneXenvette.FOLM", fix)
+        self.assertTrue(any(t[0] == ("pgrep", "ps") and t[2] for t in setupcheck.TOOLS))   # needed, checked
+        a, b = os.path.join(self.tmp, "a"), os.path.join(self.tmp, "b")
+        os.makedirs(a), os.makedirs(b)
+        self.assertTrue(setupcheck.hardlinks_ok(a, b))
+        self.assertEqual(os.listdir(a) + os.listdir(b), [])                # leaves nothing behind
+        self.assertIsNone(setupcheck.hardlinks_ok(a, "/no/such"))
+
+
+WIZARD = r"""; Test Pack wizard (in the style of real FNV BAIN packages)
+RequireVersions "1.4.0.525", "", "", "300"
+SelectAll
+DeSelectAll
+SelectSubPackage "00 Core"
+SelectEspm "TestPack.esp"
+If DataFileExists("DeadMoney.esm")
+    SelectSubPackage "30 Dead Money"
+EndIf
+SelectOne "Texture size?", \
+    "|Medium", "Medium textures (for 2 GB of video memory)", "Wizard Images\medium.jpg", \
+    "Large", "Large textures", "Wizard Images\large.jpg"
+    Case "Medium"
+        SelectSubPackage "10 Medium"
+        Break
+    Case "Large"
+        SelectSubPackage "20 Large"
+        Break
+EndSelect
+SelectMany "Extras:", \
+    "|TTW patch", "Only with Tale of Two Wastelands", "", \
+    "Extra plugin", "One more plugin", ""
+    Case "TTW patch"
+        SelectSubPackage "40 Patches"
+        DeSelectEspm "Extra.esp"
+        If GetEspmStatus("TaleOfTwoWastelands.esm") == 2
+            Note "TTW found: the patch is on."
+        Else
+            DeSelectEspm "TTW Patch.esp"
+            Note "No TTW: the patch is left out."
+        EndIf
+        Break
+    Case "Extra plugin"
+        SelectSubPackage "40 Patches"
+        SelectEspm "Extra.esp"
+        Break
+    Default
+        Note "No extras."
+        Break
+EndSelect
+If CompareSEVersion("5.0") < 0
+    Note "xNVSE is missing."
+EndIf
+EditINI "TestPack.ini", "General", "bFoo", 1
+"""
+
+
+class BainWizard(Temp):
+    """wizard.txt in BAIN packages (folm_core/bainwizard.py)."""
+
+    PKGS = ["00 Core", "10 Medium", "20 Large", "30 Dead Money", "40 Patches"]
+    ESPMS = {"00 Core": ["TestPack.esp"], "40 Patches": ["TTW Patch.esp", "Extra.esp"]}
+
+    def run_wiz(self, text, answers=None, env=None, packages=None, espms=None):
+        from folm_core import bainwizard, fomod
+        asked = []
+
+        def chooser(step, group):
+            asked.append(group)
+            want = (answers or {}).get(group["name"])
+            if want is None:
+                return fomod.default_choice(group)
+            return [i for i, p in enumerate(group["plugins"]) if p["name"] in want]
+        r = bainwizard.run(text, packages or self.PKGS, espms or self.ESPMS, chooser, env or {}, self.tmp)
+        return r, asked
+
+    def test_defaults_and_conditions(self):
+        env = {"data_file_exists": lambda p: p.lower() == "deadmoney.esm",
+               "espm_status": lambda n: -1, "versions": {"game": "1.4.0.525", "se": "6.4.9", "wb": "314"}}
+        img = self.write("Wizard Images/Medium.JPG", b"img")
+        r, asked = self.run_wiz(WIZARD, env=env)
+        self.assertEqual(r.packages(), ["00 Core", "10 Medium", "30 Dead Money", "40 Patches"])
+        self.assertEqual(r.espms_off, {"ttw patch.esp", "extra.esp"})
+        self.assertEqual(r.notes, ["No TTW: the patch is left out."])
+        self.assertEqual(r.ini_edits, [("TestPack.ini", "General", "bFoo", "1")])
+        self.assertEqual(asked[0]["type"], "SelectExactlyOne")
+        self.assertEqual(asked[0]["plugins"][0]["image"], img)            # found whatever its case
+        self.assertEqual(asked[0]["plugins"][0]["type"], "Recommended")   # "|Medium" = the default
+        self.assertEqual(asked[1]["type"], "SelectAny")
+        self.assertEqual(r.choices, {"Wizard/Texture size?": ["Medium"], "Wizard/Extras:": ["TTW patch"]})
+
+    def test_other_answers(self):
+        env = {"espm_status": lambda n: 2 if n == "TaleOfTwoWastelands.esm" else -1}
+        r, _ = self.run_wiz(WIZARD, {"Texture size?": ["Large"], "Extras:": ["TTW patch", "Extra plugin"]}, env)
+        self.assertEqual(r.packages(), ["00 Core", "20 Large", "40 Patches"])
+        self.assertEqual(r.espms_off, set())                                 # both patches on
+        self.assertIn("TTW found: the patch is on.", r.notes)
+        self.assertIn("xNVSE is missing.", r.notes)                         # no SE version known
+        r, _ = self.run_wiz(WIZARD, {"Texture size?": ["Large"], "Extras:": []}, env)
+        self.assertIn("No extras.", r.notes)                                # Default runs when nothing matched
+
+    def test_loops_variables_and_strings(self):
+        text = r"""
+total = 0
+For i from 1 to 10 by 3
+    total += i
+EndFor
+count = 0
+For p in SubPackages
+    If p ==: "40 PATCHES"
+        Continue
+    EndIf
+    If startswith(p, "3")
+        Break
+    EndIf
+    count++
+EndFor
+n = 0
+While True
+    n = n + 1
+    If n >= 5
+        Break
+    EndIf
+EndWhile
+name = "Wizard Images\big.png"
+If GetFilename(name) == "big.png" and len(name) == 21 and lower("ABC") == "abc" and name[0:6] == "Wizard"
+    Note "strings " + str(total) + " " + str(count) + " " + str(n) + " " + str(2 ^ 3) + " " + str(7 / 2) + " " + str(6 / 2)
+EndIf
+If "medium" in: SubPackages | not False
+    SelectSubPackage "10 medium"
+EndIf
+Exec "SelectEspm 'Extra.esp'"
+RenameEspm "Extra.esp", "Extra - Renamed"
+Return
+SelectSubPackage "20 Large"
+"""
+        r, _ = self.run_wiz(text)
+        self.assertEqual(r.notes, ["strings 22 3 5 8 3.5 3"])
+        self.assertEqual(r.packages(), ["10 Medium"])
+        self.assertEqual(r.renames, {"extra.esp": "Extra - Renamed.esp"})   # Return: nothing after it ran
+
+    def test_cancel_and_errors(self):
+        from folm_core import bainwizard
+        with self.assertRaises(bainwizard.WizardCancel):
+            self.run_wiz('If CompareGameVersion("1.5") < 0\n    Cancel "Needs a newer game"\nEndIf',
+                         env={"versions": {"game": "1.4.0.525"}})
+        for bad, where in (('SelectSubPackage "99 Nope"', "line 1"), ("If 1\nSelectAll", "line 1"),
+                           ("\n\nfoo bar", "line 3"), ("x = y + 1", "line 1"), ("While 1\nEndWhile", "looping")):
+            with self.assertRaises(bainwizard.WizardError) as cm:
+                self.run_wiz(bad)
+            self.assertIn(where, str(cm.exception))
+
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_install_through_the_manager(self):
+        old = {k: os.environ.get(k) for k in ("FOLM_HOME", "FOLM_OFFLINE")}
+        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+                                 for k, v in old.items()])
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        from folm_core import detect, fomod
+        from folm_core.manager import Manager
+        self.write("game/Data/FalloutNV.esm", _tes4(master=True))
+        self.write("game/Data/DeadMoney.esm", _tes4("FalloutNV.esm", master=True))
+        m = Manager("courier")
+        m.init(game_dir=os.path.join(self.tmp, "game"), prefix=os.path.join(self.tmp, "pfx"))
+        z = os.path.join(self.tmp, "Test Pack-123-1-0.zip")
+        files = {"wizard.txt": WIZARD, "00 Core/TestPack.esp": _tes4("FalloutNV.esm"),
+                 "00 Core/TestPack.ini": "[General]\nbFoo=0\n", "10 Medium/Textures/a.dds": "medium",
+                 "20 Large/Textures/a.dds": "large", "30 Dead Money/Textures/dm.dds": "dm",
+                 "40 Patches/TTW Patch.esp": _tes4("FalloutNV.esm"), "40 Patches/Extra.esp": _tes4("FalloutNV.esm"),
+                 "Wizard Images/medium.jpg": "img"}
+        with zipfile.ZipFile(z, "w") as zf:
+            for rel, data in files.items():
+                zf.writestr("Test Pack/" + rel, data)
+        info = detect.detect(z)
+        self.assertEqual((info["type"], info["wizard"]), ("bain", "Test Pack/wizard.txt"))
+        name, _ = m.install(z, "Test Pack")                       # no chooser: the wizard's defaults
+        d = os.path.join(m.mods_dir, name)
+        self.assertEqual(sorted(deploy.walk_rel(d)), ["TestPack.esp", "TestPack.ini", "Textures/a.dds",
+                                                      "Textures/dm.dds"])
+        self.assertEqual(open(os.path.join(d, "Textures/a.dds")).read(), "medium")
+        self.assertIn("bFoo=1", open(os.path.join(d, "TestPack.ini")).read())
+        mod = m.mod(name)
+        self.assertIn("No TTW", mod["notes"])
+        self.assertEqual(mod["bain_choices"]["Wizard/Texture size?"], ["Medium"])
+        # A reinstall replays the saved answers (Large this time, as if the player had picked it)
+        # Saved answers replay (what a reinstall uses), and a changed answer is followed
+        from folm_core import bainwizard
+        saved = dict(mod["bain_choices"], **{"Wizard/Texture size?": ["Large"]})
+        r = bainwizard.run(WIZARD, self.PKGS, self.ESPMS, fomod.replay_chooser(saved))
+        self.assertIn("20 Large", r.packages())
+
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_broken_wizard_falls_back_to_the_package_list(self):
+        old = os.environ.get("FOLM_HOME")
+        self.addCleanup(lambda: os.environ.pop("FOLM_HOME", None) if old is None else
+                        os.environ.__setitem__("FOLM_HOME", old))
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        from folm_core import fomod
+        from folm_core.manager import Manager
+        os.makedirs(os.path.join(self.tmp, "game", "Data"))
+        m = Manager("wanderer")
+        m.init(game_dir=os.path.join(self.tmp, "game"), prefix=os.path.join(self.tmp, "pfx"))
+        z = os.path.join(self.tmp, "b.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("wizard.txt", 'SelectSubPackage "77 Missing"\n')
+            zf.writestr("00 Core/A.esp", "a")
+            zf.writestr("10 B/B.esp", "b")
+        said = []
+        name, _ = m.install(z, "B", chooser=fomod.replay_chooser({"BAIN/Packages": ["00 Core", "10 B"]}),
+                            log=said.append)
+        self.assertTrue(any("wizard couldn't run" in x and "line 1" in x for x in said))
+        self.assertEqual(sorted(os.listdir(os.path.join(m.mods_dir, name))), ["A.esp", "B.esp"])
+
+
 class CommandLine(unittest.TestCase):
     def test_help_runs(self):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")

@@ -131,7 +131,7 @@ def _is_pe(path):
 
 def _extender_plugins(m):
     """(findings, {dll lowercase: name}) for DLLs where the extender looks, plus misplaced DLLs."""
-    folder_name, _, ext_name = EXTENDER[m.edition]
+    folder_name, _, ext_name = EXTENDER[getattr(m, "game", m.edition)]
     out, dlls = [], {}
     pdir = dep.exists_ci(m.data_dir, f"{folder_name}/Plugins")
     if pdir:
@@ -166,7 +166,7 @@ def _extender_plugins(m):
 
 
 def _last_launch(m, dlls):
-    _, log_name, ext_name = EXTENDER[m.edition]
+    _, log_name, ext_name = EXTENDER[getattr(m, "game", m.edition)]
     log = dep.exists_ci(m.data["game_dir"], log_name)
     if not dlls:
         return []
@@ -272,7 +272,7 @@ def _graphics(m, manifest):
                 out.append(_f("warn", "Graphics (Proton)", f"{dll}.dll ({mod}) is in the game folder, but Wine is set to "
                               "use its own built-in copy, so the mod does nothing.", "Close the game and Deploy again; "
                               "FOLM sets the override."))
-    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[m.edition][0]}/Plugins")
+    pdir = dep.exists_ci(m.data_dir, f"{EXTENDER[getattr(m, "game", m.edition)][0]}/Plugins")
     if pdir:
         have = {f.lower() for f in os.listdir(pdir)}
         if {"vegasshaders.dll", "newvegasreloaded.dll"} <= have:
@@ -359,6 +359,9 @@ def _requirements(m):
 
 def check(m):
     m.need()
+    if getattr(m, "nvf", False):
+        return [_f("info", "Essentials", "The health check reads the original game's files and logs. NVForever "
+                   "keeps its own logs (in its folder's logs); FOLM doesn't read them yet.")]
     import json
     manifest = json.load(open(m.manifest)) if m.deployed else {"files": []}
     out = _essentials(m)

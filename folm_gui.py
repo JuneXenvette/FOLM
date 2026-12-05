@@ -32,7 +32,8 @@ from folm_core import appprefs, helpdocs, look as look_mod, version             
 NEXUS_PAGE = "https://www.nexusmods.com/newvegas/mods/100583"   # FOLM on Nexus
 
 APP_NAME = "FOLM"
-EDITION_LABELS = {"courier": "Courier — New Vegas", "wanderer": "Wanderer — Fallout 3"}
+EDITION_LABELS = {"courier": "Courier — New Vegas", "wanderer": "Wanderer — Fallout 3",
+                  "nvforever": "NVForever — New Vegas, open-source engine"}
 WIN, LOSE = QColor("#3fa34d"), QColor("#d08a2b")
 HEADER = "folm-section-header"
 
@@ -1111,6 +1112,7 @@ class Main(QMainWindow):
         self.menu_action = QPushButton("Add FOLM to the app menu")
         self.menu_action.clicked.connect(self.add_to_app_menu)
         ah.addWidget(self.menu_action)
+        self.menu_action.setVisible(not os.path.exists("/.flatpak-info"))   # a Flatpak is in the menu already
         ah.addStretch(1)
         v.addWidget(app)
         self.watch_box = QCheckBox("Offer to install new mod files when they appear in Downloads "
@@ -1262,6 +1264,8 @@ class Main(QMainWindow):
         self.profile.setCurrentText(m.active)
 
         marks = m.conflict_marks()
+        nvf_kinds = m.nvf_kinds() if m.nvf else {}      # NVForever doesn't load DLLs
+        grey = QColor("#888")
         sections, last = m.sections(), None
         bold = QFont()
         bold.setBold(True)
@@ -1282,8 +1286,21 @@ class Main(QMainWindow):
             if won or lost:
                 it.setText(3, f"wins {won} · loses {lost}")
                 it.setForeground(3, WIN if lost == 0 else LOSE)
-            if mod.get("notes"):
-                it.setToolTip(0, mod["notes"])
+            kind = nvf_kinds.get(mod["name"])
+            if kind == "dll-only":
+                it.setText(3, "won't run in NVForever (DLL only)")
+                for c in range(4):
+                    it.setForeground(c, grey)
+            elif kind == "partly":
+                it.setText(3, (it.text(3) + " · " if it.text(3) else "") + "its DLL won't run here")
+            elif kind == "builtin":
+                it.setText(3, (it.text(3) + " · " if it.text(3) else "") + "built into NVForever")
+            tips = [t for t in (mod.get("notes"), {
+                "dll-only": "Only an engine plugin (DLL). NVForever doesn't load DLLs, so this mod does nothing here.",
+                "partly": "Its plugins and files load in NVForever; its DLL doesn't run.",
+                "builtin": "NVForever has this extender built in: its DLL isn't needed."}.get(kind)) if t]
+            if tips:
+                it.setToolTip(0, "\n\n".join(tips))
             self.mods.addTopLevelItem(it)
         n_ow = m.overwrite_count()
         if n_ow:
@@ -1691,7 +1708,7 @@ class Main(QMainWindow):
         i = requires.nexus_id(mod)
         if not i:
             return None
-        domain = (mod.get("nexus") or {}).get("domain") or requires.GAME_DOMAIN.get(self.m.edition, "newvegas")
+        domain = (mod.get("nexus") or {}).get("domain") or requires.GAME_DOMAIN.get(self.m.game, "newvegas")
         return f"https://www.nexusmods.com/{domain}/mods/{i}"
 
     # ---------------------------------------------------------------- saves
@@ -2245,6 +2262,8 @@ class Main(QMainWindow):
         if not self.m.ready:
             self.offer_setup()
             return
+        if self.m.nvf and not self.ask_nvforever_folder():
+            return
         try:
             pending = self.m.pending_changes()
         except FolmError as e:
@@ -2275,6 +2294,22 @@ class Main(QMainWindow):
             self.run(self.m.deploy, then=deployed)
         elif box.clickedButton() is without:
             self._play_checked(skip_deploy_note=True)
+
+    def ask_nvforever_folder(self):
+        """The NVForever edition needs to know where NVForever is. True once it does."""
+        if self.m.nvforever_launcher():
+            return True
+        QMessageBox.information(self, APP_NAME, "Choose the folder you unpacked NVForever in (the one with "
+                                "nvforever.sh). NVForever releases: github.com/LootJunkieAzza/NVForever")
+        d = QFileDialog.getExistingDirectory(self, "Where is NVForever?", os.path.expanduser("~"))
+        if not d:
+            return False
+        try:
+            self.say(f"NVForever: {self.m.set_nvforever_launcher(d)}")
+            return True
+        except FolmError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return False
 
     def _play_checked(self, skip_deploy_note=False):
         try:
@@ -2365,7 +2400,7 @@ def main():
     for size in (48, 64, 128, 256, 512):                                   # FOLM's own logo (assets/)
         icon.addFile(os.path.join(HERE, "assets", f"folm-icon-{size}.png"))
     app.setWindowIcon(icon)
-    app.setDesktopFileName("folm")
+    app.setDesktopFileName(os.environ.get("FLATPAK_ID") or "folm")   # the Flatpak's entry is its app ID
     w = Main()
     w.show()
     QTimer.singleShot(0, w.welcome)

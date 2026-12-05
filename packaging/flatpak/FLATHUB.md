@@ -1,0 +1,66 @@
+# FOLM on Flathub: what's ready, and the submission steps
+
+Prepared 2026-12-04. **Not submitted**: submitting is the owner's step (it needs a GitHub account and
+answers to the reviewers).
+
+## What's here
+
+| File | What it is |
+|---|---|
+| `io.github.JuneXenvette.FOLM.json` | The manifest: runtime `org.freedesktop.Platform` 26.08, the pinned Qt/PyYAML wheels and 7-Zip (each with its SHA-256), FOLM itself, and the permissions. |
+| `io.github.JuneXenvette.FOLM.metainfo.xml` | The store page. `appstreamcli validate --pedantic`: passes (one pedantic note: capital letters in the ID, which is the GitHub user name). |
+| `io.github.JuneXenvette.FOLM.desktop` | The menu entry. `desktop-file-validate`: passes. |
+| `folm.sh` | Starts the app, or the command-line tool with `--cli`. |
+| `build-local.sh` | Builds and (with `--install`) installs the same Flatpak on this PC without flatpak-builder. |
+
+## Checked on the owner's PC (Linux Mint 22.1, Flatpak 1.14.6), 2026-12-04
+
+- Built with `build-local.sh`, installed with `flatpak install --user`, run with `flatpak run`.
+- The self-test (Qt starts, FOLM's code loads, the bundled 7-Zip runs) passes inside the sandbox.
+- `--cli doctor` inside the sandbox: finds Steam, the game folder and its Proton prefix; hard links from
+  `~/Games/FOLM` into the game's `Data` work (no copy fallback).
+- The app window opens on the real profile (278 mods); the NVForever edition is in the Edition box; "Add FOLM to the
+  app menu" is hidden (the Flatpak has its own entry).
+- `--cli nvforever` resolves NVForever's folder to the real `~/.local/share/nvforever`, not the sandbox's.
+
+Not checked: Flathub's own builder (flatpak-builder with the 26.08 Sdk was not installed here), a
+Wayland session, Flatpak Steam, and pressing Play from the Flatpak (it opens `steam://rungameid/22380`
+through the desktop portal; the game was not started in this check).
+
+## Why each permission
+
+| Permission | Why |
+|---|---|
+| `--filesystem=home` | FOLM deploys with **hard links** from its folder (`~/Games/FOLM`) into the game's `Data` folder, and writes the game's `plugins.txt` and INIs in the Proton prefix (`steamapps/compatdata/22380`). A hard link only works inside one mount: tested 2026-12-04, two folders granted one by one give `EXDEV` (Invalid cross-device link), so FOLM would copy every file (gigabytes for Tale of Two Wastelands). `home` is one mount that holds FOLM's folder, native Steam (`~/.local/share/Steam`, `~/.steam`), Flatpak Steam (`~/.var/app/com.valvesoftware.Steam`), Downloads (new mod files) and NVForever's folders (`~/.local/share/nvforever`, releases unpacked under `~/Games`). |
+| `--filesystem=xdg-download` | Downloads when it's set outside home. |
+| `--share=network` | Optional checks the user starts: FOLM update check, LOOT masterlists, Nexus requirement lists. |
+| `--socket=wayland`, `--socket=fallback-x11`, `--share=ipc`, `--device=dri` | The Qt window. |
+
+A Steam library on another drive (`/mnt/...`, `/media/...`) needs one more grant, and `folm.py doctor`
+names the exact command: `flatpak override --user --filesystem=<library> io.github.JuneXenvette.FOLM`.
+
+What doesn't run in the Flatpak (said in the store text and by `doctor`): Windows installer tools
+(the TTW installer, patchers), old FOMM C# script installers, and the crash watch. Those need the
+PC's Wine, Mono and bubblewrap, or to see the game's process. The AppImage keeps them.
+
+## Submission steps (owner)
+
+1. Tag the release on GitHub (e.g. `v1.3.0`) and add it to the metainfo's `<releases>` with its date.
+2. In the manifest's last module, replace the local source
+
+   ```json
+   { "type": "dir", "path": "../.." }
+   ```
+
+   with the tag:
+
+   ```json
+   { "type": "git", "url": "https://github.com/JuneXenvette/FOLM.git", "tag": "v1.3.0", "commit": "<full commit hash of the tag>" }
+   ```
+
+3. Fork https://github.com/flathub/flathub, branch from `new-pr`, add only the manifest (Flathub
+   builds the rest from the tag), and open the pull request against `new-pr`. Flathub's guide:
+   https://docs.flathub.org/docs/for-app-authors/submission
+4. In the pull request, explain `--filesystem=home` with the hard-link reason above. Reviewers ask for
+   it.
+5. Flathub's checks run `flatpak-builder-lint`; fix what it reports there.

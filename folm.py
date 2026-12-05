@@ -36,7 +36,8 @@ Making mods
 Fallout 3 -> New Vegas converter
   folm.py convert-check PLUGIN        report everything converting this FO3 plugin needs
 
-Edition: --edition courier (default, New Vegas/TTW) or wanderer (Fallout 3).
+Edition: --edition courier (default, New Vegas/TTW), wanderer (Fallout 3) or nvforever (New Vegas in the
+open-source NVForever engine: its own mods and profiles).
 FOLM_HOME (default ~/Games/FOLM) holds profiles, staged mods and backups.
 The app (folm_gui.py) uses the same engine: folm_core/manager.py.
 """
@@ -339,11 +340,32 @@ def print_preflight(items):
 
 def cmd_doctor(a, m):
     from folm_core import setupcheck
+    from folm_core.manager import steam_libraries
     lines = setupcheck.report()
+    print("\n".join(setupcheck.environment()))
     if setupcheck.wayland():
         lines.append("ℹ Wayland session: the game runs fine, but window fixes (borderless) need X11 or XWayland.")
+    if setupcheck.in_flatpak():
+        lines.append("ℹ In the Flatpak, Windows installer tools, old FOMM scripts and the crash watch don't run "
+                     "(the sandbox can't start the PC's Wine or see the game). The AppImage does all of them.")
+    # The game folder must be reachable; inside the Flatpak a Steam library it wasn't given looks missing.
+    want = ([m.data["game_dir"]] if m.ready else []) + (steam_libraries() if setupcheck.in_flatpak() else [])
+    bad = setupcheck.unreachable(want)
+    if m.ready and not bad:
+        try:
+            linked = setupcheck.hardlinks_ok(m.mods_dir, m.data_dir)
+        except OSError:
+            linked = None
+        if linked is False:
+            lines.append("ℹ FOLM can't hard-link from " + m.mods_dir + " into the game, so deploy copies files "
+                         "(works, but uses disk space twice). Keep FOLM's folder on the game's drive"
+                         + (", and give the Flatpak one folder holding both (it has your home)"
+                            if setupcheck.in_flatpak() else "") + ".")
+    for path, fix in bad:
+        lines.append(f"✖ FOLM can't open {path}" + (f": give it access with  {fix}" if fix else
+                                                     " (check it exists and you own it)"))
     print("\n".join(lines) if lines else "All the system tools FOLM uses are installed.")
-    return 1 if any(i["required"] for i in setupcheck.missing()) else 0
+    return 1 if bad or any(i["required"] for i in setupcheck.missing()) else 0
 
 
 def cmd_preflight(a, m):
@@ -401,12 +423,37 @@ def cmd_play(a, m):
         print_preflight(items)
         if any(sev == "error" for sev, _ in items) and not a.force:
             raise FolmError("fix the problems marked ✖, or use --force to play anyway")
-    if a.no_watch:
-        print(f"Launching Steam app {m.launch()}...")
+    if a.no_watch or m.nvf:
+        r = m.launch()
+        print(f"Started NVForever with {len(r['layers'])} mod folder(s)." if m.nvf else f"Launching Steam app {r}...")
+        if m.nvf:
+            from folm_core import nvforever
+            for line in nvforever.info_lines(r["dlls"]):
+                print("  " + line)
         return
     r = m.play_watched(log=print)
     for f in r["findings"]:
         print(f"  * {f}")
+
+
+def cmd_nvforever(a, m):
+    """Where NVForever is, and (in the NVForever edition) which mods have DLLs it won't run."""
+    from folm_core import nvforever
+    from folm_core.manager import Manager
+    nv = m if m.nvf else Manager("nvforever")
+    if a.set_path:
+        print(f"NVForever launcher: {nv.set_nvforever_launcher(a.set_path)}")
+    print(f"  Launcher:    {nv.nvforever_launcher() or 'not found (unpack a release, then --set-path <folder>)'}")
+    print(f"  Its folder:  {nvforever.home()}  (plugins.txt, NVForever.ini, saves, logs)")
+    print(f"  Game folder: {nvforever.game_path() or 'not set yet (FOLM sets it on the first play)'}")
+    if not nv.ready:
+        print("The NVForever edition isn't set up yet:  folm.py --edition nvforever init")
+        return
+    lines = nvforever.info_lines(nvforever.dll_report(nv.mods_dir, nv.enabled()))
+    if lines:
+        print("Mods with DLLs in the NVForever edition (NVForever runs without them):")
+        print("\n".join("  " + x for x in lines))
+    print("Play:  folm.py --edition nvforever play")
 
 
 def cmd_settings(a, m):
@@ -487,7 +534,7 @@ def cmd_modlist(a, m):
 def main(argv=None):
     from folm_core.version import VERSION
     p = argparse.ArgumentParser(prog="folm.py", description=f"The FOLM Project mod manager (v{VERSION})")
-    p.add_argument("--edition", default="courier", choices=["courier", "wanderer"])
+    p.add_argument("--edition", default="courier", choices=["courier", "wanderer", "nvforever"])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("init"); s.add_argument("--game-dir"); s.add_argument("--prefix")
     s = sub.add_parser("install"); s.add_argument("archive"); s.add_argument("--name")
@@ -510,6 +557,9 @@ def main(argv=None):
     s = sub.add_parser("play"); s.add_argument("--no-watch", action="store_true")
     s.add_argument("--force", action="store_true", help="play even if the pre-Play checks find problems")
     s.add_argument("--no-deploy", action="store_true", help="don't deploy changes first")
+    s = sub.add_parser("nvforever", help="where NVForever (the open-source New Vegas engine) is; the "
+                                         "NVForever edition's DLL mods")
+    s.add_argument("--set-path", metavar="FOLDER", help="where NVForever is unpacked (nvforever.sh)")
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")
@@ -555,7 +605,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "play": cmd_play, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:
