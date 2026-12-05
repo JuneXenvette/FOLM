@@ -30,8 +30,9 @@ Wasteland Fever (worse at day 2 and 4, deadly from day 10; chance by Endurance);
 Boil Dirty Water at a campfire (Survival 25) for safe water.
 
 Also: Hardcore needs follow the clock (thirst peaks at midday, about three bottles of water a day; sleep builds
-faster at night; hunger slows with Survival; half speed in Dead Money), pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). Stewie Tweaks INI settings
-carry slower backpedaling, harsher prices, half skill points, one perk point per perk level and the XP rate.
+faster at night; hunger slows with Survival; half speed in Dead Money), pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). CoreOut's own
+Stewie's Tweaks file, NVSE/plugins/Tweaks/INIs/CoreOut.ini, carries no fast travel, slower backpedaling, harsher
+prices, half skill points and the XP rate (Stewie's Tweaks reads it over its main INI; NVForever reads it too).
 
 How it fits together:
 - gr_coreout.txt (once per game start) registers the handlers; ln_coreout.txt (every load) applies this save's
@@ -157,6 +158,62 @@ End
 XP_SETTINGS = ['iXPRewardKillOpponentVeryEasy', 'iXPRewardKillOpponentEasy', 'iXPRewardKillOpponentAverage', 'iXPRewardKillOpponentHard', 'iXPRewardKillOpponentVeryHard', 'iXPRewardKillNPCVeryEasy', 'iXPRewardKillNPCEasy', 'iXPRewardKillNPCAverage', 'iXPRewardKillNPCHard', 'iXPRewardKillNPCVeryHard', 'iXPRewardPickLockVeryEasy', 'iXPRewardPickLockEasy', 'iXPRewardPickLockAverage', 'iXPRewardPickLockHard', 'iXPRewardPickLockVeryHard', 'iXPRewardHackComputerVeryEasy', 'iXPRewardHackComputerEasy', 'iXPRewardHackComputerAverage', 'iXPRewardHackComputerHard', 'iXPRewardHackComputerVeryHard', 'iXPRewardSpeechChallengeVeryEasy', 'iXPRewardSpeechChallengeEasy', 'iXPRewardSpeechChallengeAverage', 'iXPRewardSpeechChallengeHard', 'iXPRewardSpeechChallengeVeryHard', 'iXPRewardKillOpponent', 'iXPRewardPickLock', 'iXPRewardHackComputer', 'iXPRewardDiscoverMapMarker', 'iXPRewardDiscoverSecretArea']
 QUEST_XP = 1.75          # Stewie Tweaks fXPMultiplier: every scripted RewardXP (quests, scripted rewards)
 OTHER_XP = 0.5           # what kills, lockpicks, hacking, speech checks and discoveries should come to
+
+
+# ---- Stewie's Tweaks settings CoreOut ships itself (docs/mods/coreout-nvforever.md, step 1) -------------------------
+# Were edits to the player's own nvse_stewie_tweaks.ini (taken from Personal's INI 2026-12-05). Shipped as a modular
+# INI, NVSE\plugins\Tweaks\INIs\CoreOut.ini: Stewie's Tweaks reads those over its main INI (its bMultiINISupport,
+# on by default), and NVForever reads them as its own Tweaks settings (only some keys so far: see the plan).
+# Not here: [Barter Use Buy Sell Flags] bAmmoRequiresWeapons is 1 in Personal's INI but only works under
+# bBarterCheckActorBuySellFlags, which is off there, so it never did anything; it belongs to the vendor-types plan.
+# (section, key, value, why)
+STEWIE = [
+    ("Tweaks", "bDisableFastTravel", 1, "no fast travel"),
+    ("Tweaks", "bHideEnemyMarkers", 1, "no enemies on the compass"),
+    ("Tweaks", "bDistanceBasedQuestMarkerVisibilty", 1, "quest markers by distance (the two distances below)"),
+    ("Tweaks", "bMovementPenalties", 1, "slower backpedaling and strafing (the speeds below)"),
+    ("Tweaks", "bUseCustomBarterPriceMultipliers", 1, "harsh economy (the prices below)"),
+    ("Tweaks", "bModifySkillPointsEarned", 1, "half skill points (below)"),
+    ("Tweaks", "bBetterFlycam", 1, "the Numpad 0 free camera rolls with Z/C"),
+    ("Barter Prices", "fBuyMultWeapon", 4.0, "buying from a merchant"),
+    ("Barter Prices", "fBuyMultArmor", 4.0, ""),
+    ("Barter Prices", "fBuyMultWeaponMod", 3.0, ""),
+    ("Barter Prices", "fBuyMultAmmo", 2.0, ""),
+    ("Barter Prices", "fBuyMultAid", 2.0, ""),
+    ("Barter Prices", "fBuyMultMisc", 1.5, ""),
+    ("Barter Prices", "fSellMultWeapon", 0.5, "selling to a merchant"),
+    ("Barter Prices", "fSellMultArmor", 0.5, ""),
+    ("Barter Prices", "fSellMultWeaponMod", 0.5, ""),
+    ("Barter Prices", "fSellMultAmmo", 0.5, ""),
+    ("Barter Prices", "fSellMultAid", 0.5, ""),
+    ("Barter Prices", "fSellMultMisc", 0.5, ""),
+    ("Slower Backpedaling", "iBackSpeedPercentage", 50, "percent of normal speed"),
+    ("Slower Backpedaling", "iBackLeftSpeedPercentage", 65, ""),
+    ("Slower Backpedaling", "iBackRightSpeedPercentage", 65, ""),
+    ("Slower Backpedaling", "iFrontLeftSpeedPercentage", 90, ""),
+    ("Slower Backpedaling", "iFrontRightSpeedPercentage", 90, ""),
+    ("Slower Backpedaling", "iLeftStrafeSpeedPercentage", 75, ""),
+    ("Slower Backpedaling", "iRightStrafeSpeedPercentage", 75, ""),
+    ("Quest Marker", "fMaxExteriorQuestMarkerDistance", 0.0, "0: the compass dial only (Compass.gek shows them by Perception)"),
+    ("Quest Marker", "fMaxInteriorQuestMarkerDistance", 0.0, ""),
+    ("Skill Points", "iSkillPointBase", 5, "half the vanilla 10"),
+    ("Skill Points", "fPointsPerInt", 0.25, "half the vanilla 0.5"),
+    ("Reduced XP", "fXPMultiplier", QUEST_XP, "every XP x1.75; XP.gek brings non-quest XP down to x0.5"),
+]
+
+
+def stewie_ini():
+    """CoreOut.ini for NVSE\\plugins\\Tweaks\\INIs, sections in the order STEWIE first uses them."""
+    lines = ["; CoreOut's Stewie's Tweaks settings (built by make_coreout.py; edit it there, not here).",
+             "; Stewie's Tweaks reads this file over its main INI; NVForever reads it as its own Tweaks settings.", ""]
+    for sec in dict.fromkeys(s for s, *_ in STEWIE):
+        lines.append(f"[{sec}]")
+        for s, key, value, why in STEWIE:
+            if s == sec:
+                v = f"{value:.6f}" if isinstance(value, float) else str(value)
+                lines.append(f"{key} = {v}" + (f"   ; {why}" if why else ""))
+        lines.append("")
+    return "\n".join(lines)
 
 
 # ---- Perception section, decision c: traps hit harder (user, 2026-11-30: +50% instead of one-hit kills) ----
@@ -1899,7 +1956,8 @@ End
 def main():
     out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/coreout")
     files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
-             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__}
+             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__,
+             "NVSE/plugins/Tweaks/INIs/CoreOut.ini": stewie_ini()}
     UDF["Mags.gek"] = mags_gek()
     UDF["Start.gek"] = start_gek()
     UDF["QuestWeap.gek"] = questweap_gek()

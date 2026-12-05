@@ -56,6 +56,13 @@ settings). Stewie's Tweaks reads these in the original game, NVForever reads the
 `make_coreout.py` writes them; the "Stewie Tweaks INI" mod goes back to stock. Side win: CoreOut stops
 depending on edits to someone else's INI, which a public release needs anyway.
 
+**Done 2026-12-05:** `make_coreout.py` writes `NVSE/plugins/Tweaks/INIs/CoreOut.ini` (31 settings, checked
+value by value against Personal's INI; test: `tests/test_coreout_tweaks.py`). No GameSettings file was needed:
+CoreOut sets no game settings through Stewie. Left out on purpose: `bAmmoRequiresWeapons`, which only works
+under `bBarterCheckActorBuySellFlags` (off in Personal's INI), so it never did anything; it joins the
+vendor-types plan. Still to do by hand: put the "Stewie Tweaks INI" mod back to stock once the new CoreOut
+build is installed (the mod freeze: the user's call).
+
 ### Step 2: the "no" rows, done by CoreOut's own scripts where it already can
 - **Movement:** `Pace.gek` already sets the player's SpeedMult. Add the backward/sideways part there
   (only when the engine's own penalties are off), or leave movement penalties to the player's Tweaks tab.
