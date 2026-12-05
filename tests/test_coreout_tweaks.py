@@ -55,6 +55,18 @@ class CoreOutTweaks(unittest.TestCase):
             with open(os.path.join(out, "CoreOut README.txt")) as fh:
                 self.assertIn("Tweaks/INIs/CoreOut.ini", fh.read().replace("\\", "/"))
 
+    def test_readme_tells_nvforever_players_the_rest(self):
+        notes = make_coreout.nvf_notes()
+        for _, key, value, _ in make_coreout.STEWIE:
+            if key in make_coreout.NVF_READS:
+                self.assertNotIn(key + " ", notes)
+            else:
+                self.assertIn(f"{key} {value:g}", notes)
+        self.assertIn("fXPMultiplier 1.75", notes)
+
+    def test_senses_no_hasspell(self):                                      # NVForever doesn't have HasSpell yet
+        self.assertNotIn(".HasSpell ", make_coreout.UDF["Senses.gek"])
+
 
 if __name__ == "__main__":
     unittest.main()

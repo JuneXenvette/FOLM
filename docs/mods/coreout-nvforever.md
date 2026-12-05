@@ -73,6 +73,18 @@ build is installed (the mod freeze: the user's call).
 - **Prices:** until NVForever reads the numbers from mods, a one-line note in CoreOut's README for NVF
   players ("Tweaks tab > Barter Prices by Kind: these numbers"), or Step 4.
 
+**Done 2026-12-05 (first pass):**
+- CoreOut's README now ends with "Playing on NVForever": what NVForever applies from CoreOut.ini by itself, and
+  every other CoreOut Tweaks value for NVForever players to set by hand (built from `STEWIE` minus `NVF_READS`
+  in `make_coreout.py`, so it stays in step).
+- XP and movement stay on Stewie's settings for now. Scripting them would apply twice in the original engine
+  (where Stewie's Tweaks already does it), and a script can't tell which engine it's in. Until Step 4, NVForever
+  players set `fXPMultiplier` 1.75 and the movement penalties themselves (the README says so). Without the XP
+  setting quests give 1x and everything else about 0.29x.
+- `Senses.gek` no longer uses `HasSpell` (NVForever doesn't have it yet): a per-session mark on each creature.
+  The whole build is now "all clear" in NVForever's fnvtool, easter eggs included.
+- Compass: `SetUIFloat` compiles there, but whether NVForever's own HUD has those tiles is a Step 3 test.
+
 ### Step 3: a CoreOut profile for NVForever in FOLM
 - New NVForever-edition profile "CoreOut (NVF)" from `FNV Mod Archives/3 NVForever/1 New Vegas` (plain New
   Vegas first; TTW is "fairly buggy, occasional CTD" per NVForever's wiki).

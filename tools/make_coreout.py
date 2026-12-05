@@ -206,6 +206,27 @@ STEWIE = [
 ]
 
 
+# What NVForever v0.9.1 takes from a mod's Tweaks INI (engine/nvf-play/src/tweaks.rs, checked 2026-12-05); the rest
+# of STEWIE are player settings there, so CoreOut's README lists them for NVForever players to set by hand.
+NVF_READS = {"bDisableFastTravel": "no fast travel", "bHideEnemyMarkers": "no enemies on the compass",
+             "bUseCustomBarterPriceMultipliers": "barter prices by kind (switched on; the numbers below are yours "
+             "to set)", "bBetterFlycam": "the free camera's Z/C roll"}
+
+
+def nvf_notes():
+    """The README's NVForever part, from STEWIE: what NVForever applies by itself and what to set by hand."""
+    ok = [NVF_READS[key] for _, key, _, _ in STEWIE if key in NVF_READS]
+    lines = ["", "Playing on NVForever (the open-source engine):",
+             "CoreOut's scripts run there, and NVForever reads CoreOut's Tweaks file too, but so far it only applies "
+             f"these from it: {', '.join(ok)}. Set the rest yourself in NVForever's Tweaks settings for the full rules:"]
+    for sec in dict.fromkeys(s for s, *_ in STEWIE):
+        keys = [(k, v) for s, k, v, _ in STEWIE if s == sec and k not in NVF_READS]
+        if keys:
+            lines.append(f"- {sec}: " + ", ".join(f"{k} {v:g}" for k, v in keys))
+    lines.append("Without the XP multiplier quests give 1x and everything else about 0.29x.")
+    return "\n".join(lines) + "\n"
+
+
 def stewie_ini():
     """CoreOut.ini for NVSE\\plugins\\Tweaks\\INIs, sections in the order STEWIE first uses them."""
     lines = ["; CoreOut's Stewie's Tweaks settings (built by make_coreout.py; edit it there, not here).",
@@ -1007,7 +1028,8 @@ MELEE_RANGE = 150   # game units: "close enough to swing a bat at you" (same as 
 UDF["Senses.gek"] = f"""; Stealth rework (Agility section, user 2026-11-29/30; docs/mods/special-sections.md "Detection research").
 ; Every 30 frames, over the actors in the player's cell and the cells around it:
 ; - creatures get COSensesAbility (CoreOut.esp; its conditions skip companions): Perception 10 and Night Eye, so
-;   they spot you far more easily than humans do. Ghoul NPCs have it from their race.
+;   they spot you far more easily than humans do. Ghoul NPCs have it from their race. Marked per session on the
+;   creature (aux *COSen) instead of HasSpell, which NVForever doesn't have yet.
 ; - anyone alive, awake, conscious, standing and not a companion within {MELEE_RANGE} units is close enough to swing
 ;   a bat at you. While anyone is, sneaking doesn't help: Sneak -100 (applied amount in aux COSnk) and the level
 ;   parts of the formula off (iSneakLevelBonus, iSneakStartBonus 0; the session's own values in *COSlv / *COSst,
@@ -1026,8 +1048,9 @@ Begin Function {{}}
     let rRef := GetFirstRef 200 1
     while (IsFormValid rRef)
         if eval (rRef.GetDead) == 0 && (rRef.GetIsReference player) == 0
-            if eval (rRef.GetIsCreature) && (rRef.HasSpell COSensesAbility) == 0
-                rRef.AddSpell COSensesAbility
+            if eval (rRef.GetIsCreature) && (rRef.AuxVarGetFlt "*COSen") == 0
+                rRef.AddSpell COSensesAbility                  ; a second AddSpell after a reload changes nothing
+                rRef.AuxVarSetFlt "*COSen" 1
             endif
             if iNear == 0
                 if eval (rRef.GetPlayerTeammate) == 0 && (rRef.GetSleeping) == 0 && (rRef.GetUnconscious) == 0
@@ -2158,7 +2181,7 @@ End
 def main():
     out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/coreout")
     files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
-             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__,
+             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__ + nvf_notes(),
              "NVSE/plugins/Tweaks/INIs/CoreOut.ini": stewie_ini()}
     UDF["Mags.gek"] = mags_gek()
     UDF["Mail.gek"] = mail_gek()
