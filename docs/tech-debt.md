@@ -249,8 +249,8 @@ Prostitution for Fallout 3). The report names them, so it's clear how much hand 
      **Same cycle: BAIN wizard scripts (wizard.txt)** (user, 2026-11-30: FOLM says it installs every type of
      mod, so this can't wait). **Done 2026-12-04** (folm_core/bainwizard.py); left: try it on a real
      wizard package (none among the owner's downloads).
-     **Same cycle, also done 2026-12-04:** NVForever as its own edition (own mods, `--mod-layer`; not yet played:
-     needs an NVForever build), and the distro check (docs/linux-distros.md).
+     **Same cycle, also done 2026-12-04:** NVForever as its own edition (own mods, `--mod-layer`; started from FOLM on the base game with v0.9.1, not yet with mods),
+     and the distro check (docs/linux-distros.md).
   2. **Steam Deck test pass.** README says "not tested" (also Flatpak Steam). Game Mode vs Desktop Mode, the
      Deck's Proton paths, SD-card libraries, controller-only use of the window. Needs a Deck or a tester.
      Reports from Deck users only come if FOLM asks for them: an opt-in "send a report" (what was found, no

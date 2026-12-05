@@ -222,5 +222,15 @@ def launch(launcher, extra=()):
     """Start NVForever from its own folder (nvforever.sh finds its schemas beside itself). Returns the
     process. With no arguments NVForever opens on its main menu and reads its own plugins.txt."""
     folder = os.path.dirname(os.path.abspath(launcher))
-    return subprocess.Popen([launcher, *extra], cwd=folder, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, start_new_session=True)
+    out = subprocess.DEVNULL
+    try:                                    # what NVForever prints, for when it stops before its own log
+        os.makedirs(home(), exist_ok=True)
+        out = open(os.path.join(home(), "folm-launch.log"), "wb")
+    except OSError:
+        pass
+    try:
+        return subprocess.Popen([launcher, *extra], cwd=folder, stdout=out, stderr=subprocess.STDOUT,
+                                start_new_session=True)
+    finally:
+        if out is not subprocess.DEVNULL:
+            out.close()

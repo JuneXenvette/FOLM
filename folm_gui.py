@@ -2262,7 +2262,14 @@ class Main(QMainWindow):
         if not self.m.ready:
             self.offer_setup()
             return
-        if self.m.nvf and not self.ask_nvforever_folder():
+        if self.m.nvf:                       # NVForever: writing its plugin list is all a deploy does, so no question
+            if not self.ask_nvforever_folder():
+                return
+            def written(r):
+                if r is not None:
+                    self.say(f"NVForever's plugin list: {len(r['active'])} active plugin(s). Starting NVForever…")
+                    self._play_checked()
+            self.run(self.m.deploy, then=written)
             return
         try:
             pending = self.m.pending_changes()

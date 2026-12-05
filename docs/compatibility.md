@@ -33,8 +33,9 @@ Fallout 3 GOTY, GE-Proton10-34, FOLM v0.3 (New Vegas/TTW) and v0.4 (Fallout 3).
 ## NVForever (open-source engine), checked 2026-12-04
 
 [NVForever](https://github.com/LootJunkieAzza/NVForever) (GPL-3, clean-room New Vegas engine, native
-Linux). Read from its source (the `main` branch zip of 2026-12-03); FOLM's side is unit-tested. **Not yet
-played**: no NVForever build was on the test PC (it ships as source; releases are on its GitHub page).
+Linux). Read from its source (the `main` branch zip of 2026-12-03); FOLM's side is unit-tested. **Started from
+FOLM on 2026-12-04** with the v0.9.1 Linux release on the base game (no mods): FOLM wrote its `NVForever.ini`
+and `plugins.txt`, NVForever opened its main menu, and New Game played the intro. Not yet played with mods.
 
 | Part | State | Notes |
 |---|---|---|

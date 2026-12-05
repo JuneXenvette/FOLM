@@ -221,7 +221,8 @@ def cmd_profile(a, m):
 
 def cmd_deploy(a, m):
     r = m.deploy(log=print)
-    print(f"Load order set: {len(r['active'])} active plugin(s) of {len(r['order'])} (profile {m.active!r}), sorted with LOOT's rules.")
+    if not m.nvf:
+        print(f"Load order set: {len(r['active'])} active plugin(s) of {len(r['order'])} (profile {m.active!r}), sorted with LOOT's rules.")
     errs = [x for x in r.get("loot", []) if x[0] in ("error", "warn")]
     if errs:
         print("LOOT says:")
@@ -411,7 +412,9 @@ def cmd_requires(a, m):
 
 
 def cmd_play(a, m):
-    pending = m.pending_changes()
+    if m.nvf and not a.no_deploy:           # NVForever: deploy only writes its plugin list, so always
+        cmd_deploy(a, m)
+    pending = [] if m.nvf else m.pending_changes()
     if pending and not a.no_deploy:
         print("Putting your changes in the game first:")
         for p in pending:
