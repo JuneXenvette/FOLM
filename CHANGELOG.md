@@ -2,7 +2,7 @@
 
 What changed in each FOLM release. The newest is on top.
 
-## 1.3.0 (2026-12-04)
+## 1.3.0
 
 ### New
 - **NVForever edition.** NVForever, the open-source New Vegas engine, is a third edition next to Courier and
