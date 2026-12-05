@@ -66,23 +66,24 @@ see [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in
 
 | | |
 |---|---|
-| ✅ Tested | Linux Mint 22 (Cinnamon, X11), Steam + Proton 10 / GE-Proton, New Vegas + TTW 3.4, Fallout 3 GOTY + FOSE, AMD GPU (RADV); FOLM's Flatpak on Mint 22.1 (built and run, without the optional tools) |
+| ✅ Tested | NVForever v0.9.1 started from FOLM (base game; not yet with mods); Linux Mint 22 (Cinnamon, X11), Steam + Proton 10 / GE-Proton, New Vegas + TTW 3.4, Fallout 3 GOTY + FOSE, AMD GPU (RADV); FOLM's Flatpak on Mint 22.1 (built and run, without the optional tools) |
 | ❓ Not tested | Other distros (the AppImage needs glibc 2.28+: Ubuntu 20.04+, Debian 10+, Fedora 29+, Arch...; checked from its libraries, not run there), Wayland, NVIDIA, Steam Deck, Flatpak and Snap Steam (found and started in tests, not with the real thing). Details and how each was checked: [docs/linux-distros.md](docs/linux-distros.md) |
 | ⚠️ Lightly tested | Fallout 3 beyond the start of the game (no long playthrough yet); xEdit and xLODGen from the Tools tab (built and unit-tested, not yet tried on a real game); the low-memory save (tested against a stand-in for the game, not yet in a real session) |
 | 🧪 New, not tried on a real mod yet | BAIN wizard scripts (`wizard.txt`: tested with scripts written like real FNV packages); NVForever with mods (started from FOLM on the base game, v0.9.1) |
 | ❌ Not supported yet | Nexus Collections, the FO3 → NV converter (only its check report works), Windows (planned) |
 
-## What's new in 1.2.0
+## What's new in 1.3.0
 
-The start of the memory project. In short (the full list is in [CHANGELOG.md](CHANGELOG.md)):
+In short (the full list, and 1.2.0's, is in [CHANGELOG.md](CHANGELOG.md)):
 
-- **Memory gauge:** how full the game's 4 GB are, live, with a warning before they run out.
-- **Low-memory save:** the game saves itself when memory runs low (New Vegas, with JIP LN).
-- **Crash reports that read memory crashes:** what ran out and why, in plain words.
-- **Updates window:** every mod as needs an update / up to date / can't be checked, with links.
-- **Mod lists:** install a whole setup from a small `.folmlist` file, or save yours to share.
-- **Move plugins in the load order,** including "keep this one last" for weather and lighting mods.
-- **Fixes:** updating a deployed mod now really replaces it in the game; fewer false "needs" notes.
+- **NVForever edition:** play New Vegas in [NVForever](#nvforever-the-open-source-new-vegas-engine), the
+  open-source engine, with its own mod list. It's separate on purpose: see below.
+- **BAIN wizard scripts:** packages with a `wizard.txt` ask their questions and install what you pick.
+- **Flatpak:** FOLM as a Flatpak, next to the AppImage (Flathub to follow).
+- **More Steam installs found:** Flatpak, Snap and Debian-packaged Steam; `doctor` checks more of your system.
+- **The low-memory save tells you in the game,** and a lone `.esp` update installs as a mod.
+- **Fixes:** a turned-off plugin no longer blocks Play with a missing-master error; files removed from a
+  deployed mod no longer get treated as game files; game-file backups are never overwritten.
 
 ## What's next (being thought over)
 
@@ -426,9 +427,22 @@ Which Linux setups FOLM runs on, and how that was checked: [docs/linux-distros.m
 ### NVForever (the open-source New Vegas engine)
 
 [NVForever](https://github.com/LootJunkieAzza/NVForever) is a clean-room, GPL-3 rewrite of the New Vegas
-engine, like OpenMW: native on Linux, 64-bit, on your own game files. In FOLM it's its own **edition**
-(pick "NVForever" in the Edition box, or `--edition nvforever` on the command line), with its own mods and
-profiles, apart from the Courier edition: many older mods need engine DLLs NVForever doesn't load.
+engine, like OpenMW: native on Linux, 64-bit, on your own game files. In FOLM it's its own **edition**:
+pick "NVForever" in the Edition box at the top left (or `--edition nvforever` on the command line).
+
+![Where to find NVForever: the Edition box](assets/screenshots/nvforever-edition.png)
+
+**Why it's separate from your New Vegas mods:** many mods, older ones above all, are engine plugins (DLLs)
+written for the original game, and NVForever doesn't load DLLs. Mixing both in one list would mean a setup
+that works in one engine and breaks in the other. So NVForever has its own mods and profiles, and your
+Courier (New Vegas / TTW) setup stays exactly as it is. FOLM shows which mods won't run there:
+
+![NVForever's mod list: DLL-only mods greyed out, built-in ones marked](assets/screenshots/nvforever-mods.png)
+
+To play: 1) get a release from [NVForever's releases](https://github.com/LootJunkieAzza/NVForever/releases)
+(Linux needs glibc 2.39+, e.g. Ubuntu 24.04 / Mint 22) and unpack it, for example to `~/Games/NVForever`;
+2) pick the NVForever edition and install mods as usual; 3) press **▶ Play**: the first time, FOLM asks for
+the folder you unpacked NVForever in.
 
 Its mods never go into the game folder. **▶ Play** writes NVForever's plugin list
 (`~/.local/share/nvforever/plugins.txt`) in FOLM's load order and starts NVForever with every enabled mod
