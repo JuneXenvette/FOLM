@@ -18,6 +18,12 @@ from . import archive as archive_mod, deploy as dep, detect, fomod, loadorder
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEAM = os.path.expanduser("~/.local/share/Steam")
+# Where Steam keeps its files, by how it was installed: Valve's package and most distros, the ~/.steam
+# link, Debian/Ubuntu's steam-installer, the Flatpak (com.valvesoftware.Steam), the Snap.
+STEAM_ROOTS = ("~/.local/share/Steam", "~/.steam/steam", "~/.steam/debian-installation",
+               "~/.var/app/com.valvesoftware.Steam/.local/share/Steam",
+               "~/.var/app/com.valvesoftware.Steam/data/Steam", "~/snap/steam/common/.local/share/Steam")
+FLATPAK_STEAM = "com.valvesoftware.Steam"
 OVERWRITE = "Overwrite"
 EDITIONS = ("courier", "wanderer")
 
@@ -45,15 +51,57 @@ def game_info(edition):
         return json.load(fh)
 
 
+def steam_roots():
+    """Steam's own folders on this PC (any way it was installed), each once even when linked."""
+    out, seen = [], set()
+    for r in STEAM_ROOTS:
+        p = os.path.expanduser(r)
+        if os.path.isdir(os.path.join(p, "steamapps")):
+            real = os.path.realpath(p)
+            if real not in seen:
+                seen.add(real)
+                out.append(p)
+    return out or [STEAM]
+
+
 def steam_libraries():
-    libs = [os.path.join(STEAM, "steamapps")]
-    vdf = os.path.join(STEAM, "steamapps", "libraryfolders.vdf")
-    if os.path.exists(vdf):
-        for m in re.finditer(r'"path"\s+"([^"]+)"', open(vdf).read()):
-            p = os.path.join(m.group(1), "steamapps")
-            if p not in libs:
-                libs.append(p)
+    """Every steamapps folder: each Steam root's own, then the library folders it lists."""
+    libs, seen = [], set()
+
+    def add(p):
+        real = os.path.realpath(p)
+        if real not in seen:
+            seen.add(real)
+            libs.append(p)
+    for root in steam_roots():
+        add(os.path.join(root, "steamapps"))
+        vdf = os.path.join(root, "steamapps", "libraryfolders.vdf")
+        if os.path.exists(vdf):
+            with open(vdf, encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+            for m in re.finditer(r'"path"\s+"([^"]+)"', text):
+                add(os.path.join(m.group(1).replace("\\\\", "\\"), "steamapps"))
     return libs
+
+
+def in_flatpak():
+    """True when FOLM itself runs as a Flatpak (it can't see the PC's processes or run its programs)."""
+    return os.path.exists("/.flatpak-info")
+
+
+def steam_command(app):
+    """The command that asks Steam to start a game: the steam program, else the Flatpak Steam, else the
+    steam:// link (desktop portal / xdg-open: works from inside FOLM's own Flatpak too)."""
+    steam = shutil.which("steam")
+    if steam and not in_flatpak():
+        return [steam, "-applaunch", str(app)]
+    if shutil.which("flatpak") and not in_flatpak() and subprocess.run(
+            ["flatpak", "info", FLATPAK_STEAM], capture_output=True).returncode == 0:
+        return ["flatpak", "run", FLATPAK_STEAM, "-applaunch", str(app)]
+    opener = shutil.which("xdg-open") or shutil.which("gio")
+    if opener:
+        return [opener, *(["open"] if opener.endswith("gio") else []), f"steam://rungameid/{app}"]
+    return None
 
 
 def empty_profile():
@@ -658,7 +706,7 @@ class Manager:
             if pick != [0]:
                 raise FolmError("install cancelled")
             try:
-                wine, proton = wintool.find_wine([STEAM, os.path.expanduser("~/.steam/steam")], steam_libraries())
+                wine, proton = wintool.find_wine(steam_roots(), steam_libraries())
             except wintool.ToolError as e:
                 raise FolmError(str(e))
             if was_deployed:
@@ -1521,7 +1569,7 @@ class Manager:
         out = []
         if not self.deployed:
             out.append(("warn", "Your mods aren't deployed, so the game will start without them."))
-        if subprocess.run(["pgrep", "-x", "steam"], capture_output=True).returncode != 0:
+        if not in_flatpak() and subprocess.run(["pgrep", "-x", "steam"], capture_output=True).returncode != 0:
             out.append(("warn", "Steam isn't running. FOLM will try to start it, but the game may show "
                                 "'Application load error 65434' if Steam isn't ready."))
         from . import requires
@@ -1745,7 +1793,7 @@ class Manager:
             g = self.data["game_dir"]
             from . import wintool
             try:
-                wine, _ = wintool.find_wine([STEAM, os.path.expanduser("~/.steam/steam")], steam_libraries())
+                wine, _ = wintool.find_wine(steam_roots(), steam_libraries())
             except wintool.ToolError as e:
                 raise FolmError(f"to run GECK, {e}")
             from .requires import LOADERS
@@ -2046,7 +2094,7 @@ class Manager:
             raise FolmError(f"Close the game first: {info['name']} can't work on files the game has open.")
         if runner is None:
             try:
-                wine, _ = wintool.find_wine([STEAM, os.path.expanduser("~/.steam/steam")], steam_libraries())
+                wine, _ = wintool.find_wine(steam_roots(), steam_libraries())
             except wintool.ToolError as e:
                 raise FolmError(f"to run {info['name']}, {e}")
         if not self.deployed:
@@ -2134,6 +2182,10 @@ class Manager:
     def play_watched(self, log=_quiet, stop=None):
         """Launch through Steam, watch the session, write a report when the game exits."""
         from . import crash
+        if in_flatpak():                     # the sandbox can't see the game's process, so nothing to watch
+            self.launch()
+            log("Game launched. (The Flatpak can't watch the game for crashes; the AppImage can.)")
+            return {"report": None, "crashed": False, "findings": [], "started": None}
         session = crash.start(self)
         self.launch()
         if self.setting("borderless"):
@@ -2151,13 +2203,63 @@ class Manager:
         """Start the game through Steam (Proton handles the rest)."""
         self.need()
         app = self.data.get("steam_app_id") or game_info(self.edition)["steam_app_id"]
-        steam = shutil.which("steam")
-        if not steam:
-            raise FolmError("Steam isn't on PATH.")
+        cmd = steam_command(app)
+        if not cmd:
+            raise FolmError("Couldn't find Steam: no steam program, no Flatpak Steam, and no xdg-open to "
+                            "open a steam:// link. Install Steam (folm.py doctor says how).")
         self.steam_fixes()                                  # only does something while Steam is closed
-        subprocess.Popen([steam, "-applaunch", str(app)], stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return app
+
+    # ------------------------------------------------------------ NVForever (folm_core/nvforever.py)
+    def nvforever_launcher(self):
+        from . import nvforever
+        return nvforever.find_launcher(self.data.get("nvforever_launcher"))
+
+    def set_nvforever_launcher(self, path):
+        from . import nvforever
+        found = nvforever.launcher_in(os.path.abspath(os.path.expanduser(path)))
+        if not found:
+            raise FolmError(f"No NVForever launcher (nvforever.sh or nvforever) in {path!r}.")
+        self.data["nvforever_launcher"] = found
+        self.save()
+        return found
+
+    def nvforever_status(self):
+        """What FOLM knows about NVForever for this profile: launcher, home, game folder it uses, and the
+        enabled mods with DLLs (info only: NVForever runs without them)."""
+        from . import nvforever
+        self.need()
+        if self.edition != "courier":
+            raise FolmError("NVForever plays Fallout: New Vegas (and TTW) only.")
+        return {"launcher": self.nvforever_launcher(), "home": nvforever.home(),
+                "game_path": nvforever.game_path(),
+                "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
+
+    def nvforever_sync(self):
+        """Write NVForever's plugins.txt from this profile's load order (needs a deploy, so the mods'
+        plugins are in Data where NVForever reads them). Returns (path, active plugins)."""
+        from . import nvforever
+        rows, _ = self.plugin_order()
+        path = nvforever.write_plugins([(n, on) for n, on, _, _ in rows])
+        nvforever.ensure_game_path(self.data["game_dir"])
+        return path, [n for n, on, _, _ in rows if on]
+
+    def nvforever_launch(self):
+        """Write the plugin list and start NVForever. The deploy (Play's first step) is the caller's."""
+        from . import nvforever
+        st = self.nvforever_status()
+        if not st["launcher"]:
+            raise FolmError("NVForever isn't set up in FOLM yet: unpack a NVForever release and tell FOLM "
+                            "where (folm.py nvforever --set-path <folder>, or pick it in the app).")
+        gp = st["game_path"]
+        if gp and os.path.normpath(gp) != os.path.normpath(self.data["game_dir"]):
+            raise FolmError(f"NVForever is set to the game in {gp}, but this profile deploys to "
+                            f"{self.data['game_dir']}. Change Path in {os.path.join(st['home'], 'NVForever.ini')} "
+                            "so both use the same game.")
+        path, active = self.nvforever_sync()
+        nvforever.launch(st["launcher"])
+        return {"launcher": st["launcher"], "plugins_txt": path, "active": active, "dlls": st["dlls"]}
 
 
 # ------------------------------------------------------------ the change journal (folm_core/journal.py)

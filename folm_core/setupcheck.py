@@ -12,6 +12,10 @@ TOOLS = [
      {"apt": "p7zip-full", "dnf": "p7zip p7zip-plugins", "pacman": "7zip", "zypper": "7zip"}),
     (("steam",), "launching the game", True,
      {"apt": "steam", "dnf": "steam", "pacman": "steam", "zypper": "steam"}),
+    (("pgrep", "ps"), "seeing whether Steam and the game are running (crash watch)", True,
+     {"apt": "procps", "dnf": "procps-ng", "pacman": "procps-ng", "zypper": "procps"}),
+    (("xdg-open",), "opening folders, crash reports and links from the app", False,
+     {"apt": "xdg-utils", "dnf": "xdg-utils", "pacman": "xdg-utils", "zypper": "xdg-utils"}),
     (("unrar",), "RAR files 7-Zip can't unpack (RAR5 with some settings)", False,
      {"apt": "unrar", "dnf": "unrar", "pacman": "unrar", "zypper": "unrar"}),
     (("mono", "mcs"), "old FOMM script installers (e.g. BOG)", False,
@@ -37,12 +41,29 @@ def family():
     return None
 
 
+STEAM_KINDS = (("~/.var/app/com.valvesoftware.Steam/.local/share/Steam", "Flatpak Steam"),
+               ("~/.var/app/com.valvesoftware.Steam/data/Steam", "Flatpak Steam"),
+               ("~/snap/steam/common/.local/share/Steam", "Snap Steam"),
+               ("~/.steam/debian-installation", "Steam (Debian/Ubuntu package)"),
+               ("~/.local/share/Steam", "Steam"), ("~/.steam/steam", "Steam"))
+
+
+def steam_kinds():
+    """How Steam is installed here: ["Steam", "Flatpak Steam", ...], each once, by the folders it keeps."""
+    out, seen = [], set()
+    for p, kind in STEAM_KINDS:
+        full = os.path.expanduser(p)
+        if os.path.isdir(os.path.join(full, "steamapps")) and os.path.realpath(full) not in seen:
+            seen.add(os.path.realpath(full))
+            if kind not in out:
+                out.append(kind)
+    return out
+
+
 def steam_present():
-    """Steam can be installed as a Flatpak, which has no `steam` command on PATH."""
-    if shutil.which("steam"):
-        return True
-    return any(os.path.isdir(os.path.expanduser(p)) for p in
-               ("~/.steam/steam", "~/.local/share/Steam", "~/.var/app/com.valvesoftware.Steam/data/Steam"))
+    """Steam can be installed as a Flatpak or Snap, which have no `steam` command on PATH."""
+    return bool(shutil.which("steam") or steam_kinds() or any(
+        os.path.isdir(os.path.expanduser(p)) for p, _ in STEAM_KINDS))
 
 
 def missing():
@@ -60,6 +81,48 @@ def missing():
         if not ok:
             out.append({"tools": cmds, "why": why, "required": required, "package": pkgs.get(fam)})
     return out
+
+
+def in_flatpak():
+    return os.path.exists("/.flatpak-info")
+
+
+def distro():
+    """PRETTY_NAME from os-release (inside a Flatpak, the runtime's, so say so)."""
+    for p in ("/run/host/os-release", "/etc/os-release", "/usr/lib/os-release"):
+        try:
+            with open(p) as fh:
+                for line in fh:
+                    if line.startswith("PRETTY_NAME="):
+                        return line.split("=", 1)[1].strip().strip('"')
+        except OSError:
+            continue
+    return "unknown Linux"
+
+
+def unreachable(paths):
+    """Of these folders (Steam libraries, the game), the ones FOLM can't open: inside the Flatpak that
+    means it wasn't given access. [(path, fix command or None)]."""
+    out = []
+    for p in paths:
+        if os.path.isdir(p) and os.access(p, os.R_OK | os.W_OK | os.X_OK):
+            continue
+        fix = (f"flatpak override --user --filesystem={p} io.github.JuneXenvette.FOLM"
+               if in_flatpak() else None)
+        out.append((p, fix))
+    return out
+
+
+def environment():
+    """Info lines about this PC for `folm.py doctor`: what FOLM is running on."""
+    kinds = steam_kinds()
+    lines = [f"ℹ {distro()}, {'Wayland' if wayland() else 'X11' if os.environ.get('DISPLAY') else 'no display'}"
+             f"{', FOLM running as a Flatpak' if in_flatpak() else ''}",
+             f"ℹ Steam: {', '.join(kinds) if kinds else 'no Steam library folder found yet'}"]
+    if len(kinds) > 1:
+        lines.append("ℹ More than one Steam is installed: FOLM uses the one the game is in (folm.py init "
+                     "--game-dir to pick).")
+    return lines
 
 
 def wayland():

@@ -339,11 +339,22 @@ def print_preflight(items):
 
 def cmd_doctor(a, m):
     from folm_core import setupcheck
+    from folm_core.manager import steam_libraries
     lines = setupcheck.report()
+    print("\n".join(setupcheck.environment()))
     if setupcheck.wayland():
         lines.append("ℹ Wayland session: the game runs fine, but window fixes (borderless) need X11 or XWayland.")
+    if setupcheck.in_flatpak():
+        lines.append("ℹ In the Flatpak, Windows installer tools, old FOMM scripts and the crash watch don't run "
+                     "(the sandbox can't start the PC's Wine or see the game). The AppImage does all of them.")
+    # The game folder must be reachable; inside the Flatpak a Steam library it wasn't given looks missing.
+    want = ([m.data["game_dir"]] if m.ready else []) + (steam_libraries() if setupcheck.in_flatpak() else [])
+    bad = setupcheck.unreachable(want)
+    for path, fix in bad:
+        lines.append(f"✖ FOLM can't open {path}" + (f": give it access with  {fix}" if fix else
+                                                     " (check it exists and you own it)"))
     print("\n".join(lines) if lines else "All the system tools FOLM uses are installed.")
-    return 1 if any(i["required"] for i in setupcheck.missing()) else 0
+    return 1 if bad or any(i["required"] for i in setupcheck.missing()) else 0
 
 
 def cmd_preflight(a, m):
@@ -407,6 +418,33 @@ def cmd_play(a, m):
     r = m.play_watched(log=print)
     for f in r["findings"]:
         print(f"  * {f}")
+
+
+def cmd_nvforever(a, m):
+    """NVForever: show what FOLM knows, set where it is, write its plugin list, or play the profile in it."""
+    from folm_core import nvforever
+    if a.set_path:
+        print(f"NVForever launcher: {m.set_nvforever_launcher(a.set_path)}")
+    st = m.nvforever_status()
+    if a.action == "status":
+        print(f"  Launcher:    {st['launcher'] or 'not found (unpack a release, then --set-path <folder>)'}")
+        print(f"  Its folder:  {st['home']}  (plugins.txt, NVForever.ini, saves)")
+        print(f"  Game folder: {st['game_path'] or 'not set yet (FOLM sets it on the first play)'}")
+    lines = nvforever.info_lines(st["dlls"])
+    if a.action == "write":
+        if m.pending_changes() and not a.no_deploy:
+            cmd_deploy(a, m)
+        path, active = m.nvforever_sync()
+        print(f"Wrote {path}: {len(active)} active plugin(s), in this profile's load order.")
+    elif a.action == "play":
+        if m.pending_changes() and not a.no_deploy:
+            print("Putting your changes in the game first (NVForever reads the same Data folder):")
+            cmd_deploy(a, m)
+        r = m.nvforever_launch()
+        print(f"Started NVForever ({r['launcher']}) with {len(r['active'])} active plugin(s).")
+    if lines:
+        print("Mods with DLLs (for your information; NVForever runs without them):")
+        print("\n".join("  " + x for x in lines))
 
 
 def cmd_settings(a, m):
@@ -510,6 +548,11 @@ def main(argv=None):
     s = sub.add_parser("play"); s.add_argument("--no-watch", action="store_true")
     s.add_argument("--force", action="store_true", help="play even if the pre-Play checks find problems")
     s.add_argument("--no-deploy", action="store_true", help="don't deploy changes first")
+    s = sub.add_parser("nvforever", help="play this profile in NVForever, the open-source New Vegas engine")
+    s.add_argument("action", nargs="?", default="status", choices=["status", "write", "play"],
+                   help="status (default), write (its plugin list only) or play")
+    s.add_argument("--set-path", metavar="FOLDER", help="where NVForever is unpacked (nvforever.sh)")
+    s.add_argument("--no-deploy", action="store_true", help="don't deploy changes first")
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")
@@ -555,7 +598,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "play": cmd_play, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

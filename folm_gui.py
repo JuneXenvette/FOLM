@@ -838,6 +838,10 @@ class Main(QMainWindow):
         self.btn_play.setStyleSheet("font-weight: bold; padding: 4px 16px;")
         self.btn_play.clicked.connect(self.play)
         self.btn_play.setToolTip("Deploy if needed, run the checks, and start the game (F9)")
+        self.btn_nvf = QPushButton("▶ NVForever")
+        self.btn_nvf.setToolTip("Play this profile in NVForever, the open-source New Vegas engine (native Linux). "
+                                "Same mods and load order; DLL mods don't run there")
+        self.btn_nvf.clicked.connect(self.play_nvforever)
         self.btn_health = QPushButton("🩺 Health check")
         self.btn_health.setToolTip("Check that your mods are really working: files, plugins, and what loaded last launch")
         self.btn_health.clicked.connect(self.health_check)
@@ -845,7 +849,7 @@ class Main(QMainWindow):
         self.btn_optimize.setToolTip("Fixes for problems nearly everyone has playing on Linux: crackling sound, "
                                      "alt-tab, physics, CPU speed")
         self.btn_optimize.clicked.connect(self.optimize)
-        for w in (self.btn_deploy, self.btn_undeploy, self.btn_play, self.btn_health, self.btn_optimize):
+        for w in (self.btn_deploy, self.btn_undeploy, self.btn_play, self.btn_nvf, self.btn_health, self.btn_optimize):
             tb.addWidget(w)
         tb.addSeparator()
         b = QPushButton("⟳ Refresh")
@@ -1230,6 +1234,8 @@ class Main(QMainWindow):
         for w in (self.btn_deploy, self.btn_undeploy, self.profile):
             w.setEnabled(ready)
         self.btn_play.setEnabled(True)                      # not set up yet: Play offers the setup
+        self.btn_nvf.setVisible(m.edition == "courier")     # NVForever plays New Vegas (and TTW) only
+        self.btn_nvf.setEnabled(ready)
         if not ready:
             self.status.setText(f"{EDITION_LABELS[m.edition]} isn't set up yet. Press ▶ Play to set it up.")
             self.loading = False
@@ -2275,6 +2281,43 @@ class Main(QMainWindow):
             self.run(self.m.deploy, then=deployed)
         elif box.clickedButton() is without:
             self._play_checked(skip_deploy_note=True)
+
+    def play_nvforever(self):
+        """Play the same profile in NVForever: deploy if needed (it reads the same Data folder), write its
+        plugin list from FOLM's load order, start it. Mods with DLLs are listed in the log, for information."""
+        if not self.m.ready:
+            return self.offer_setup()
+        if not self.m.nvforever_launcher():
+            QMessageBox.information(self, APP_NAME, "Choose the folder you unpacked NVForever in (the one with "
+                                    "nvforever.sh). NVForever releases: github.com/LootJunkieAzza/NVForever")
+            d = QFileDialog.getExistingDirectory(self, "Where is NVForever?", os.path.expanduser("~"))
+            if not d:
+                return
+            try:
+                self.m.set_nvforever_launcher(d)
+            except FolmError as e:
+                return QMessageBox.warning(self, APP_NAME, str(e))
+
+        def go(_=None):
+            from folm_core import nvforever
+            try:
+                r = self.m.nvforever_launch()
+            except FolmError as e:
+                return QMessageBox.warning(self, APP_NAME, str(e))
+            self.say(f"NVForever started with {len(r['active'])} active plugin(s), in this profile's load order.")
+            lines = nvforever.info_lines(r["dlls"])
+            if lines:
+                self.say("Mods with DLLs (NVForever runs without them):")
+                for x in lines:
+                    self.say("  " + x)
+        try:
+            pending = self.m.pending_changes()
+        except FolmError as e:
+            return QMessageBox.warning(self, APP_NAME, str(e))
+        if pending:
+            self.run(self.m.deploy, then=lambda r: r is not None and go())
+        else:
+            go()
 
     def _play_checked(self, skip_deploy_note=False):
         try:

@@ -1254,6 +1254,186 @@ class Journal(Temp):
         self.assertEqual(len(journal.read(m.dir, "Run 2")), 3)
 
 
+def _tes4(*masters, master=False):
+    """A plugin file with just a TES4 header (what FOLM reads for load order)."""
+    subs = b"".join(b"MAST" + struct.pack("<H", len(m) + 1) + m.encode() + b"\0" for m in masters)
+    return b"TES4" + struct.pack("<IIIII", len(subs), 1 if master else 0, 0, 0, 0)[:20] + subs
+
+
+class NVForever(Temp):
+    """Playing a FOLM profile in NVForever: its plugin list, its game path, mods with DLLs, the launch."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = {k: os.environ.get(k) for k in ("FOLM_HOME", "FOLM_OFFLINE", "NVFOREVER_HOME")}
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        os.environ["NVFOREVER_HOME"] = os.path.join(self.tmp, "nvf-home")
+        from folm_core.manager import Manager
+        self.game = os.path.join(self.tmp, "game")
+        self.write("game/Data/FalloutNV.esm", _tes4(master=True))
+        self.write("game/Data/DeadMoney.esm", _tes4("FalloutNV.esm", master=True))
+        self.m = Manager("courier")
+        self.m.init(game_dir=self.game, prefix=os.path.join(self.tmp, "pfx"))
+        for name, files in {"Quest": {"Quest.esp": _tes4("FalloutNV.esm")},
+                            "Off Mod": {"Off.esp": _tes4("FalloutNV.esm")},
+                            "NVHR": {"NVSE/Plugins/nvhr.dll": b"MZ", "NVSE/Plugins/nvhr.ini": b"x"},
+                            "Camera": {"NVSE/Plugins/NVSE_EnhancedCamera.dll": b"MZ",
+                                       "Meshes/cam.nif": b"n", "readme.txt": b"r"},
+                            "JIP LN": {"NVSE/Plugins/jip_nvse.dll": b"MZ"}}.items():
+            for rel, data in files.items():
+                self.write(os.path.join("home/courier/mods", name, rel), data)
+            self.m.add_folder(name)
+        self.m.set_plugin_active("Off.esp", False)
+
+    def tearDown(self):
+        for k, v in self.old.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        super().tearDown()
+
+    def test_home_follows_nvforever(self):
+        from folm_core import nvforever
+        self.assertEqual(nvforever.home({"NVFOREVER_HOME": "/x/h"}), "/x/h")
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": "/d"}), "/d/nvforever")
+        self.assertTrue(nvforever.home({}).endswith("/.local/share/nvforever"))
+
+    def test_plugin_list_from_folm_order(self):
+        from folm_core import nvforever
+        self.m.deploy()
+        path, active = self.m.nvforever_sync()
+        rows = nvforever.parse(open(path).read())
+        self.assertEqual(rows[:2], [("FalloutNV.esm", True), ("DeadMoney.esm", True)])
+        self.assertIn(("Quest.esp", True), rows)
+        self.assertIn(("Off.esp", False), rows)                    # off in FOLM: listed, not loaded
+        self.assertEqual(active, [n for n, on in rows if on])
+        with open(os.path.join(self.tmp, "nvf-home", "NVForever.ini")) as fh:
+            self.assertIn(f"Path={self.game}", fh.read())         # first start: FOLM points it at the game
+        # The deployed files are in Data, where NVForever reads them (hard links).
+        self.assertTrue(os.path.samefile(os.path.join(self.game, "Data", "Quest.esp"),
+                                         os.path.join(self.m.mods_dir, "Quest", "Quest.esp")))
+
+    def test_keeps_nvforevers_own_plugins_and_backs_up_once(self):
+        from folm_core import nvforever
+        home = os.path.join(self.tmp, "nvf-home")
+        own = self.write("nvf-home/plugins.txt", "; NVForever's own\n*FalloutNV.esm\n*OwnPage.esp\nQuest.esp\n")
+        nvforever.write_plugins([("FalloutNV.esm", True), ("Quest.esp", True)], home)
+        rows = nvforever.parse(open(own).read())
+        self.assertEqual(rows, [("FalloutNV.esm", True), ("Quest.esp", True), ("OwnPage.esp", True)])
+        self.assertIn("NVForever's own", open(own + ".folm-backup").read())
+        nvforever.write_plugins([("FalloutNV.esm", True)], home)    # FOLM's own list: no new backup
+        self.assertIn("NVForever's own", open(own + ".folm-backup").read())
+
+    def test_existing_settings_are_never_changed(self):
+        from folm_core import nvforever
+        ini = self.write("nvf-home/nvforever.ini", "[Game]\nPath=/elsewhere\n")
+        self.assertFalse(nvforever.ensure_game_path(self.game, os.path.join(self.tmp, "nvf-home")))
+        self.assertEqual(open(ini).read(), "[Game]\nPath=/elsewhere\n")
+        self.assertEqual(nvforever.game_path(os.path.join(self.tmp, "nvf-home")), "/elsewhere")
+
+    def test_dll_mods_are_listed_as_info(self):
+        from folm_core import nvforever
+        rep = {n: (k, d) for n, k, d in nvforever.dll_report(self.m.mods_dir, self.m.enabled())}
+        self.assertEqual(rep["NVHR"], ("dll-only", ["nvhr.dll"]))
+        self.assertEqual(rep["Camera"][0], "partly")
+        self.assertEqual(rep["JIP LN"][0], "builtin")
+        self.assertNotIn("Quest", rep)
+        lines = nvforever.info_lines(nvforever.dll_report(self.m.mods_dir, self.m.enabled()))
+        self.assertTrue(any("NVHR: won't do anything" in x for x in lines))
+        self.assertTrue(any("Built into NVForever" in x and "JIP LN" in x for x in lines))
+        self.assertFalse(any("NVForever" in msg for _, msg in self.m.preflight()))   # not a pre-Play warning
+
+    def test_launch_runs_the_chosen_launcher(self):
+        out = os.path.join(self.tmp, "launched")
+        sh = self.write("NVForever-0.9/nvforever.sh", f"#!/bin/sh\necho \"$PWD\" > '{out}'\n")
+        os.chmod(sh, 0o755)
+        with self.assertRaises(Exception):
+            self.m.set_nvforever_launcher(os.path.join(self.tmp, "nothing-here"))
+        self.assertEqual(self.m.set_nvforever_launcher(os.path.dirname(sh)), sh)
+        self.m.deploy()
+        r = self.m.nvforever_launch()
+        self.assertIn("Quest.esp", r["active"])
+        for _ in range(50):
+            if os.path.exists(out):
+                break
+            time.sleep(0.05)
+        self.assertEqual(open(out).read().strip(), os.path.dirname(sh))   # run from its own folder
+
+    def test_other_game_folder_is_refused(self):
+        sh = self.write("NVForever/nvforever.sh", "#!/bin/sh\n")
+        os.chmod(sh, 0o755)
+        self.m.set_nvforever_launcher(sh)
+        self.write("nvf-home/NVForever.ini", "[Game]\nPath=/some/other/game\n")
+        from folm_core.manager import FolmError
+        with self.assertRaises(FolmError):
+            self.m.nvforever_launch()
+
+
+class SteamLayouts(Temp):
+    """Steam installed different ways: FOLM finds the game and starts it with each (distro check, 2026-12-04)."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = {k: os.environ.get(k) for k in ("HOME", "FOLM_HOME")}
+        os.environ["HOME"] = os.path.join(self.tmp, "u")
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "folm")
+
+    def tearDown(self):
+        for k, v in self.old.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        super().tearDown()
+
+    def test_flatpak_steam_and_its_second_library(self):
+        from folm_core import manager, setupcheck
+        root = "u/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+        lib2 = os.path.join(self.tmp, "games2")
+        self.write(f"{root}/steamapps/libraryfolders.vdf",
+                   f'"libraryfolders"\n{{\n "0"\n {{\n  "path" "{self.tmp}/{root}"\n }}\n'
+                   f' "1"\n {{\n  "path" "{lib2}"\n }}\n}}\n')
+        self.write("games2/steamapps/common/Fallout New Vegas/Data/FalloutNV.esm", b"TES4")
+        libs = manager.steam_libraries()
+        self.assertEqual(len(libs), 2)                           # the root's own library listed once
+        self.assertIn(os.path.join(lib2, "steamapps"), libs)
+        r = manager.Manager("courier").init()
+        self.assertTrue(r["game_dir"].startswith(lib2))
+        self.assertEqual(r["prefix"], os.path.join(lib2, "steamapps", "compatdata", "22380"))
+        self.assertEqual(setupcheck.steam_kinds(), ["Flatpak Steam"])
+        self.assertTrue(setupcheck.steam_present())
+
+    def test_debian_layout_and_link_counted_once(self):
+        from folm_core import manager, setupcheck
+        self.write("u/.steam/debian-installation/steamapps/common/Fallout New Vegas/Data/x", b"")
+        os.symlink(os.path.join(self.tmp, "u/.steam/debian-installation"), os.path.join(self.tmp, "u/.steam/steam"))
+        self.assertEqual(len(manager.steam_roots()), 1)
+        self.assertEqual(setupcheck.steam_kinds(), ["Steam (Debian/Ubuntu package)"])
+        self.assertTrue(manager.Manager("courier").init()["game_dir"].endswith("Fallout New Vegas"))
+
+    def test_launch_command_without_steam_on_path(self):
+        from unittest import mock
+        from folm_core import manager
+        which = lambda tools: (lambda c: f"/usr/bin/{c}" if c in tools else None)
+        with mock.patch("shutil.which", which({"steam", "xdg-open"})), \
+                mock.patch.object(manager, "in_flatpak", return_value=False):
+            self.assertEqual(manager.steam_command(22380), ["/usr/bin/steam", "-applaunch", "22380"])
+        with mock.patch("shutil.which", which({"xdg-open"})), \
+                mock.patch.object(manager, "in_flatpak", return_value=False):
+            self.assertEqual(manager.steam_command(22380), ["/usr/bin/xdg-open", "steam://rungameid/22380"])
+        with mock.patch("shutil.which", which({"steam", "flatpak", "xdg-open"})), \
+                mock.patch.object(manager, "in_flatpak", return_value=True):     # FOLM's own Flatpak: the portal
+            self.assertEqual(manager.steam_command(22380)[1], "steam://rungameid/22380")
+        with mock.patch("shutil.which", which(set())):
+            self.assertIsNone(manager.steam_command(22380))
+
+    def test_doctor_names_folders_it_cant_open(self):
+        from unittest import mock
+        from folm_core import setupcheck
+        here = self.write("lib/x", b"")
+        with mock.patch.object(setupcheck, "in_flatpak", return_value=True):
+            (path, fix), = setupcheck.unreachable([os.path.dirname(here), "/no/such/library"])
+        self.assertEqual(path, "/no/such/library")
+        self.assertIn("flatpak override --user --filesystem=/no/such/library io.github.JuneXenvette.FOLM", fix)
+        self.assertTrue(any(t[0] == ("pgrep", "ps") and t[2] for t in setupcheck.TOOLS))   # needed, checked
+
+
 class CommandLine(unittest.TestCase):
     def test_help_runs(self):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
