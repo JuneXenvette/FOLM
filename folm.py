@@ -456,6 +456,10 @@ def cmd_nvforever(a, m):
     if lines:
         print("Mods with DLLs in the NVForever edition (NVForever runs without them):")
         print("\n".join("  " + x for x in lines))
+    if a.check_scripts:
+        print("Checking the scripts with NVForever's fnvtool (read-only, takes a minute on a big list)...")
+        r = nv.nvf_script_check()
+        print("\n".join("  " + x for x in nvforever.script_lines(r)))
     print("Play:  folm.py --edition nvforever play")
 
 
@@ -563,6 +567,9 @@ def main(argv=None):
     s = sub.add_parser("nvforever", help="where NVForever (the open-source New Vegas engine) is; the "
                                          "NVForever edition's DLL mods")
     s.add_argument("--set-path", metavar="FOLDER", help="where NVForever is unpacked (nvforever.sh)")
+    s.add_argument("--check-scripts", action="store_true",
+                   help="check the enabled mods' scripts with NVForever's own fnvtool: what won't compile there "
+                        "and which functions it doesn't have yet")
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")

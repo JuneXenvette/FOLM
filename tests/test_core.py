@@ -1362,6 +1362,78 @@ class NVForever(Temp):
         self.assertTrue(any("NVHR: won't do anything" in x for x in lines))
         self.assertTrue(any("Built into NVForever" in x and "JIP LN" in x for x in lines))
 
+    def _fake_fnvtool(self, report, runner, fail=None):
+        """A stand-in for NVForever's fnvtool beside the launcher: records its arguments, prints canned JSON."""
+        d = os.path.dirname(self.sh)
+        self.write(os.path.join(os.path.relpath(d, self.tmp), "schemas/fnv/x.json"), b"{}")
+        rj, sj = os.path.join(self.tmp, "report.json"), os.path.join(self.tmp, "runner.json")
+        with open(rj, "w") as fh:
+            json.dump(report, fh)
+        with open(sj, "w") as fh:
+            json.dump(runner, fh)
+        err = f"echo 'error: {fail}' >&2; exit 1\n" if fail else ""
+        tool = os.path.join(d, "fnvtool")
+        with open(tool, "w") as fh:
+            fh.write(f"#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{self.tmp}/fnvtool-args'\necho ==== >> '{self.tmp}/fnvtool-args'\n"
+                     f"{err}case \"$2\" in report) cat '{rj}';; script-runner) cat '{sj}';; esac\n")
+        os.chmod(tool, 0o755)
+        self.m.set_nvforever_launcher(d)
+        return tool
+
+    def test_script_check_runs_nvforevers_fnvtool(self):
+        from folm_core import nvforever
+        self.write("home/nvforever/mods/Quest/NVSE/plugins/scripts/gr_quest.txt", b"; x")
+        self.write("home/nvforever/mods/Quest/NVSE/user_defined_functions/QST/Go.gek", b"; x")
+        report = {"format": "fnv.ext.report/1", "per_plugin": [
+            {"plugin": "Quest.esp", "units_from_source": 3, "units_kept_bytes": 1,
+             "failed": [{"unit": "QuestScript", "line": 7, "kind": "syntax"}],
+             "unknown_functions": [{"name": "ySIGetTagTrait", "units": 2}], "unknown_enum_names": []},
+            {"plugin": "DeadMoney.esm", "units_from_source": 1, "units_kept_bytes": 0, "failed": [],
+             "unknown_functions": [], "unknown_enum_names": []}]}
+        runner = {"schema": "fnv.ext.script_runner/1", "files": 1, "compiled": 0, "failed": 1,
+                  "compile": [{"file": "gr_quest.txt", "ok": False, "error": "unknown function Foo"}],
+                  "udf": {"files": 1, "failed": 0, "rows": [{"file": "QST\\Go.gek", "ok": True, "unknown": ["Bar"]}]}}
+        self._fake_fnvtool(report, runner)
+        r = self.m.nvf_script_check()
+        with open(os.path.join(self.tmp, "fnvtool-args")) as fh:
+            args = fh.read().split("====\n")
+        rep, run = args[0].split("\n"), args[1].split("\n")
+        self.assertEqual(rep[:2], ["ext", "report"])
+        self.assertIn(os.path.join(self.m.mods_dir, "Quest", "Quest.esp"), rep)   # a mod's plugin by its path
+        self.assertIn("FalloutNV.esm", rep)                                         # the game's by name
+        self.assertNotIn(os.path.join(self.m.mods_dir, "Off Mod", "Off.esp"), rep)  # turned off: left out
+        self.assertEqual(rep[rep.index("--schema") + 1], os.path.join(os.path.dirname(self.sh), "schemas", "fnv"))
+        self.assertIn("--no-data-files", run)
+        self.assertIn("--udf", run)
+        self.assertIn(os.path.join(self.m.mods_dir, "Quest"), run)
+        lines = nvforever.script_lines(r)
+        text = "\n".join(lines)
+        self.assertIn("Quest (Quest.esp): 1 of 4 script(s) won't compile in NVForever", text)
+        self.assertIn("ySIGetTagTrait", text)
+        self.assertIn("Quest: Script Runner file gr_quest.txt won't compile (unknown function Foo)", text)
+        self.assertIn("Quest: QST\\Go.gek calls functions NVForever doesn't have yet: Bar", text)
+        self.assertNotIn("DeadMoney", text)                                          # clean plugins aren't listed
+        self.assertEqual(r["problem_mods"], ["Quest"])
+
+    def test_script_check_all_clean_and_errors(self):
+        from folm_core import nvforever
+        from folm_core.manager import FolmError
+        clean = {"per_plugin": [{"plugin": "Quest.esp", "units_from_source": 2, "units_kept_bytes": 0,
+                                 "failed": [], "unknown_functions": [], "unknown_enum_names": []}]}
+        self._fake_fnvtool(clean, {"files": 0, "compiled": 0, "failed": 0, "compile": [],
+                                   "udf": {"files": 0, "failed": 0, "rows": []}})
+        r = self.m.nvf_script_check()
+        self.assertEqual(r["problem_mods"], [])
+        self.assertTrue(any("every script compiles" in x for x in nvforever.script_lines(r)))
+        self._fake_fnvtool(clean, {}, fail="Quest.esp requires master DeadMoney.esm, which is not in the load order")
+        with self.assertRaises(FolmError) as e:
+            self.m.nvf_script_check()
+        self.assertIn("requires master DeadMoney.esm", str(e.exception))
+        os.remove(os.path.join(os.path.dirname(self.sh), "fnvtool"))
+        with self.assertRaises(FolmError) as e:
+            self.m.nvf_script_check()
+        self.assertIn("fnvtool", str(e.exception))
+
     @unittest.skipUnless(shutil.which("7z"), "7z not installed")
     def test_dll_only_mod_installs_turned_off(self):
         z = os.path.join(self.tmp, "Tick Fix.zip")

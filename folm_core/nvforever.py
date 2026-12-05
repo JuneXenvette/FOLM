@@ -15,6 +15,7 @@ Facts above are from NVForever's README and its source (crates/fnv-install: plug
 2026-12-04; nothing here runs NVForever's code except the launcher the player chose.
 """
 
+import json
 import os
 import subprocess
 
@@ -216,6 +217,130 @@ def info_lines(report):
     if builtin:
         lines.append(f"• Built into NVForever, not needed there: {', '.join(builtin)}")
     return lines
+
+
+# ------------------------------------------------------------ will the scripts run there
+# NVForever's releases ship `fnvtool`, its own inspection tool, beside the launcher. Two of its read-only
+# checks answer "will this mod's scripts work in NVForever" with NVForever's own compiler and function list:
+#   fnvtool ext report         per plugin: scripts that won't compile, functions NVForever has no entry for
+#   fnvtool ext script-runner  JIP Script Runner files (NVSE\plugins\scripts) and, with --udf, the function
+#                              files (NVSE\user_defined_functions): each one's compile result, unknown calls
+# Both print JSON (fnv.ext.report/1, fnv.ext.script_runner/1) and run nothing in a game (facts from its
+# --help and crates/fnvtool/src/ext_cmd.rs, v0.9.1, 2026-12-05).
+class ToolError(Exception):
+    pass
+
+
+def fnvtool_for(launcher):
+    """(fnvtool, schemas/fnv folder) of the release the launcher belongs to, or None."""
+    if not launcher:
+        return None
+    folder = os.path.dirname(os.path.abspath(launcher))
+    for sub in ("", "bin", ".."):
+        tool = os.path.normpath(os.path.join(folder, sub, "fnvtool"))
+        schema = os.path.normpath(os.path.join(folder, sub, "schemas", "fnv"))
+        if os.path.isfile(tool) and os.access(tool, os.X_OK) and os.path.isdir(schema):
+            return tool, schema
+    return None
+
+
+def _run_json(cmd, timeout=600):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise ToolError(f"fnvtool didn't run: {e}")
+    if p.returncode != 0:
+        said = [x.strip() for x in p.stderr.splitlines() if x.strip() and " WARN " not in x]
+        raise ToolError("fnvtool: " + (said[-1] if said else f"stopped with code {p.returncode}"))
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        raise ToolError("fnvtool's answer wasn't the JSON FOLM expected (a newer NVForever?)")
+
+
+def _script_files(layers):
+    """{relative path (lowercase, backslashes): mod} for Script Runner and function files; later layers win."""
+    out = {}
+    for layer in layers:
+        mod = os.path.basename(layer)
+        for root, _dirs, files in os.walk(layer):
+            rel = os.path.relpath(root, layer).replace(os.sep, "\\").lower()
+            for base in ("nvse\\plugins\\scripts", "nvse\\user_defined_functions"):
+                if rel == base or rel.startswith(base + "\\"):
+                    sub = rel[len(base) + 1:]
+                    for f in files:
+                        out[(sub + "\\" if sub else "") + f.lower()] = mod
+    return out
+
+
+def check_scripts(tool, schema, data_dir, plugins, layers):
+    """Run fnvtool's two script checks over a load order. `plugins` [(name, path or None, mod or None)] in
+    load order (None path: the game's own plugin, found in data_dir by name); `layers` the enabled mod
+    folders, lowest priority first. Returns the two reports plus who owns what, and the mods with problems.
+    Raises ToolError with fnvtool's own reason (e.g. a missing master)."""
+    order = [path or name for name, path, _ in plugins]
+    report = _run_json([tool, "ext", "report", "--schema", schema, data_dir, *order])
+    roots = [a for layer in layers for a in ("--root", layer)]
+    runner = _run_json([tool, "ext", "script-runner", "--schema", schema, "--no-data-files", "--udf",
+                        *roots, data_dir, *order])
+    r = {"report": report, "runner": runner,
+         "plugin_mod": {name.lower(): mod for name, _, mod in plugins if mod},
+         "file_mod": _script_files(layers)}
+    r["problem_mods"] = sorted({m for m, _ in _problems(r) if m})
+    return r
+
+
+def _names(unknown):
+    return [u["name"] if isinstance(u, dict) else str(u) for u in unknown or []]
+
+
+def _problems(r):
+    """[(mod or None, line)] for everything that won't fully work."""
+    out = []
+    for row in r["report"].get("per_plugin", []):
+        mod = r["plugin_mod"].get(row.get("plugin", "").lower())
+        who = f"{mod} ({row['plugin']})" if mod else row.get("plugin", "?")
+        failed = row.get("failed") or []
+        total = row.get("units_from_source", 0) + row.get("units_kept_bytes", len(failed))
+        if failed:
+            first = failed[0]
+            out.append((mod, f"• {who}: {len(failed)} of {total} script(s) won't compile in NVForever "
+                             f"(first: {first.get('unit', '?')}, line {first.get('line', '?')}, "
+                             f"{first.get('kind', 'error')}); those keep the original's bytes"))
+        unknown = row.get("unknown_functions") or []
+        if unknown:
+            calls = ", ".join(f"{u['name']} ({u.get('units', '?')} script(s))" if isinstance(u, dict) else str(u)
+                              for u in unknown)
+            out.append((mod, f"• {who}: calls functions NVForever doesn't have yet: {calls}"))
+    runner = r["runner"] or {}
+    for row in runner.get("compile") or []:
+        if not row.get("ok", True):
+            mod = r["file_mod"].get(row["file"].lower())
+            out.append((mod, f"• {mod or '?'}: Script Runner file {row['file']} won't compile "
+                             f"({row.get('error', 'error')})"))
+    for row in (runner.get("udf") or {}).get("rows") or []:
+        mod = r["file_mod"].get(row["file"].lower())
+        if not row.get("ok", True):
+            out.append((mod, f"• {mod or '?'}: {row['file']} won't compile ({row.get('error', 'error')})"))
+        elif row.get("unknown"):
+            out.append((mod, f"• {mod or '?'}: {row['file']} calls functions NVForever doesn't have yet: "
+                             f"{', '.join(_names(row['unknown']))}"))
+    return out
+
+
+def script_lines(r):
+    """Plain lines for the CLI and the app."""
+    report, runner = r["report"], r["runner"] or {}
+    plugins = len(report.get("per_plugin", []))
+    files = runner.get("files", 0) + (runner.get("udf") or {}).get("files", 0)
+    probs = _problems(r)
+    head = (f"Checked with NVForever's own fnvtool: scripts of {plugins} plugin(s), {files} Script Runner / "
+            f"function file(s).")
+    if not probs:
+        return [head, "• All clear: every script compiles there and calls only functions NVForever has. (That says the "
+                      "scripts will run, not that every effect matches the original.)"]
+    return [head, *[line for _, line in probs],
+            "A function NVForever doesn't have yet does nothing there, so that part of the mod won't work."]
 
 
 def launch(launcher, extra=()):

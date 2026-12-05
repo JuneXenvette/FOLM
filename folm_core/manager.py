@@ -2384,6 +2384,25 @@ class Manager:
         names = [m["name"] for m in self.cur["mods"]] if names is None else names
         return {n: k for n, k, _ in nvforever.dll_report(self.mods_dir, names)}
 
+    def nvf_script_check(self):
+        """Check this profile's scripts with NVForever's own fnvtool (see nvforever.check_scripts): the active
+        plugins in load order, and the enabled mod folders for Script Runner and function files."""
+        from . import nvforever
+        found = nvforever.fnvtool_for(self.nvforever_launcher())
+        if not found:
+            raise FolmError("NVForever's fnvtool wasn't found beside its launcher: it comes with NVForever's "
+                            "release (set where it is with: folm.py nvforever --set-path <folder>).")
+        owner = {}
+        for name in self.enabled():                     # a later mod's copy of a plugin wins
+            for f in self.mod_plugins(name):
+                owner[f.lower()] = (name, os.path.join(self.mods_dir, name, f))
+        rows, _problems = self.plugin_order()
+        plugins = [(n, *owner.get(n.lower(), (None, None))[::-1]) for n, on, _, _ in rows if on]
+        try:
+            return nvforever.check_scripts(*found, self.data_dir, plugins, self._nvf_layers())
+        except nvforever.ToolError as e:
+            raise FolmError(str(e))
+
     def _courier_plugins_in_data(self):
         """Lowercase names of the plugins the Courier edition deployed at the top of Data: they belong to its
         profile, not to the game, so the NVForever edition leaves them out."""

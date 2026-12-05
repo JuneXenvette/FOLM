@@ -1,0 +1,92 @@
+# CoreOut on NVForever: the path forward (2026-12-05)
+
+**Decision (user, 2026-12-05):** GrimOut is no longer "CoreOut + Sexout". The Sexout layer becomes its own
+project, **GrimOut: Sexout Overhaul**. CoreOut (immersive, hard, no Sexout) should also run in
+[NVForever](https://github.com/LootJunkieAzza/NVForever), the open-source engine. Nothing in this plan
+needs Sexout.
+
+Everything below was measured against NVForever v0.9.1, from its release's `fnvtool` and its source
+(`main`, 2026-12-03), and against the CoreBase profile (CoreOut's load order, 117 active plugins, 223 mod
+folders). Nothing has been played in NVForever yet.
+
+## What we measured
+
+**Scripts: almost everything compiles there.** `folm.py --edition nvforever nvforever --check-scripts`
+(new, runs NVForever's own `fnvtool ext report` + `ext script-runner --udf`) over all of CoreBase:
+37 plugins with extender scripts and 220 Script Runner / function files. Only four mods call something
+NVForever doesn't have:
+
+| Mod | Function | Likely meaning |
+|---|---|---|
+| JAM 4.6 | `ySIGetTagTrait` (2 scripts) | real: ySI's tag lookup isn't built yet; JAM's item tags won't show |
+| Hair Patcher Two | `GenericCheckForm` | check: maybe a UDF name, not an engine function |
+| Animated Cigarettes 2.6 | `e` | almost surely a variable read as a call: check the script |
+| Delay DLC TTW | `arHotkeys` | same: an array variable, check |
+
+CoreOut 1.0-test itself (its plugin, 2 Script Runner files, 38 `.gek` functions), Home Sweet Home and
+Professions: **all clean.**
+
+**Stewie's Tweaks: built into NVForever, but only part of it comes from mods.** CoreOut's rules sit in the
+main `nvse_stewie_tweaks.ini`, which NVForever does **not** read (its notes: "the base INI does not supply
+defaults"). It does read mod-shipped `NVSE\Plugins\Tweaks\INIs\*.ini` (the same modular format the real
+Stewie's Tweaks reads) and `NVSE\Plugins\Tweaks\GameSettings\*.ini`. Checked key by key in
+`engine/nvf-play/src/tweaks.rs` and `crates/fnv-game/src/stewie_inis.rs`:
+
+| CoreOut setting | Key | From a mod's INI in NVF? |
+|---|---|---|
+| No fast travel | `bDisableFastTravel` | yes |
+| No enemies on the compass | `bHideEnemyMarkers` | yes |
+| Merchants keep to their buy/sell lists (vendor types) | `bBarterCheckActorBuySellFlags` | yes |
+| Barter prices by kind, on/off | `bUseCustomBarterPriceMultipliers` | yes |
+| The twelve price numbers (buy 4x weapons...) | `fBuyMult*`, `fSellMult*` | **no**: player setting only |
+| Movement penalties + speeds | `bMovementPenalties`, `i*SpeedPercentage` | **no**: player setting only |
+| Quest markers by distance | `bDistanceBasedQuestMarkerVisibilty` | **no** |
+| Skill points rule | `bModifySkillPointsEarned`, `iSkillPointBase`, `fPointsPerInt` | **no** |
+| XP multiplier | `fXPMultiplier` | **no** |
+| Perks per level | `iPerksPerLevel` | yes |
+| Better flycam | `bBetterFlycam` | yes |
+| Ammo only to weapon traders | `bAmmoRequiresWeapons` | not in NVForever at all |
+
+## The plan
+
+### Step 1: CoreOut ships its own rules (works in both engines)
+Move CoreOut's Stewie settings out of the player's main INI and into CoreOut itself:
+`NVSE\Plugins\Tweaks\INIs\CoreOut.ini` (tweaks) and `NVSE\Plugins\Tweaks\GameSettings\CoreOut.ini` (game
+settings). Stewie's Tweaks reads these in the original game, NVForever reads the "yes" rows above.
+`make_coreout.py` writes them; the "Stewie Tweaks INI" mod goes back to stock. Side win: CoreOut stops
+depending on edits to someone else's INI, which a public release needs anyway.
+
+### Step 2: the "no" rows, done by CoreOut's own scripts where it already can
+- **Movement:** `Pace.gek` already sets the player's SpeedMult. Add the backward/sideways part there
+  (only when the engine's own penalties are off), or leave movement penalties to the player's Tweaks tab.
+- **XP:** `XP.gek` already does quests 1.75x / rest half; make it the only source (drop `fXPMultiplier`).
+- **Quest markers:** `Compass.gek` hides the compass with `SetUIFloat` on HUD tile paths. NVForever draws
+  its HUD with its own code, so this likely does nothing there. Fallback: `bHideEnemyMarkers` (yes) plus the
+  player's quest-marker setting. Test first.
+- **Prices:** until NVForever reads the numbers from mods, a one-line note in CoreOut's README for NVF
+  players ("Tweaks tab > Barter Prices by Kind: these numbers"), or Step 4.
+
+### Step 3: a CoreOut profile for NVForever in FOLM
+- New NVForever-edition profile "CoreOut (NVF)" from `FNV Mod Archives/3 NVForever/1 New Vegas` (plain New
+  Vegas first; TTW is "fairly buggy, occasional CTD" per NVForever's wiki).
+- Run `--check-scripts`, then a new game. Test list: the Core/Grim start prompt, MCM pages (NVF draws MCM on
+  the pause menu's Mods page), needs/sickness loops, compass mode, perk-per-level, barter in Goodsprings,
+  Readius.
+- Rebuild the load-order patches for this profile (the CoreBase Merge Fix / Conflict Patch don't fit it).
+- Not needed there: NVHR and Second Wind (NVForever is 64-bit, no 4 GB limit), Enhanced Camera / FOLM
+  Camera (NVF has its own first-person body and head bob), Vegas Shaders (NVF's enhanced graphics), crash
+  loggers. FOLM already marks these.
+
+### Step 4 (optional, upstream): let mods set the rest
+The "no" rows are a small change in NVForever (`apply_modular_overrides_to_settings` in
+`engine/nvf-play/src/tweaks.rs` maps more keys). For personal use we can patch and build it ourselves
+(slow on the current PC); for everyone it would be a pull request to NVForever (GPL-3). The user decides
+if and when anything is sent.
+
+### Step 5: the four unknown functions
+Check `e`, `arHotkeys`, `GenericCheckForm` by reading those scripts (likely false alarms). JAM's
+`ySIGetTagTrait` only affects its tag display; fine to live with.
+
+## GrimOut: Sexout Overhaul
+Separate project, original engine first. Not part of this plan. Sexout's heavy NX/scripting has not been
+checked against NVForever; `--check-scripts` can do that later on the Sexout set.
