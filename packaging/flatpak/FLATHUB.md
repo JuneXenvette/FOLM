@@ -1,6 +1,6 @@
 # FOLM on Flathub: what's ready, and the submission steps
 
-Prepared 2026-12-04. **Not submitted**: submitting is the owner's step (it needs a GitHub account and
+Prepared 2026-12-04. **Not submitted yet**: submitting is the owner's step (it needs a GitHub account and
 answers to the reviewers).
 
 ## What's here
@@ -44,6 +44,9 @@ What doesn't run in the Flatpak (said in the store text and by `doctor`): Window
 PC's Wine, Mono and bubblewrap, or to see the game's process. The AppImage keeps them.
 
 ## Submission steps (owner)
+
+For 1.3.0 steps 1 and 2 are done: `flathub/io.github.JuneXenvette.FOLM.json` points at the `v1.3.0` tag,
+and `flathub/PULL-REQUEST.md` has the pull request text and the browser steps.
 
 1. Tag the release on GitHub (e.g. `v1.3.0`) and add it to the metainfo's `<releases>` with its date.
 2. In the manifest's last module, replace the local source
