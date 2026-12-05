@@ -596,12 +596,50 @@ class Manager:
         return name, r
 
     def _install_bain(self, archive, name, r, chooser, log):
-        """BAIN package: numbered option folders ("00 Core", "10 Option"). Picked ones are merged in order."""
+        """BAIN package: numbered option folders ("00 Core", "10 Option"). Picked ones are merged in order.
+        A package with a wizard.txt asks the wizard's questions instead (folm_core/bainwizard.py); if its
+        script can't be run, FOLM says why and offers the plain package list."""
         from . import nvcase
         dest = os.path.join(self.mods_dir, name)
         if os.path.exists(dest):
             raise FolmError(f"A mod called {name!r} is already staged.")
         opts = r["options"]
+        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+            try:
+                archive_mod.extract(archive, tmp)
+            except archive_mod.ArchiveError as e:
+                raise FolmError(str(e))
+            root = os.path.join(tmp, r["data_root"]) if r["data_root"] else tmp
+            wiz = self._run_bain_wizard(root, r, opts, chooser, log) if r.get("wizard") else None
+            if wiz is not None:
+                names = wiz.packages()
+                if not names:
+                    raise FolmError("the wizard chose no packages, so there's nothing to install")
+            else:
+                names = self._pick_bain_packages(opts, chooser)
+            os.makedirs(dest)
+            for o in names:                                   # in number order: later packages win
+                src = os.path.join(root, o)
+                kids = {k.lower(): k for k in os.listdir(src)}
+                if "data" in kids and os.path.isdir(os.path.join(src, kids["data"])):
+                    src = os.path.join(src, kids["data"])     # a package that mirrors the game folder
+                shutil.copytree(src, dest, dirs_exist_ok=True)
+        notes = ""
+        if wiz is not None:
+            notes = self._apply_bain_wizard(dest, wiz, log)
+        tidy = nvcase.Fixer(lowercase=False)
+        tidy.fix_dir(dest)
+        log(f"  BAIN: installed {', '.join(names)}")
+        choices = {"BAIN/Packages": names}
+        if wiz is not None:
+            choices.update(wiz.choices)
+        self.cur["mods"].append({"name": name, "enabled": True, "type": "bain",
+                                 "source": os.path.abspath(archive), "notes": notes, "tags": [],
+                                 "bain_choices": choices})
+        self.save()
+        return name, r
+
+    def _pick_bain_packages(self, opts, chooser):
         core = [o for o in opts if re.match(r"^0+\s", o) or re.search(r"\b(core|main|required|base)\b", o, re.I)]
         group = {"name": "Packages", "type": "SelectAny", "plugins": [
             {"name": o, "description": "Core files: install these." if o in core else "Optional package.",
@@ -612,28 +650,89 @@ class Manager:
         picked = sorted(set(picked))
         if not picked:
             raise FolmError("no packages chosen")
-        names = [opts[i] for i in picked]
-        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
-            try:
-                archive_mod.extract(archive, tmp)
-            except archive_mod.ArchiveError as e:
-                raise FolmError(str(e))
-            root = os.path.join(tmp, r["data_root"]) if r["data_root"] else tmp
-            os.makedirs(dest)
-            for o in names:                                   # in number order: later packages win
-                src = os.path.join(root, o)
-                kids = {k.lower(): k for k in os.listdir(src)}
-                if "data" in kids and os.path.isdir(os.path.join(src, kids["data"])):
-                    src = os.path.join(src, kids["data"])     # a package that mirrors the game folder
-                shutil.copytree(src, dest, dirs_exist_ok=True)
-        tidy = nvcase.Fixer(lowercase=False)
-        tidy.fix_dir(dest)
-        log(f"  BAIN: installed {', '.join(names)}")
-        self.cur["mods"].append({"name": name, "enabled": True, "type": "bain",
-                                 "source": os.path.abspath(archive), "notes": "", "tags": [],
-                                 "bain_choices": {"BAIN/Packages": names}})
-        self.save()
-        return name, r
+        return [opts[i] for i in picked]
+
+    def _bain_env(self):
+        """What a BAIN wizard may ask about this setup: files in Data, plugin states, versions."""
+        game_dir = self.data.get("game_dir") or ""
+        enabled = [os.path.join(self.mods_dir, n) for n in self.enabled()]
+
+        def data_file_exists(rel):
+            rel = rel.replace("\\", "/").strip("/")
+            return any(dep.exists_ci(base, rel) for base in [self.data_dir if game_dir else None, *enabled] if base)
+
+        active = self.profile_plugins(self.active) if game_dir and os.path.isdir(self.data_dir) else set()
+        present = set(active) | {p.lower() for n in self.enabled() for p in self.mod_plugins(n)}
+
+        def espm_status(name):
+            low = name.lower()
+            return 2 if low in active else 0 if low in present or (
+                game_dir and dep.exists_ci(self.data_dir, name)) else -1
+        versions = {"game": "1.4.0.525" if self.edition == "courier" else "1.7.0.3", "wb": "314"}
+        loader = "nvse_steam_loader.dll" if self.edition == "courier" else "fose_loader.exe"
+        se_mod = next((m["name"] for m in self.cur["mods"] if m.get("enabled") and os.path.isdir(
+            os.path.join(self.mods_dir, m["name"])) and dep.exists_ci(os.path.join(self.mods_dir, m["name"]),
+                                                                      "_root/" + loader)), None)
+        if se_mod or (game_dir and dep.exists_ci(game_dir, loader)):
+            found = re.search(r"(\d+(?:\.\d+)+)", se_mod or "")
+            versions["se"] = found.group(1) if found else "6.0"
+        return {"data_file_exists": data_file_exists, "espm_status": espm_status, "versions": versions}
+
+    def _run_bain_wizard(self, root, r, opts, chooser, log):
+        from . import bainwizard
+        path = os.path.join(root, os.path.basename(r["wizard"]))
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", "replace")
+        espms, files = {}, {}
+        for o in opts:
+            src = os.path.join(root, o)
+            kids = {k.lower(): k for k in os.listdir(src)}
+            if "data" in kids and os.path.isdir(os.path.join(src, kids["data"])):
+                src = os.path.join(src, kids["data"])
+            espms[o] = sorted(f for f in os.listdir(src) if f.lower().endswith((".esp", ".esm")))
+            files[o] = sorted(dep.walk_rel(src))
+        env = self._bain_env()
+        env["files"] = files
+        try:
+            return bainwizard.run(text, opts, espms, chooser, env, image_root=root)
+        except bainwizard.WizardCancel as e:
+            raise FolmError(str(e))
+        except bainwizard.WizardError as e:
+            log(f"  ! The wizard couldn't run ({e}); choose the packages yourself.")
+            return None
+
+    def _apply_bain_wizard(self, dest, wiz, log):
+        """Leave out the plugins the wizard turned off, rename the ones it renamed, make its INI edits in
+        the mod's own INI files. Returns the wizard's notes as text for the mod's notes."""
+        from . import ini
+        for f in os.listdir(dest):
+            low = f.lower()
+            if low in wiz.espms_off:
+                os.remove(os.path.join(dest, f))
+                log(f"  BAIN wizard: left out {f}")
+            elif low in wiz.renames:
+                os.rename(os.path.join(dest, f), os.path.join(dest, wiz.renames[low]))
+                log(f"  BAIN wizard: {f} installed as {wiz.renames[low]}")
+        notes = list(wiz.notes)
+        for file, section, key, value in wiz.ini_edits:
+            target = dep.exists_ci(dest, file.replace("\\", "/"))
+            if target is None:
+                hits = [os.path.join(d, f) for d, _, fs in os.walk(dest) for f in fs
+                        if f.lower() == os.path.basename(file.replace("\\", "/")).lower()]
+                target = hits[0] if len(hits) == 1 else None
+            if target and value is not None:
+                ini.set_keys(target, section, {key: value})
+                log(f"  BAIN wizard: set [{section}] {key}={value} in {os.path.relpath(target, dest)}")
+            else:
+                notes.append(f"The wizard asks for {file} [{section}] {key}"
+                             + (f" = {value}" if value is not None else " turned off") + " (not in this mod: set it by hand).")
+        for n in notes:
+            log(f"  BAIN wizard note: {n}")
+        return "\n".join(notes)
 
     def other_game_dirs(self):
         """The other Fallout game's folder, if installed (TTW's installer needs both)."""

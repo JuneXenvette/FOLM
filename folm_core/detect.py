@@ -183,10 +183,16 @@ def classify(files, dirs, source_name=""):
 
     # BAIN: several numbered option folders
     bain = sorted(v for k, v in kids.items() if BAIN_DIR_RE.match(k) and is_dir(dirs, prefix, v))
-    if r["type"] == "unknown" and len(bain) >= 2:
+    wizard = kids.get("wizard.txt")
+    if wizard and is_dir(dirs, prefix, wizard):
+        wizard = None
+    if r["type"] == "unknown" and (len(bain) >= 2 or (bain and wizard)):
         r["type"] = "bain"
         r["options"] = bain
         r["data_root"] = prefix
+        if wizard:
+            r["wizard"] = pre + wizard
+            r["notes"] = "BAIN package with a wizard: FOLM asks its questions"
 
     # Plain data / game-root
     if r["type"] == "unknown":

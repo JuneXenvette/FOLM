@@ -1441,6 +1441,211 @@ class SteamLayouts(Temp):
         self.assertIsNone(setupcheck.hardlinks_ok(a, "/no/such"))
 
 
+WIZARD = r"""; Test Pack wizard (in the style of real FNV BAIN packages)
+RequireVersions "1.4.0.525", "", "", "300"
+SelectAll
+DeSelectAll
+SelectSubPackage "00 Core"
+SelectEspm "TestPack.esp"
+If DataFileExists("DeadMoney.esm")
+    SelectSubPackage "30 Dead Money"
+EndIf
+SelectOne "Texture size?", \
+    "|Medium", "Medium textures (for 2 GB of video memory)", "Wizard Images\medium.jpg", \
+    "Large", "Large textures", "Wizard Images\large.jpg"
+    Case "Medium"
+        SelectSubPackage "10 Medium"
+        Break
+    Case "Large"
+        SelectSubPackage "20 Large"
+        Break
+EndSelect
+SelectMany "Extras:", \
+    "|TTW patch", "Only with Tale of Two Wastelands", "", \
+    "Extra plugin", "One more plugin", ""
+    Case "TTW patch"
+        SelectSubPackage "40 Patches"
+        DeSelectEspm "Extra.esp"
+        If GetEspmStatus("TaleOfTwoWastelands.esm") == 2
+            Note "TTW found: the patch is on."
+        Else
+            DeSelectEspm "TTW Patch.esp"
+            Note "No TTW: the patch is left out."
+        EndIf
+        Break
+    Case "Extra plugin"
+        SelectSubPackage "40 Patches"
+        SelectEspm "Extra.esp"
+        Break
+    Default
+        Note "No extras."
+        Break
+EndSelect
+If CompareSEVersion("5.0") < 0
+    Note "xNVSE is missing."
+EndIf
+EditINI "TestPack.ini", "General", "bFoo", 1
+"""
+
+
+class BainWizard(Temp):
+    """wizard.txt in BAIN packages (folm_core/bainwizard.py)."""
+
+    PKGS = ["00 Core", "10 Medium", "20 Large", "30 Dead Money", "40 Patches"]
+    ESPMS = {"00 Core": ["TestPack.esp"], "40 Patches": ["TTW Patch.esp", "Extra.esp"]}
+
+    def run_wiz(self, text, answers=None, env=None, packages=None, espms=None):
+        from folm_core import bainwizard, fomod
+        asked = []
+
+        def chooser(step, group):
+            asked.append(group)
+            want = (answers or {}).get(group["name"])
+            if want is None:
+                return fomod.default_choice(group)
+            return [i for i, p in enumerate(group["plugins"]) if p["name"] in want]
+        r = bainwizard.run(text, packages or self.PKGS, espms or self.ESPMS, chooser, env or {}, self.tmp)
+        return r, asked
+
+    def test_defaults_and_conditions(self):
+        env = {"data_file_exists": lambda p: p.lower() == "deadmoney.esm",
+               "espm_status": lambda n: -1, "versions": {"game": "1.4.0.525", "se": "6.4.9", "wb": "314"}}
+        img = self.write("Wizard Images/Medium.JPG", b"img")
+        r, asked = self.run_wiz(WIZARD, env=env)
+        self.assertEqual(r.packages(), ["00 Core", "10 Medium", "30 Dead Money", "40 Patches"])
+        self.assertEqual(r.espms_off, {"ttw patch.esp", "extra.esp"})
+        self.assertEqual(r.notes, ["No TTW: the patch is left out."])
+        self.assertEqual(r.ini_edits, [("TestPack.ini", "General", "bFoo", "1")])
+        self.assertEqual(asked[0]["type"], "SelectExactlyOne")
+        self.assertEqual(asked[0]["plugins"][0]["image"], img)            # found whatever its case
+        self.assertEqual(asked[0]["plugins"][0]["type"], "Recommended")   # "|Medium" = the default
+        self.assertEqual(asked[1]["type"], "SelectAny")
+        self.assertEqual(r.choices, {"Wizard/Texture size?": ["Medium"], "Wizard/Extras:": ["TTW patch"]})
+
+    def test_other_answers(self):
+        env = {"espm_status": lambda n: 2 if n == "TaleOfTwoWastelands.esm" else -1}
+        r, _ = self.run_wiz(WIZARD, {"Texture size?": ["Large"], "Extras:": ["TTW patch", "Extra plugin"]}, env)
+        self.assertEqual(r.packages(), ["00 Core", "20 Large", "40 Patches"])
+        self.assertEqual(r.espms_off, set())                                 # both patches on
+        self.assertIn("TTW found: the patch is on.", r.notes)
+        self.assertIn("xNVSE is missing.", r.notes)                         # no SE version known
+        r, _ = self.run_wiz(WIZARD, {"Texture size?": ["Large"], "Extras:": []}, env)
+        self.assertIn("No extras.", r.notes)                                # Default runs when nothing matched
+
+    def test_loops_variables_and_strings(self):
+        text = r"""
+total = 0
+For i from 1 to 10 by 3
+    total += i
+EndFor
+count = 0
+For p in SubPackages
+    If p ==: "40 PATCHES"
+        Continue
+    EndIf
+    If startswith(p, "3")
+        Break
+    EndIf
+    count++
+EndFor
+n = 0
+While True
+    n = n + 1
+    If n >= 5
+        Break
+    EndIf
+EndWhile
+name = "Wizard Images\big.png"
+If GetFilename(name) == "big.png" and len(name) == 21 and lower("ABC") == "abc" and name[0:6] == "Wizard"
+    Note "strings " + str(total) + " " + str(count) + " " + str(n) + " " + str(2 ^ 3) + " " + str(7 / 2) + " " + str(6 / 2)
+EndIf
+If "medium" in: SubPackages | not False
+    SelectSubPackage "10 medium"
+EndIf
+Exec "SelectEspm 'Extra.esp'"
+RenameEspm "Extra.esp", "Extra - Renamed"
+Return
+SelectSubPackage "20 Large"
+"""
+        r, _ = self.run_wiz(text)
+        self.assertEqual(r.notes, ["strings 22 3 5 8 3.5 3"])
+        self.assertEqual(r.packages(), ["10 Medium"])
+        self.assertEqual(r.renames, {"extra.esp": "Extra - Renamed.esp"})   # Return: nothing after it ran
+
+    def test_cancel_and_errors(self):
+        from folm_core import bainwizard
+        with self.assertRaises(bainwizard.WizardCancel):
+            self.run_wiz('If CompareGameVersion("1.5") < 0\n    Cancel "Needs a newer game"\nEndIf',
+                         env={"versions": {"game": "1.4.0.525"}})
+        for bad, where in (('SelectSubPackage "99 Nope"', "line 1"), ("If 1\nSelectAll", "line 1"),
+                           ("\n\nfoo bar", "line 3"), ("x = y + 1", "line 1"), ("While 1\nEndWhile", "looping")):
+            with self.assertRaises(bainwizard.WizardError) as cm:
+                self.run_wiz(bad)
+            self.assertIn(where, str(cm.exception))
+
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_install_through_the_manager(self):
+        old = {k: os.environ.get(k) for k in ("FOLM_HOME", "FOLM_OFFLINE")}
+        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+                                 for k, v in old.items()])
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        from folm_core import detect, fomod
+        from folm_core.manager import Manager
+        self.write("game/Data/FalloutNV.esm", _tes4(master=True))
+        self.write("game/Data/DeadMoney.esm", _tes4("FalloutNV.esm", master=True))
+        m = Manager("courier")
+        m.init(game_dir=os.path.join(self.tmp, "game"), prefix=os.path.join(self.tmp, "pfx"))
+        z = os.path.join(self.tmp, "Test Pack-123-1-0.zip")
+        files = {"wizard.txt": WIZARD, "00 Core/TestPack.esp": _tes4("FalloutNV.esm"),
+                 "00 Core/TestPack.ini": "[General]\nbFoo=0\n", "10 Medium/Textures/a.dds": "medium",
+                 "20 Large/Textures/a.dds": "large", "30 Dead Money/Textures/dm.dds": "dm",
+                 "40 Patches/TTW Patch.esp": _tes4("FalloutNV.esm"), "40 Patches/Extra.esp": _tes4("FalloutNV.esm"),
+                 "Wizard Images/medium.jpg": "img"}
+        with zipfile.ZipFile(z, "w") as zf:
+            for rel, data in files.items():
+                zf.writestr("Test Pack/" + rel, data)
+        info = detect.detect(z)
+        self.assertEqual((info["type"], info["wizard"]), ("bain", "Test Pack/wizard.txt"))
+        name, _ = m.install(z, "Test Pack")                       # no chooser: the wizard's defaults
+        d = os.path.join(m.mods_dir, name)
+        self.assertEqual(sorted(deploy.walk_rel(d)), ["TestPack.esp", "TestPack.ini", "Textures/a.dds",
+                                                      "Textures/dm.dds"])
+        self.assertEqual(open(os.path.join(d, "Textures/a.dds")).read(), "medium")
+        self.assertIn("bFoo=1", open(os.path.join(d, "TestPack.ini")).read())
+        mod = m.mod(name)
+        self.assertIn("No TTW", mod["notes"])
+        self.assertEqual(mod["bain_choices"]["Wizard/Texture size?"], ["Medium"])
+        # A reinstall replays the saved answers (Large this time, as if the player had picked it)
+        # Saved answers replay (what a reinstall uses), and a changed answer is followed
+        from folm_core import bainwizard
+        saved = dict(mod["bain_choices"], **{"Wizard/Texture size?": ["Large"]})
+        r = bainwizard.run(WIZARD, self.PKGS, self.ESPMS, fomod.replay_chooser(saved))
+        self.assertIn("20 Large", r.packages())
+
+    @unittest.skipUnless(shutil.which("7z"), "7z not installed")
+    def test_broken_wizard_falls_back_to_the_package_list(self):
+        old = os.environ.get("FOLM_HOME")
+        self.addCleanup(lambda: os.environ.pop("FOLM_HOME", None) if old is None else
+                        os.environ.__setitem__("FOLM_HOME", old))
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        from folm_core import fomod
+        from folm_core.manager import Manager
+        os.makedirs(os.path.join(self.tmp, "game", "Data"))
+        m = Manager("wanderer")
+        m.init(game_dir=os.path.join(self.tmp, "game"), prefix=os.path.join(self.tmp, "pfx"))
+        z = os.path.join(self.tmp, "b.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("wizard.txt", 'SelectSubPackage "77 Missing"\n')
+            zf.writestr("00 Core/A.esp", "a")
+            zf.writestr("10 B/B.esp", "b")
+        said = []
+        name, _ = m.install(z, "B", chooser=fomod.replay_chooser({"BAIN/Packages": ["00 Core", "10 B"]}),
+                            log=said.append)
+        self.assertTrue(any("wizard couldn't run" in x and "line 1" in x for x in said))
+        self.assertEqual(sorted(os.listdir(os.path.join(m.mods_dir, name))), ["A.esp", "B.esp"])
+
+
 class CommandLine(unittest.TestCase):
     def test_help_runs(self):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
