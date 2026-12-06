@@ -1242,6 +1242,27 @@ class InstallerKinds(Temp):
         self.assertEqual(res["deleted"], [os.path.join("Data", "Gone.esp")])
         self.assertEqual(res["unchanged"], 1)
 
+    def test_find_wine_in_system_compat_tools(self):
+        """CachyOS's proton-cachyos (and Arch's proton-ge-custom) install in /usr/share/steam/compatibilitytools.d,
+        not in a Steam folder: FOLM finds them there, after the user's own and before Steam's Proton."""
+        from folm_core import wintool
+        def wine(*parts):
+            p = os.path.join(self.tmp, *parts, "files", "bin", "wine")
+            os.makedirs(os.path.dirname(p))
+            with open(p, "w") as fh:
+                fh.write("#!/bin/sh\n")
+            os.chmod(p, 0o755)
+            return os.path.realpath(p)
+        system = os.path.join(self.tmp, "usr-compat")
+        valve = wine("lib", "common", "Proton 10.0")
+        cachy = wine("usr-compat", "proton-cachyos-slr")
+        self.assertEqual(wintool.find_wine([os.path.join(self.tmp, "root")], [os.path.join(self.tmp, "lib")],
+                                           (system,))[0], cachy)
+        mine = wine("root", "compatibilitytools.d", "GE-Proton10-25")
+        self.assertEqual(wintool.find_wine([os.path.join(self.tmp, "root")], [os.path.join(self.tmp, "lib")],
+                                           (system,))[0], mine)
+        self.assertEqual(wintool.find_wine([], [os.path.join(self.tmp, "lib")], ())[0], valve)
+
     def test_wine_for_a_tool(self):
         """Proton's wine is 32-bit: without 32-bit support (the Flatpak without its i386 extension), 64-bit
         tools run with wine64 and a 32-bit one gets a message saying what to install."""

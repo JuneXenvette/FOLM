@@ -32,6 +32,30 @@ you're using. **Rename** changes its name. **Delete a profile…** removes only 
 list of mods: the mods stay installed, its saves stay where they are, and files it caught become the
 mod "Caught files from …". The Default profile keeps its name. Switch between profiles with the **Profile** list next to the menu.
 
+# Your Linux
+
+## Which Linux can I use?
+Any 64-bit desktop Linux that runs Steam. FOLM comes three ways: the AppImage (one file, runs on nearly
+every distro from the last six years), the Flatpak (sandboxed; the safe pick on systems you shouldn't
+install packages on, like SteamOS), or from source. Tested so far on Linux Mint; the other distros are
+checked from what FOLM needs, not yet run on them. If yours gives you trouble, the command-line tool's
+`doctor` says what's missing and the command to install it for your distro (apt, dnf, pacman, zypper).
+
+## CachyOS (and other Arch-based: EndeavourOS, Manjaro, Garuda)
+Use the AppImage or the Flatpak. Steam from CachyOS's own packages is the normal Steam, so FOLM finds
+the game and its Proton prefix as usual. CachyOS's own Proton (proton-cachyos), GE-Proton and Steam's
+Proton all work for the game; for Windows installers and tools FOLM uses a custom Proton first (yours, then
+the ones your distro installed for everyone), else Steam's newest. CachyOS usually runs KDE Plasma on Wayland:
+mods and the game work there, but the borderless-window fix needs an X11 session, so FOLM skips it on Wayland.
+
+## Steam Deck and SteamOS
+Use the Flatpak, in Desktop Mode. SteamOS's system files are read-only and wiped by updates, so don't
+install packages for FOLM; the Flatpak needs none. Games on the SD card work: the Flatpak can see the
+card (from the release after 1.3.0). Set mods up in Desktop Mode, then play in Game Mode as usual: the
+mods stay deployed. FOLM's own window can't open in Game Mode, and the low-memory save and memory gauge
+need FOLM running beside the game, so they only work when you start the game from Desktop Mode.
+Not tested on a real Deck yet: if something's off, please tell us.
+
 # Essentials
 
 ## Does FOLM need any mods to work?

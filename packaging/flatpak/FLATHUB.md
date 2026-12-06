@@ -35,9 +35,10 @@ through the desktop portal; the game was not started in this check).
 | `--filesystem=xdg-download` | Downloads when it's set outside home. |
 | `--share=network` | Optional checks the user starts: FOLM update check, LOOT masterlists, Nexus requirement lists. |
 | `--socket=wayland`, `--socket=fallback-x11`, `--share=ipc`, `--device=dri` | The Qt window. |
+| `--filesystem=/media`, `/run/media`, `/mnt` | Steam libraries on another drive: a Steam Deck's SD card (`/run/media/...`), a second disk mounted by the desktop (`/media/...`, `/run/media/...`) or by hand (`/mnt/...`). The game's Proton prefix lives in the same library, so without these FOLM can't reach the game at all. Lutris and other game launchers on Flathub ask for the same. Added 2026-12-06 (was an override the player had to run). |
 
-A Steam library on another drive (`/mnt/...`, `/media/...`) needs one more grant, and `folm.py doctor`
-names the exact command: `flatpak override --user --filesystem=<library> io.github.JuneXenvette.FOLM`.
+A library somewhere else (`/games`, ...) still needs one grant, and `folm.py doctor` names the exact
+command: `flatpak override --user --filesystem=<library> io.github.JuneXenvette.FOLM`.
 
 Windows installers and tools run in the Flatpak (from the release after 1.3.0): Proton's Wine inside
 `flatpak-spawn --sandbox` (no new permission), with the runtime's 32-bit extensions

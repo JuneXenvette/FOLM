@@ -46,15 +46,25 @@ class ToolError(Exception):
 
 # ---------------------------------------------------------------- Wine
 
-def find_wine(steam_roots, libraries):
-    """Proton's wine: GE-Proton first (newest), then Steam's Proton (newest), then the system's wine.
-    Returns (wine, proton_dir or None)."""
+# Compatibility tools installed for every user by the distro's packages (CachyOS's proton-cachyos, Arch's
+# proton-ge-custom): Steam reads these as well as each Steam folder's own compatibilitytools.d.
+SYSTEM_COMPAT_DIRS = ("/usr/share/steam/compatibilitytools.d", "/usr/local/share/steam/compatibilitytools.d")
+
+
+def find_wine(steam_roots, libraries, system_compat=SYSTEM_COMPAT_DIRS):
+    """Proton's wine: GE-Proton or another custom Proton first (newest; the user's own, then the system's),
+    then Steam's Proton (newest), then the system's wine. Returns (wine, proton_dir or None)."""
     def ver(p):
         return [int(x) for x in re.findall(r"\d+", os.path.basename(p))] or [0]
     ge = []
     for root in steam_roots:
         ge += glob.glob(os.path.join(root, "compatibilitytools.d", "*", "files", "bin", "wine"))
     ge.sort(key=lambda w: ver(os.path.dirname(os.path.dirname(os.path.dirname(w)))), reverse=True)
+    system = []
+    for d in system_compat:
+        system += glob.glob(os.path.join(d, "*", "files", "bin", "wine"))
+    system.sort(key=lambda w: ver(os.path.dirname(os.path.dirname(os.path.dirname(w)))), reverse=True)
+    ge += system
     valve = []
     for lib in libraries:
         valve += glob.glob(os.path.join(lib, "common", "Proton*", "files", "bin", "wine"))

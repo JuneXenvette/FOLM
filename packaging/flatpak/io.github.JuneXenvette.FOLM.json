@@ -13,6 +13,9 @@
         "--allow=multiarch",
         "--filesystem=home",
         "--filesystem=xdg-download",
+        "--filesystem=/media",
+        "--filesystem=/run/media",
+        "--filesystem=/mnt",
         "--env=FOLM_7Z=/app/bin/7zz"
     ],
     "add-extensions": {

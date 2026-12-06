@@ -46,6 +46,8 @@ FOLM used to look for Steam only in `~/.local/share/Steam` and start it with the
 | NVIDIA | ❓ not tested | FOLM doesn't touch the GPU; the game runs through Proton/DXVK as without FOLM |
 | Steam Deck | ❓ not tested | Desktop Mode is Arch-based with Valve's Steam folder; Game Mode can't show FOLM's window |
 | Flatpak Steam, Snap Steam | ❓ not tested with the real thing | folders found and launch commands chosen, in tests |
+| CachyOS (Arch-based; a player uses it) | ❓ should work | the AppImage's library needs are met by Arch; Steam is the normal package. Its Proton (`proton-cachyos`) installs in `/usr/share/steam/compatibilitytools.d`, which FOLM didn't search for Windows tools until 2026-12-06 (now: the user's own custom Protons, then the system's, then Steam's). Not run on it |
+| SteamOS 3 (Steam Deck), Desktop Mode | ❓ should work with the Flatpak | read-only system: the Flatpak needs nothing installed. SD-card libraries live under `/run/media`, which the Flatpak couldn't see until 2026-12-06 (now granted, with `/media` and `/mnt`). Not run on it |
 
 ## Found and fixed on 2026-12-04
 
