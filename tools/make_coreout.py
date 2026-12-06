@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build "CoreOut": a brutal, immersive wasteland for Fallout: New Vegas and TTW. Hardcore mode is always on, and the
 game is far harder than vanilla Very Hard. No adult content (GrimOut is the adult add-on on top of it).
+Requires Classic Fallout Weapons Remastered (Nexus 73805): its weapons fill the enemies' leveled lists.
 
 Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Grim"), or in the MCM:
 - Core: the brutal baseline.
