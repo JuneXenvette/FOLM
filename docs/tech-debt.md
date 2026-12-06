@@ -23,13 +23,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - **The refresh runs on the window's own thread**, so the window freezes while it works. Move the scans
   to a background job (like Deploy already is) and fill the lists in when they're done.
 
-### Requirement checks are guesses from names
-`folm_core/requires.py` decides what to ignore on a mod's Nexus "Requirements" list by matching words:
-GECK/xEdit (modding tools), "lodgen" (LOD generators), "guide", "soft requirement", "recommended". A
-requirement with an unusual name slips through as a false warning, or a real one could be skipped.
-`NOT_NEEDED` is a hand-kept list of tested exceptions (one entry so far). Better: let the player mark
-a requirement "not needed" in the app, saved per mod, like "handled" messages already are.
-
 ### Not tried in the real game yet / first guesses
 
 - **Windows installers and tools in the Flatpak have only run test programs** (2026-12-06; see
@@ -132,6 +125,9 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ## Paid off
 
+- **Requirement checks were guesses from names.** A wrong guess can now be put right per mod: right-click
+  it in Health check → "Not needed for this mod", or `folm requires MOD --not-needed REQ` (`--needed`
+  undoes it); saved as the mod's `not_needed` list. (2026-12-06)
 - **No test caught a stale help answer.** `HelpText.test_faq_names_what_the_app_has`: every **bold** name
   in faq.md (buttons, tabs, menus; "A → B" split) must still be in FOLM's own text. (2026-12-06)
 - **A conflict scan with nothing deployed looked up every mod file in the game folder on its own**

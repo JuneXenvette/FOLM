@@ -410,10 +410,20 @@ def cmd_updates(a, m):
 
 def cmd_requires(a, m):
     from folm_core import requires
+    if a.not_needed or a.needed:
+        if not a.mod:
+            raise FolmError("name the mod: folm.py requires MOD --not-needed \"REQUIREMENT\"")
+        left = m.set_requirement_needed(a.mod, a.not_needed or a.needed, needed=bool(a.needed))
+        print(f"{a.mod!r}: " + (f"not needed here: {', '.join(left)}" if left else "every requirement is checked again"))
+        return 0
     items = requires.check(m, online=not a.offline, only=a.mod)
     icon = {"error": "✖", "warn": "⚠", "info": "ℹ"}
     for r in items:
         print(f"  {icon[r['severity']]} {requires.describe(r)}")
+    hidden = sorted((x["name"], n) for x in m.mods() if not a.mod or x["name"] == a.mod for n in x.get("not_needed", []))
+    if hidden:
+        print(f"  ({len(hidden)} requirement(s) you marked not needed aren't shown: "
+              + "; ".join(f"{mod}: {n}" for mod, n in hidden[:5]) + ("…" if len(hidden) > 5 else "") + ")")
     if not items:
         print("Every mod has what it needs.")
     else:
@@ -586,6 +596,9 @@ def main(argv=None):
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")
     rq.add_argument("mod", nargs="?", help="only this mod")
     rq.add_argument("--offline", action="store_true", help="don't ask Nexus; use the saved lists")
+    g = rq.add_mutually_exclusive_group()
+    g.add_argument("--not-needed", metavar="REQUIREMENT", help="MOD doesn't need this here: stop naming it")
+    g.add_argument("--needed", metavar="REQUIREMENT", help="check this requirement of MOD again")
     sub.add_parser("updates", help="check for a newer FOLM and newer files for your Nexus mods")
     sub.add_parser("settings")
     s = sub.add_parser("set"); s.add_argument("key"); s.add_argument("value")

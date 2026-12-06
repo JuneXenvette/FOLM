@@ -427,7 +427,10 @@ class Manager:
         else:
             result = self._replace(replace, archive, chooser, log, detected=r or None)
             if name and name != result[0]:          # an update asked for a new name ("My Mod v3")
-                result = (self.rename_mod(result[0], name, log), result[1])
+                if os.path.exists(os.path.join(self.mods_dir, name)) and name.lower() != result[0].lower():
+                    log(f"  kept the name '{result[0]}': another mod is already called '{name}'")
+                else:
+                    result = (self.rename_mod(result[0], name, log), result[1])
         entry = next((x for x in self.cur["mods"] if x["name"] == result[0]), None)
         if entry is not None:
             entry["source_fp"] = self.file_fingerprint(archive)
@@ -979,6 +982,19 @@ class Manager:
         mods.remove(m)
         mods.insert(mods.index(o), m)
         self.save()
+
+    def set_requirement_needed(self, name, needs, needed):
+        """Mark one of a mod's requirements as not needed here (the checks stop naming it), or needed again."""
+        entry = self.mod(name)
+        have = [n for n in entry.get("not_needed", []) if n.strip().lower() != needs.strip().lower()]
+        if not needed:
+            have.append(needs.strip())
+        if have:
+            entry["not_needed"] = have
+        else:
+            entry.pop("not_needed", None)
+        self.save()
+        return have
 
     def set_note(self, name, text):
         self.mod(name)["notes"] = text

@@ -266,7 +266,9 @@ class HealthDialog(QDialog):
             tree.addTopLevelItem(top)
             for r in rows:
                 it = QTreeWidgetItem([self.ICON[r["status"]], r["text"]])
-                it.setToolTip(1, r["text"])
+                it.setToolTip(1, r["text"] + ("\n\nRight-click: not needed for this mod" if r.get("requirement") else ""))
+                if r.get("requirement"):
+                    it.setData(0, Qt.UserRole, r["requirement"])
                 top.addChild(it)
                 if r["fix"] and r["status"] != "ok":
                     fx = QTreeWidgetItem(["", "→ " + r["fix"]])
@@ -281,10 +283,32 @@ class HealthDialog(QDialog):
             top.setExpanded(worst != "ok")
         tree.itemDoubleClicked.connect(
             lambda it, _c: it.data(1, Qt.UserRole) and QDesktopServices.openUrl(QUrl(it.data(1, Qt.UserRole))))
+        tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        tree.customContextMenuRequested.connect(lambda pos: self._menu(tree, pos))
         lay.addWidget(tree)
         bb = QDialogButtonBox(QDialogButtonBox.Close)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+
+
+    def _menu(self, tree, pos):
+        """A requirement the player knows their setup doesn't need (a soft one, one for another setup): mark it
+        not needed for that mod, so the checks stop naming it. `folm.py requires MOD --needed ...` undoes it."""
+        it = tree.itemAt(pos)
+        req = it.data(0, Qt.UserRole) if it else None
+        if not req:
+            return
+        menu = QMenu(self)
+        act = menu.addAction(f"Not needed for '{req['mod']}': stop naming {req['needs']}")
+        if menu.exec(tree.viewport().mapToGlobal(pos)) is not act:
+            return
+        self.parent().m.set_requirement_needed(req["mod"], req["needs"], needed=False)
+        top = it.parent()
+        i = top.indexOfChild(it)
+        nxt = top.child(i + 1)
+        if nxt is not None and nxt.text(0) == "" and nxt.text(1).startswith("→ "):
+            top.removeChild(nxt)                       # its "→ fix" line goes with it
+        top.removeChild(it)
 
 
 class ModListDialog(QDialog):

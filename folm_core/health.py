@@ -349,8 +349,10 @@ def _requirements(m):
             fix = f"Install {r['needs']}: {r['url']} (Mod Manager Download), then Deploy."
         else:
             fix = ""
-        out.append(_f({"error": "error", "warn": "warn"}.get(r["severity"], "info"), "Requirements",
-                      requires.describe(r).split(" Get it: ")[0], fix))
+        f = _f({"error": "error", "warn": "warn"}.get(r["severity"], "info"), "Requirements",
+               requires.describe(r).split(" Get it: ")[0], fix)
+        f["requirement"] = {"mod": r["mod"], "needs": r["needs"]}      # the window can mark it not needed
+        out.append(f)
     if not items:
         out.append(_f("ok", "Requirements", "Every mod has what it needs (checked the plugins' own startup checks and "
                       "the mods' Nexus requirement lists)."))

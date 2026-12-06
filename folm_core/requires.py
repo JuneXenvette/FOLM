@@ -346,7 +346,14 @@ def check(m, online=None, only=None):
                 continue
             out.append({"severity": sev, "mod": modname, "needs": r["name"], "how": how, "url": url,
                         "notes": r["notes"]})
-    return out
+    return [r for r in out if not is_marked_not_needed(m, r["mod"], r["needs"])]
+
+
+def is_marked_not_needed(m, modname, needs):
+    """The player said this mod doesn't need it here (Manager.set_requirement_needed), e.g. a requirement
+    only for a setup they don't use. Matched by name, ignoring case and punctuation."""
+    entry = next((x for x in m.mods() if x["name"] == modname), None)
+    return bool(entry) and _norm(needs) in {_norm(n) for n in entry.get("not_needed", [])}
 
 
 def describe(item):

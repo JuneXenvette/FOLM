@@ -115,11 +115,16 @@ tab.
 
 FOLM offers **Update**: the new files replace the old ones, in the same place in your list, with its
 on/off state, notes and tags. It knows it's the same mod from the Nexus file, or from the name once the
-version is taken off ("My Mod v2" and "My Mod v3"). The mod keeps its old name for now.
+version is taken off ("My Mod v2" and "My Mod v3"). It takes the name you give the new version.
 
 ## Should I keep Nexus's file names?
 Yes. A name like `JIP LN NVSE-58277-57-40-1700000000.7z` tells FOLM which Nexus page the mod came from
 and which file you got. That's how the requirement check and **Check for updates** work.
+
+## The health check says a mod needs something I don't need
+Some Nexus pages list a requirement only for some setups, or one your other mods already cover. Right-click
+it in the health check's **Requirements** and choose **Not needed** for that mod: FOLM stops naming it for
+that mod only. `folm.py requires MOD --needed "NAME"` makes FOLM check it again.
 
 ## What is a mod list?
 A small `.folmlist` file naming mods in order, with what to do after each one. Settings tab →

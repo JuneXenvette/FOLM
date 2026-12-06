@@ -588,6 +588,21 @@ class Requirements(Temp):
         self.assertEqual(self._nexus_check(reqs), ["FNVLODGen", "xLODGen", "Real Requirement"])   # no LOD made yet
         self.assertEqual(self._nexus_check(reqs, [{"name": "Generated LOD", "enabled": True}]), ["Real Requirement"])
 
+    def test_requirement_marked_not_needed_is_not_named(self):
+        """The player knows their setup doesn't need it: marked per mod, the checks stop naming it."""
+        reqs = [(12345, "Real Requirement", ""), (23456, "Other Mod", "")]
+        mods = [{"name": "High Priority LOD", "enabled": True,
+                 "source": "/dl/High Priority LOD-88898-1-0-1700000000.7z", "not_needed": ["real requirement!"]}]
+        import types
+        from unittest import mock
+        m = types.SimpleNamespace(edition="courier", mods=lambda: mods, mods_dir=os.path.join(self.tmp, "mods"),
+                                  data_dir=os.path.join(self.tmp, "game", "Data"), manifest=os.path.join(self.tmp, "none"),
+                                  data={"game_dir": os.path.join(self.tmp, "game")})
+        os.makedirs(m.data_dir, exist_ok=True)
+        reqs = [{"mod_id": r[0], "name": r[1], "external": False, "url": "", "notes": r[2]} for r in reqs]
+        with mock.patch.object(requires, "nexus_requirements", return_value={88898: reqs}):
+            self.assertEqual([r["needs"] for r in requires.check(m, online=False)], ["Other Mod"])
+
 
 # ------------------------------------------------------------------ setup check and archives
 
@@ -707,6 +722,16 @@ class InstallerKinds(Temp):
         with open(os.path.join(self.m.mods_dir, "My Mod v3", "a.esp")) as fh:
             self.assertEqual(fh.read(), "v3")
         self.assertEqual(self.m.find_duplicates(self.zip("Unrelated 2.0.zip", {"Data/u.esp": "u"}), "Unrelated"), [])
+
+    def test_update_keeps_its_name_when_the_new_one_is_taken(self):
+        self.m.install(self.zip("My Mod v2.zip", {"Data/a.esp": "v2"}), "My Mod v2")
+        os.makedirs(os.path.join(self.m.mods_dir, "My Mod v3"))      # the folder name is already taken
+        said = []
+        self.m.install(self.zip("My Mod v3.zip", {"Data/a.esp": "v3"}), "My Mod v3", log=said.append)
+        self.assertEqual([x["name"] for x in self.m.mods()], ["My Mod v2"])
+        with open(os.path.join(self.m.mods_dir, "My Mod v2", "a.esp")) as fh:
+            self.assertEqual(fh.read(), "v3")
+        self.assertTrue(any("kept the name" in x for x in said))
 
     def test_renaming_a_deployed_mod_keeps_undeploy_clean(self):
         """The folder rename and the deploy record change together: undeploy still removes the mod's
@@ -1253,6 +1278,14 @@ mods:
         self.assertEqual(modlist.parse_download("TTW Fallout 3 LOD 90327 1.7.3 2026-07-21T13-55Z CzdhDYBt(1).7z"),
                          ("TTW Fallout 3 LOD", 90327))
         self.assertEqual(modlist.parse_download("Loose.zip"), ("Loose", None))
+
+    def test_mark_requirement_not_needed(self):
+        os.makedirs(os.path.join(self.m.mods_dir, "A"))
+        self.m.add_folder("A")
+        self.assertEqual(self.m.set_requirement_needed("A", "NVMIM", needed=False), ["NVMIM"])
+        self.assertEqual(self.m.set_requirement_needed("A", "nvmim", needed=False), ["nvmim"])   # not twice
+        self.assertEqual(self.m.set_requirement_needed("A", "NVMIM", needed=True), [])
+        self.assertNotIn("not_needed", self.m.mod("A"))
 
     def test_move_before(self):
         for n in ("A", "B", "C"):
