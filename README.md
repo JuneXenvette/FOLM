@@ -314,6 +314,9 @@ mods:
 - **after you play:** each one actually *loaded correctly*, read from xNVSE's own log (or why it didn't)
 - no Windows graphics DLL (ENB/ReShade `d3d9.dll`…) replacing DXVK, Proton's Direct3D layer
 - no folders that differ only by letter case
+- no older copies of a mod's files left in Overwrite (which always wins)
+- for your information, which mod's skeleton and body meshes win when several mods have them (which one
+  should win is your choice, so it's never a warning)
 
 Each problem comes with what to do about it.
 

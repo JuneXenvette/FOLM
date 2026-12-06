@@ -23,6 +23,7 @@ Game
   folm.py conflicts [NAME]            which mods overwrite which files, and who wins
   folm.py catch                       move files the game/tools created into the Overwrite mod
   folm.py overwrite [--set-aside-old] which Overwrite files replace a mod's own (older copies: set aside)
+  folm.py health                      are mods really working? (deployed files, plugins, what loaded)
   folm.py settings                    show FOLM's settings
   folm.py set archive-invalidation on|off   loose mod files override the game's archives (default on)
   folm.py play [--no-watch]           launch through Steam; FOLM watches and writes a crash report
@@ -620,6 +621,7 @@ def main(argv=None):
                    help="move copies older than the mod's own into a backup folder (nothing is deleted)")
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
+    sub.add_parser("health", help="are mods really working? (deployed files, plugins, what loaded last time)")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")
     rq.add_argument("mod", nargs="?", help="only this mod")
     rq.add_argument("--offline", action="store_true", help="don't ask Nexus; use the saved lists")

@@ -160,6 +160,12 @@ The mod has 12 files that beat other mods' copies and 3 that another mod lower i
 The **Conflicts** tab shows exactly which files. Losing files is often fine and intended, like a
 patch replacing the original's files.
 
+## Which skeleton and body is my game using?
+The health check's **Shared files** lines say which mod's skeleton (1st and 3rd person) and body meshes win
+when several mods have them, and over which. Every animation, armor and body mod leans on these files, so a
+weapon or animation mod that quietly brings its own skeleton matters. Which one should win is your choice: drag
+the one you want lower in the mod list, then Deploy.
+
 ## What are the blue, orange and red marks in the Plugins tab?
 LOOT's messages. ℹ blue is a note, ⚠ orange a warning (like "needs cleaning"), ✖ red an error to fix
 before playing. If a patch already fixes one, right-click it → **Mark as handled…**.

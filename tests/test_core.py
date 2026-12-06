@@ -861,6 +861,48 @@ class InstallerKinds(Temp):
         self.assertEqual(kept, ["a.esp", "b.ini"])
         self.assertEqual(health._overwrite_old(self.m), [])
 
+    def test_shared_files_say_whose_skeleton_and_body_win(self):
+        """Health names which mod's skeleton/body wins over which; facts only, never a warning. Overwrite's
+        identical copy of a mod's file counts as that mod's."""
+        from folm_core import health
+        sk, sk1 = "meshes/characters/_male/skeleton.nif", "meshes/characters/_1stperson/skeleton.nif"
+        body = "meshes/characters/_male/femaleupperbody.nif"
+        self.m.install(self.zip("A.zip", {f"Data/{sk}": "a", f"Data/{sk1}": "a"}), "Anims")
+        self.m.install(self.zip("S.zip", {f"Data/{sk}": "s", f"Data/{sk1}": "s"}), "Skeleton")
+        self.m.install(self.zip("B.zip", {f"Data/{body}": "b"}), "Body")
+        self.assertEqual([f["text"] for f in health._shared_files(self.m)],      # the body has no rival yet
+                         ["Skeleton (skeleton.nif, 1st-person skeleton.nif) comes from Skeleton, over Anims."])
+        self.m.install(self.zip("C.zip", {f"Data/{body}": "c"}), "Body 2")
+        os.makedirs(os.path.join(self.m.overwrite_dir, os.path.dirname(body)))
+        with open(os.path.join(self.m.overwrite_dir, body), "w") as fh:
+            fh.write("c")
+        t = os.path.getmtime(os.path.join(self.m.mods_dir, "Body 2", body))
+        os.utime(os.path.join(self.m.overwrite_dir, body), (t, t))
+        found = health._shared_files(self.m)
+        self.assertEqual({f["status"] for f in found}, {"info"})
+        self.assertEqual([f["text"] for f in found],
+                         ["Skeleton (skeleton.nif, 1st-person skeleton.nif) comes from Skeleton, over Anims.",
+                          "Body (femaleupperbody.nif) comes from Body 2, over Body."])
+
+    def test_every_health_area_is_shown(self):
+        """The window and 'folm.py health' print only the areas in AREAS: a finding in any other is never seen."""
+        from folm_core import health
+        src = open(os.path.join(os.path.dirname(health.__file__), "health.py")).read()
+        used = set(re.findall(r'_f\((?:"\w+"|"\w+" if [^,]+|\w+),\s*"([^"]+)"', src))
+        self.assertTrue(used)
+        self.assertEqual(used - set(health.AREAS), set())
+
+    def test_every_command_has_a_parser(self):
+        """A command in the dispatch table without its subparser can't be run (health was lost that way)."""
+        src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "folm.py")).read()
+        table = re.search(r'\{"init": cmd_init.*?\}', src, re.S)
+        self.assertIsNotNone(table)
+        cmds = set(re.findall(r'"([\w-]+)": cmd_', table.group(0)))
+        parsed = set(re.findall(r'add_parser\(\s*"([\w-]+)"', src))
+        for loop in re.findall(r'for c in \(([^)]*)\):\s*\n\s*(?:\w+ = )?sub\.add_parser\(c', src):
+            parsed |= set(re.findall(r'"([\w-]+)"', loop))
+        self.assertEqual(cmds - parsed, set())
+
     def test_move_plugin(self):
         from folm_core.plugins import write_test_plugin
         data = self.m.data_dir

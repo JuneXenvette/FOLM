@@ -22,7 +22,7 @@ from collections import defaultdict
 from . import deploy as dep
 from . import plugins as plg
 
-AREAS = ("Essentials", "Deployed files", "Plugins", "Requirements", "Script extender plugins", "Last launch", "Graphics (Proton)",
+AREAS = ("Essentials", "Deployed files", "Shared files", "Overwrite", "Plugins", "Requirements", "Script extender plugins", "Last launch", "Graphics (Proton)",
          "Folders")
 EXTENDER = {"courier": ("NVSE", "nvse.log", "xNVSE"), "wanderer": ("FOSE", "fose.log", "FOSE")}
 GRAPHICS_DLLS = ("d3d9.dll", "d3d11.dll", "dxgi.dll", "d3d8.dll", "opengl32.dll")
@@ -334,6 +334,41 @@ def _reversed_patches(m):
     return out
 
 
+# Files every animation, armor or body mod leans on: whichever copy wins decides the whole game's skeleton/body.
+SHARED = (("Skeleton", ("meshes/characters/_male/skeleton.nif", "meshes/characters/_1stperson/skeleton.nif")),
+          ("Body", tuple(f"meshes/characters/_male/{n}.nif" for n in
+                         ("upperbody", "lefthand", "righthand", "femaleupperbody", "femalelefthand",
+                          "femalerighthand"))))
+
+
+def _shared_files(m):
+    """Facts, not warnings: which mod's skeleton and body win when several mods have them. Which one should win is
+    the player's choice, so nothing here is flagged."""
+    conf = {p.lower(): v for p, v in m.conflicts().items()}
+    same = {x["path"].lower(): x["mod"] for x in m.overwrite_shadows() if x["kind"] == "same"}
+    ow = os.path.basename(m.overwrite_dir) if getattr(m, "overwrite_dir", None) else None
+    out = []
+    for label, paths in SHARED:
+        by = {}                                         # (winner, losers) -> file names
+        for p in paths:
+            provs = [x for x in conf.get(p, []) if x != "(game)"]
+            if len(provs) < 2:
+                continue
+            win, losers = provs[-1], provs[:-1]
+            if win == ow and same.get(p) in losers:     # Overwrite's copy is that mod's own file
+                win = same[p]
+                losers = [x for x in losers if x != win]
+            if losers:
+                name = p.rsplit("/", 1)[-1]
+                if "/_1stperson/" in p:
+                    name = "1st-person " + name
+                by.setdefault((win, tuple(losers)), []).append(name)
+        for (win, losers), names in by.items():
+            out.append(_f("info", "Shared files", f"{label} ({', '.join(names)}) comes from {win}, "
+                          f"over {', '.join(losers)}."))
+    return out
+
+
 def _overwrite_old(m):
     """Overwrite always wins: a copy in it that's older than the mod's own replaces the mod's newer file."""
     old = [x for x in m.overwrite_shadows() if x["kind"] == "older"]
@@ -387,6 +422,7 @@ def check(m):
     else:
         out += _deployed_files(m, manifest)
         out += _reversed_patches(m)
+    out += _shared_files(m)
     out += _overwrite_old(m)
     out += _plugins(m)
     out += _requirements(m)

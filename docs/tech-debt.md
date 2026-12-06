@@ -57,8 +57,9 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   warned. Looked into 2026-12-06: on CoreBase the skeletons are right now (FOLM Skeleton wins over NVCS and
   B42), and every skeleton or body file that changes hands there is on purpose (the merged builds). A rule
   that's always right isn't possible from file names alone: which skeleton or body should win is a choice.
-  Options: a plain "who gives you the skeleton / body" line in Health (facts, no warning), or a warning only
-  when an animation or weapon mod's skeleton beats a skeleton-only mod.
+  Done 2026-12-06 (user picked it): Health's "Shared files" lines say whose skeleton (1st and 3rd person) and
+  body meshes win, over which mods; info only. Not done: a warning when an animation or weapon mod's skeleton
+  beats a skeleton-only mod.
 - **Mods shipping copies of other mods' files:** Colossus T49 carried two EVE textures that beat EVE's own. Not
   in CoreBase any more (2026-12-06). Same limit as above: whether a mod's copy should win is the player's call,
   and big texture packs do it on purpose thousands of times. A related check that IS always right, "this mod
