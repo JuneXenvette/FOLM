@@ -1308,6 +1308,11 @@ class Manager:
         self._game_settings(apply=False)          # undo the last run's INI/dxvk changes first (never caught as strays)
         if os.path.exists(self.lo_state):
             loadorder.restore(self.plugins_txt, self.lo_state, log=_quiet)
+        if os.path.exists(self.manifest):           # undeploy (catching strays) first, so Overwrite can be tidied
+            dep.undeploy(self.manifest, log=_quiet, overwrite_dir=self.overwrite_dir)
+        # A copy in Overwrite identical to the mod's own does nothing now, but would beat the mod's next
+        # version (how stale builds ended up winning): set it aside. Nothing is lost; it's the mod's file.
+        self.set_aside_overwrite(kinds=("same",), log=log)
         names = self.enabled()
         dep.deploy(self.data["game_dir"], self.data_dir, self.mods_dir, names,
                    self.manifest, self.backups, log=log, overwrite_dir=self.overwrite_dir)
@@ -1928,6 +1933,36 @@ class Manager:
                 w, l = marks.get(m, (0, 0))
                 marks[m] = (w + 1, l) if i == len(provs) - 1 else (w, l + 1)
         return marks
+
+    def overwrite_shadows(self):
+        """Files in Overwrite that an enabled mod also has (see deploy.overwrite_shadows)."""
+        return dep.overwrite_shadows(self.mods_dir, self.enabled(), self.overwrite_dir)
+
+    def set_aside_overwrite(self, kinds=("older",), log=_quiet):
+        """Move Overwrite's copies of mod files out of the way (kinds: "same", "older"), into a dated folder
+        under backups, nothing deleted. If deployed, undeploys first and deploys again after, since the game
+        folder is using those files."""
+        hits = [x for x in self.overwrite_shadows() if x["kind"] in kinds]
+        if not hits:
+            if "older" in kinds:                    # asked for (the identical tidy at deploy stays quiet)
+                log("Overwrite: no older copies of mod files.")
+            return 0
+        if self.deployed:
+            self.undeploy(log=log)
+            n = self.set_aside_overwrite(kinds, log)
+            self.deploy(log=log)
+            return n
+        dest = os.path.join(self.dir, "backups", "overwrite set aside",
+                            f"{self.active} {time.strftime('%Y-%m-%d %H%M%S')}")
+        n = dep.set_aside(self.overwrite_dir, [x["path"] for x in hits], dest)
+        by = {}
+        for x in hits:
+            by[x["mod"]] = by.get(x["mod"], 0) + 1
+        what = " and ".join({"same": "identical", "older": "older"}[k] for k in kinds)
+        log(f"Overwrite: set aside {n} {what} copies of mod files ("
+            + ", ".join(f"{mod}: {c}" for mod, c in by.items()) + f") -> {dest}")
+        self._conflict_cache = None
+        return n
 
     def overwrite_files(self):
         d = self.overwrite_dir

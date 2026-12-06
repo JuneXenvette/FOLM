@@ -22,6 +22,7 @@ Game
   folm.py loot [--update]             LOOT's warnings for your setup (--update: refresh the masterlist)
   folm.py conflicts [NAME]            which mods overwrite which files, and who wins
   folm.py catch                       move files the game/tools created into the Overwrite mod
+  folm.py overwrite [--set-aside-old] which Overwrite files replace a mod's own (older copies: set aside)
   folm.py settings                    show FOLM's settings
   folm.py set archive-invalidation on|off   loose mod files override the game's archives (default on)
   folm.py play [--no-watch]           launch through Steam; FOLM watches and writes a crash report
@@ -245,6 +246,28 @@ def cmd_undeploy(a, m):
 def cmd_catch(a, m):
     n = m.catch(log=print)
     print(f"Caught {n} file(s)." if n else "Game folder is clean: nothing to catch.")
+
+
+def cmd_overwrite(a, m):
+    if a.set_aside_old:
+        m.set_aside_overwrite(log=print)
+        return 0
+    rows = m.overwrite_shadows()
+    label = {"older": "older than the mod's (beats its newer file)", "newer": "changed after the mod's (your/a tool's edit)",
+             "same": "identical (set aside at the next Deploy)"}
+    for kind in ("older", "newer", "same"):
+        hits = [x for x in rows if x["kind"] == kind]
+        if hits:
+            print(f"{len(hits)} {label[kind]}:")
+            for x in hits[:15]:
+                print(f"  {x['path']}  (beats {x['mod']})")
+            if len(hits) > 15:
+                print(f"  … and {len(hits) - 15} more")
+    if not rows:
+        print(f"Nothing in {m.overwrite_name} replaces a mod's own file.")
+    elif any(x["kind"] == "older" for x in rows):
+        print("Older copies are usually left over from an earlier version: folm.py overwrite --set-aside-old")
+    return 0
 
 
 def print_loot(msgs):
@@ -592,6 +615,9 @@ def main(argv=None):
     s.add_argument("--check-scripts", action="store_true",
                    help="check the enabled mods' scripts with NVForever's own fnvtool: what won't compile there "
                         "and which functions it doesn't have yet")
+    s = sub.add_parser("overwrite", help="which Overwrite files replace a mod's own file")
+    s.add_argument("--set-aside-old", action="store_true",
+                   help="move copies older than the mod's own into a backup folder (nothing is deleted)")
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")
@@ -640,7 +666,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

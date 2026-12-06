@@ -54,10 +54,15 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 ### Smaller design debt
 
 - **Critical shared files:** B42 Quickthrow silently replaced SexoutNG's skeleton.nif (1st and 3rd person); nothing
-  warned. Preflight should flag when a mod overrides character skeletons (and other shared base files: body meshes,
-  1st-person hands), naming who loses, and point to NV Compatibility Skeleton (Nexus 68776) as the usual fix.
-- **Mods shipping copies of other mods' files:** Colossus T49 carries two EVE textures (Textures/EVE/...) that beat
-  EVE's own. Conflicts could flag a mod overriding files under another mod's own folder name.
+  warned. Looked into 2026-12-06: on CoreBase the skeletons are right now (FOLM Skeleton wins over NVCS and
+  B42), and every skeleton or body file that changes hands there is on purpose (the merged builds). A rule
+  that's always right isn't possible from file names alone: which skeleton or body should win is a choice.
+  Options: a plain "who gives you the skeleton / body" line in Health (facts, no warning), or a warning only
+  when an animation or weapon mod's skeleton beats a skeleton-only mod.
+- **Mods shipping copies of other mods' files:** Colossus T49 carried two EVE textures that beat EVE's own. Not
+  in CoreBase any more (2026-12-06). Same limit as above: whether a mod's copy should win is the player's call,
+  and big texture packs do it on purpose thousands of times. A related check that IS always right, "this mod
+  loses every file it has, so it does nothing", would name 3 merged-on-purpose mods on CoreBase every time.
 - **Patches that depend on the load order:** FOLM Merge Fix (and the other FOLM personal patches) must be rebuilt
   after plugins change. Let FOLM register builder scripts and rerun them after deploy (then deploy again).
 
@@ -123,6 +128,12 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ## Paid off
 
+- **Stale copies in Overwrite beat newer builds.** Catch took a deployed file whose MOD copy had been
+  rebuilt (a new file in the mod's folder) for a tool's edit and moved the old build into Overwrite, which
+  always wins. CoreBase had 15 old CoreOut files (CoreOut.esp from 11-28) and an old Conflict Patch beating
+  the 12-05 builds. Catch now checks the game file's own inode, like undeploy already did. Deploy sets aside
+  copies identical to a mod's own; Health names older ones; Overwrite tab → Set aside old copies, or
+  `folm.py overwrite --set-aside-old`, moves them to backups (nothing deleted). CoreBase cleaned. (2026-12-06)
 - **Update check needed the download's original name.** A renamed download is now matched by its exact
   size (Nexus lists each file's size in bytes), else by Nexus's own name for the file; two files of one
   size don't guess. Sizes are saved at install, and learned whenever the archive is seen. CoreBase: 20

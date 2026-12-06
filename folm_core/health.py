@@ -334,6 +334,20 @@ def _reversed_patches(m):
     return out
 
 
+def _overwrite_old(m):
+    """Overwrite always wins: a copy in it that's older than the mod's own replaces the mod's newer file."""
+    old = [x for x in m.overwrite_shadows() if x["kind"] == "older"]
+    if not old:
+        return []
+    by = {}
+    for x in old:
+        by[x["mod"]] = by.get(x["mod"], 0) + 1
+    return [_f("warn", "Overwrite", f"Overwrite has older copies of {len(old)} mod file(s), and Overwrite always wins, "
+               "so they replace the mods' newer files: " + ", ".join(f"{mod} ({n})" for mod, n in by.items())
+               + ". Usually left over from an earlier version.",
+               "Overwrite tab → Set aside old copies (they're moved to a backup folder, not deleted), then Deploy.")]
+
+
 def _requirements(m):
     from . import requires
     items = requires.check(m)
@@ -373,6 +387,7 @@ def check(m):
     else:
         out += _deployed_files(m, manifest)
         out += _reversed_patches(m)
+    out += _overwrite_old(m)
     out += _plugins(m)
     out += _requirements(m)
     ext, dlls = _extender_plugins(m)

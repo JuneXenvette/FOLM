@@ -795,6 +795,72 @@ class InstallerKinds(Temp):
         caught = [f for _, _, fs in os.walk(ow) for f in fs] if os.path.isdir(ow) else []
         self.assertEqual(caught, [])
 
+    def test_rebuilt_mod_is_not_caught_into_overwrite(self):
+        """A build script writes a new file into a deployed mod's folder (CoreOut rebuilt): the game's copy is
+        the old build, untouched by the game. Deploying again must not catch it into Overwrite, where it
+        would beat every later build. A file a tool really replaced in the game folder is still caught."""
+        with open(os.path.join(self.game, "Data", "Fallout3.esm"), "w") as fh:     # a real Data is never empty
+            fh.write("game")
+        self.m.install(self.zip("Built.zip", {"Data/Built.esp": "build 1", "Data/cfg.ini": "a=1"}), "Built")
+        self.m.deploy(log=lambda *a: None)
+        mod = os.path.join(self.m.mods_dir, "Built")
+        tmp = os.path.join(mod, "Built.esp.new")             # how builders write: new file, then rename
+        with open(tmp, "w") as fh:
+            fh.write("build 2")
+        os.replace(tmp, os.path.join(mod, "Built.esp"))
+        game_ini = os.path.join(self.game, "Data", "cfg.ini")
+        os.remove(game_ini)                                   # a tool saving its settings: a new file
+        with open(game_ini, "w") as fh:
+            fh.write("a=2")
+        self.m.deploy(log=lambda *a: None)
+        with open(os.path.join(self.game, "Data", "Built.esp")) as fh:
+            self.assertEqual(fh.read(), "build 2")
+        ow = self.m.overwrite_dir
+        caught = sorted(f for _, _, fs in os.walk(ow) for f in fs) if os.path.isdir(ow) else []
+        self.assertEqual(caught, ["cfg.ini"])
+
+    def test_overwrite_copies_of_mod_files(self):
+        """Overwrite always wins. An identical copy of a mod's file is set aside at deploy (it'd beat the
+        mod's next version); an older copy is named by Health and set aside on request (deployed or not);
+        an edit made after the mod's file stays. Nothing is deleted."""
+        from folm_core import health
+        with open(os.path.join(self.game, "Data", "Fallout3.esm"), "w") as fh:
+            fh.write("game")
+        self.m.install(self.zip("Mod.zip", {"Data/a.esp": "v2", "Data/b.ini": "same", "Data/c.ini": "x=1"}), "Mod")
+        ow = self.m.overwrite_dir
+        os.makedirs(ow, exist_ok=True)
+        for rel, text, age in (("a.esp", "v1", 86400), ("b.ini", "same", 0), ("c.ini", "x=2", -60)):
+            p = os.path.join(ow, rel)
+            with open(p, "w") as fh:
+                fh.write(text)
+            t = os.path.getmtime(os.path.join(self.m.mods_dir, "Mod", rel)) - age
+            os.utime(p, (t, t))
+        self.assertEqual({x["path"]: (x["mod"], x["kind"]) for x in self.m.overwrite_shadows()},
+                         {"a.esp": ("Mod", "older"), "b.ini": ("Mod", "same"), "c.ini": ("Mod", "newer")})
+        warn = health._overwrite_old(self.m)
+        self.assertEqual(len(warn), 1)
+        self.assertIn("Mod (1)", warn[0]["text"])
+
+        said = []
+        self.m.deploy(log=said.append)
+        self.assertFalse(os.path.exists(os.path.join(ow, "b.ini")))               # identical: set aside
+        self.assertTrue(any("set aside 1 identical" in x for x in said))
+        game = os.path.join(self.game, "Data")
+        with open(os.path.join(game, "a.esp")) as fh:
+            self.assertEqual(fh.read(), "v1")                                        # the stale copy still wins
+
+        self.assertEqual(self.m.set_aside_overwrite(log=lambda *a: None), 1)         # deployed: redeploys itself
+        self.assertTrue(self.m.deployed)
+        with open(os.path.join(game, "a.esp")) as fh:
+            self.assertEqual(fh.read(), "v2")
+        with open(os.path.join(game, "c.ini")) as fh:
+            self.assertEqual(fh.read(), "x=2")                                       # the later edit stays
+        kept = sorted(os.path.relpath(os.path.join(d, f), os.path.join(self.m.dir, "backups", "overwrite set aside"))
+                      .split(os.sep, 1)[1] for d, _, fs in os.walk(os.path.join(self.m.dir, "backups",
+                                                                               "overwrite set aside")) for f in fs)
+        self.assertEqual(kept, ["a.esp", "b.ini"])
+        self.assertEqual(health._overwrite_old(self.m), [])
+
     def test_move_plugin(self):
         from folm_core.plugins import write_test_plugin
         data = self.m.data_dir

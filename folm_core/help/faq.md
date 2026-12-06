@@ -119,7 +119,8 @@ version is taken off ("My Mod v2" and "My Mod v3"). It takes the name you give t
 
 ## Should I keep Nexus's file names?
 Yes. A name like `JIP LN NVSE-58277-57-40-1700000000.7z` tells FOLM which Nexus page the mod came from
-and which file you got. That's how the requirement check and **Check for updates** work.
+and which file you got. That's how the requirement check and **Check for updates** work. A renamed
+download still works for updates as long as FOLM saw the file: it matches it by its exact size.
 
 ## The health check says a mod needs something I don't need
 Some Nexus pages list a requirement only for some setups, or one your other mods already cover. Right-click
@@ -166,6 +167,10 @@ before playing. If a patch already fixes one, right-click it → **Mark as handl
 ## What is the Overwrite folder?
 Files the game or a tool created while playing (configs, logs) that belong to no mod. **Catch new
 files** collects them. They always win conflicts.
+
+Because they always win, an old copy of a mod's file in Overwrite would beat that mod's newer version.
+FOLM sets aside copies identical to a mod's own when you Deploy. The health check names older ones;
+**Set aside old copies** on the Overwrite tab moves them to a backup folder (nothing is deleted).
 
 # Playing
 

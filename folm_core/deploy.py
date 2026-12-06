@@ -163,6 +163,21 @@ def _restored_originals(m):
     return {b["target"] for b in m.get("backups", []) if not os.path.lexists(b["backup"])}
 
 
+def _untouched(rec):
+    """The game folder still holds the very file deploy placed there (its inode, recorded at deploy), even if
+    the mod's own copy was since replaced: a rebuild or reinstall writes a new file into the mod folder, and
+    that is the mod changing, not the game or a tool. A copy (not a link) is compared by size with the mod's
+    copy, as before: an edit made in place to a copy doesn't reach the mod's folder. Manifests from before
+    inodes were recorded compare with the mod's copy too."""
+    t = rec["target"]
+    if rec["how"] == "link" and "ino" in rec:
+        st = os.lstat(t)
+        return (st.st_ino, st.st_dev) == (rec["ino"], rec["dev"])
+    s = rec["source"]
+    return os.path.exists(s) and (os.path.samefile(t, s) if rec["how"] == "link"
+                                  else os.path.getsize(t) == os.path.getsize(s))
+
+
 # ---------------------------------------------------------------- overwrite catcher
 
 def find_strays(m):
@@ -186,7 +201,9 @@ def find_strays(m):
         t, s = r["target"], r["source"]
         if t in restored:
             continue                   # the original game file, put back by an undeploy that was cut off
-        if os.path.lexists(t) and os.path.exists(s) and r["how"] == "link" and not os.path.samefile(t, s):
+        if r["how"] != "link" or not os.path.lexists(t) or ("ino" not in r and not os.path.exists(s)):
+            continue
+        if not _untouched(r):          # a tool replaced the game's copy (a mod's own rebuild doesn't count)
             changed.append(r)
     return new, changed
 
@@ -228,6 +245,70 @@ def catch(manifest_path, overwrite_dir, log=print):
     return moved
 
 
+def _same_bytes(a, b):
+    if os.path.getsize(a) != os.path.getsize(b):
+        return False
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        while True:
+            x, y = fa.read(1 << 20), fb.read(1 << 20)
+            if x != y:
+                return False
+            if not x:
+                return True
+
+
+def overwrite_shadows(mods_dir, enabled_mods, overwrite_dir):
+    """Files in Overwrite that an enabled mod also has. Overwrite always wins, so each one replaces that mod's
+    copy (the last mod's, if several have it). [{"path": path inside Overwrite, "mod": the mod it beats,
+    "kind": "same" (identical: no effect now, but it would beat the mod's next version) | "older" (the mod's
+    copy is newer: usually a stale copy beating an update) | "newer" (changed after the mod's copy: usually
+    the player's or a tool's own edit)}]"""
+    if not os.path.isdir(overwrite_dir):
+        return []
+    name = os.path.basename(overwrite_dir)
+    ow = {(r, rel.lower()): rel for rel, r in mod_files(overwrite_dir)}
+    beats = {}
+    for mod in enabled_mods:
+        d = os.path.join(mods_dir, mod)
+        if mod == name or not os.path.isdir(d):
+            continue
+        for rel, r in mod_files(d):
+            if (r, rel.lower()) in ow:
+                beats[(r, rel.lower())] = (mod, os.path.join(d, ROOT_DIR, rel) if r else os.path.join(d, rel))
+    out = []
+    for key, (mod, theirs) in sorted(beats.items()):
+        rel = ow[key]
+        path = f"{ROOT_DIR}/{rel}" if key[0] else rel
+        mine = os.path.join(overwrite_dir, path)
+        if _same_bytes(mine, theirs):
+            kind = "same"
+        else:
+            kind = "older" if os.path.getmtime(mine) < os.path.getmtime(theirs) else "newer"
+        out.append({"path": path, "mod": mod, "kind": kind})
+    return out
+
+
+def set_aside(overwrite_dir, paths, dest):
+    """Move these files out of Overwrite into dest (same layout), so nothing is lost. Returns how many."""
+    n = 0
+    for rel in paths:
+        src = os.path.join(overwrite_dir, rel)
+        if not os.path.lexists(src):
+            continue
+        d = os.path.join(dest, rel)
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        shutil.move(src, d)
+        n += 1
+        parent = os.path.dirname(src)                       # drop folders left empty
+        while parent != overwrite_dir and parent.startswith(overwrite_dir):
+            try:
+                os.rmdir(parent)
+            except OSError:
+                break
+            parent = os.path.dirname(parent)
+    return n
+
+
 def forget_mod(manifest_path, mod):
     """Before a mod's staged files are replaced (an update): take its deployed files out of the game folder
     and the manifest. A hard link still points at the old file, so after the update it would no longer
@@ -241,10 +322,8 @@ def forget_mod(manifest_path, mod):
         m = json.load(fh)
     keep, removed = [], 0
     for r in m["files"]:
-        t, s = r["target"], r["source"]
-        if r["mod"] == mod and os.path.lexists(t) and os.path.exists(s) and (
-                os.path.samefile(t, s) if r["how"] == "link" else os.path.getsize(t) == os.path.getsize(s)):
-            os.remove(t)
+        if r["mod"] == mod and os.path.lexists(r["target"]) and _untouched(r):
+            os.remove(r["target"])
             removed += 1
         else:
             keep.append(r)
@@ -409,16 +488,9 @@ def undeploy(manifest_path, log=print, overwrite_dir=None):
         t = rec["target"]
         if not os.path.lexists(t):
             continue
-        if rec["how"] == "link" and "ino" in rec:
-            # The very file we linked, even if the mod's copy was since replaced or moved (a reinstall):
-            # edits through a hard link land in the mod's copy too, so removing it loses nothing.
-            st = os.lstat(t)
-            same = (st.st_ino, st.st_dev) == (rec["ino"], rec["dev"])
-        else:
-            same = os.path.exists(rec["source"]) and (
-                os.path.samefile(t, rec["source"]) if rec["how"] == "link"
-                else os.path.getsize(t) == os.path.getsize(rec["source"]))
-        if same:
+        # The very file we placed, even if the mod's copy was since replaced or moved (a reinstall):
+        # edits through a hard link land in the mod's copy too, so removing it loses nothing.
+        if _untouched(rec):
             os.remove(t)
             removed += 1
         else:

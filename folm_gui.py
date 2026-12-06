@@ -933,9 +933,17 @@ class Main(QMainWindow):
         ov.addWidget(self.ow_label)
         self.ow_list = QListWidget()
         ov.addWidget(self.ow_list)
+        row = QHBoxLayout()
         b = QPushButton("Open Overwrite folder")
         b.clicked.connect(lambda: self.open_folder(self.m.overwrite_dir))
-        ov.addWidget(b)
+        row.addWidget(b)
+        b = QPushButton("Set aside old copies")
+        b.setToolTip("Move Overwrite's copies of mod files that are older than the mod's own (they beat its\n"
+                     "newer files) into a backup folder. Nothing is deleted.")
+        b.clicked.connect(self.set_aside_old)
+        row.addWidget(b)
+        row.addStretch()
+        ov.addLayout(row)
         self.tabs.addTab(ow, "Overwrite")
         self.tabs.addTab(self._library_tab(), "Library")
         self.tabs.addTab(self._notes_tab(), "Notes")
@@ -1638,6 +1646,7 @@ class Main(QMainWindow):
         menu = QMenu(self)
         if name == self.m.overwrite_name:
             menu.addAction("Open folder", lambda: self.open_folder(self.m.overwrite_dir))
+            menu.addAction("Set aside old copies", self.set_aside_old)
         else:
             menu.addAction("Show conflicts", lambda: self.show_conflicts_for(name))
             cats = menu.addMenu("Category")
@@ -1902,6 +1911,9 @@ class Main(QMainWindow):
             self.m.remove(name)
             self.refresh()
             self.tell(f"Removed {name} from this profile (Ctrl+Z puts it back).")
+
+    def set_aside_old(self):
+        self.run(self.m.set_aside_overwrite)
 
     def open_folder(self, path):
         if os.path.isdir(path):
