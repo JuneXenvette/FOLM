@@ -42,6 +42,13 @@ then compares the copy with the game: same size and time means unchanged, withou
 `wine_for` uses Proton's `wine`, or `wine64` for a 64-bit tool when there's no 32-bit support. A 32-bit
 tool without it gets a message naming the extension to install, and `doctor` says the same.
 
+FNVEdit 4.1.5f (32-bit) started inside the Flatpak with Proton 10 and opened its window, but it didn't load
+while the screen was locked: its main thread sat idle in the message loop (winedbg). The same happened with
+the system's Wine outside the Flatpak, and the small window test's timer also never fired while locked,
+so the lock screen, not the Flatpak, is the likely cause. To check with the screen unlocked: a
+`-script:` run on FalloutNV.esm (needs `-I:` pointing at the game's Fallout.ini in a fresh prefix, or
+FNVEdit waits for it).
+
 Not yet tried: a real installer (TTW, a BSA decompressor, the Anniversary Patcher) or xEdit/GECK from the
 Flatpak's Tools tab; a PC without the extension (only unit-tested); an ext4 game drive, where the copy is
 a real copy (the test game was tiny).
