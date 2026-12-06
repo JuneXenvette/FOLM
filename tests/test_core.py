@@ -4,6 +4,7 @@ Run from the project folder:  .venv/bin/python -m unittest discover tests
 """
 
 import json
+import re
 import os
 import shutil
 import struct
@@ -1119,6 +1120,24 @@ class InstallerKinds(Temp):
         self.assertTrue(wintool.runs_in_game_folder("/x/Patcher.exe", "exe-installer"))
         self.assertFalse(wintool.runs_in_game_folder("/x/TTW Install.exe", "ttw-installer"))
         self.assertFalse(wintool.runs_in_game_folder("/x/ESM Patcher.exe", "exe-installer"))
+
+
+class HelpText(unittest.TestCase):
+    def test_faq_names_what_the_app_has(self):
+        """The FAQ names buttons, tabs and menus in **bold**. Each must still be in FOLM's own text, so renaming
+        a button without updating its answer fails here (folm_core/help/faq.md is written by hand)."""
+        import glob
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(here, "folm_core", "help", "faq.md"), encoding="utf-8") as fh:
+            faq = fh.read()
+        src = " ".join(open(p, encoding="utf-8").read() for p in
+                       [os.path.join(here, "folm_gui.py")] + glob.glob(os.path.join(here, "folm_core", "*.py"))).lower()
+        missing = []
+        for bold in set(re.findall(r"\*\*([^*]+)\*\*", faq)):
+            for part in re.split(r"\s*→\s*", " ".join(bold.split())):     # "Tools → Check for updates"
+                if part.replace("…", "").strip().lower() not in src:
+                    missing.append(part)
+        self.assertEqual(sorted(missing), [], "the FAQ names things the app no longer has")
 
 
 class ModLists(Temp):

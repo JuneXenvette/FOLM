@@ -62,8 +62,6 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 - **Update check needs the download's original name.** It finds which file you installed from the upload
   time in the name; renamed or hand-made archives (20 of 97 mods on the test setup) can't be checked.
-- **The help text is written by hand.** The FAQ describes buttons and menus by name; when one is
-  renamed, `folm_core/help/faq.md` must change too. No test catches a stale answer.
 - **Critical shared files:** B42 Quickthrow silently replaced SexoutNG's skeleton.nif (1st and 3rd person); nothing
   warned. Preflight should flag when a mod overrides character skeletons (and other shared base files: body meshes,
   1st-person hands), naming who loses, and point to NV Compatibility Skeleton (Nexus 68776) as the usual fix.
@@ -134,6 +132,8 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ## Paid off
 
+- **No test caught a stale help answer.** `HelpText.test_faq_names_what_the_app_has`: every **bold** name
+  in faq.md (buttons, tabs, menus; "A → B" split) must still be in FOLM's own text. (2026-12-06)
 - **A conflict scan with nothing deployed looked up every mod file in the game folder on its own**
   (`exists_ci` re-listed the folders each time: 12,000 listings for 4,000 files). The game folder is now
   listed once per scan: CoreBase 3.2 s -> 0.4 s, same 5,170 conflicts. A test counts the listings and
