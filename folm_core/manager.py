@@ -370,7 +370,7 @@ class Manager:
             n, i = f"{name} ({i})", i + 1
         return n
 
-    def install(self, archive, name=None, chooser=None, log=_quiet, detected=None):
+    def install(self, archive, name=None, chooser=None, log=_quiet, detected=None, check_requires=True):
         """Stage a mod (see _install), then say what it needs that isn't installed.
 
         If the same file (or another version of it) is already installed, asks first via the chooser:
@@ -435,6 +435,8 @@ class Manager:
                 entry["enabled"] = False
                 log("  ℹ Only an engine plugin (DLL), which NVForever doesn't load: installed, but left off.")
             self.save()
+        if not check_requires:                       # a mod list checks once, after its last mod
+            return result
         try:
             from . import requires
             for r in requires.check(self, only=result[0]):
@@ -961,9 +963,20 @@ class Manager:
 
     def move_after(self, name, other):
         m, o = self.mod(name), self.mod(other)
+        if m is o:
+            return
         mods = self.cur["mods"]
         mods.remove(m)
         mods.insert(mods.index(o) + 1, m)
+        self.save()
+
+    def move_before(self, name, other):
+        m, o = self.mod(name), self.mod(other)
+        if m is o:
+            return
+        mods = self.cur["mods"]
+        mods.remove(m)
+        mods.insert(mods.index(o), m)
         self.save()
 
     def set_note(self, name, text):

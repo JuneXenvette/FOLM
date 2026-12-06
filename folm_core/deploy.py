@@ -274,6 +274,16 @@ def rename_mod(manifest_path, old_dir, new_dir, old, new):
 
 # ---------------------------------------------------------------- conflicts
 
+_DOC_EXTS = (".txt", ".md", ".pdf", ".html", ".htm", ".rtf", ".url", ".docx", ".doc")
+
+
+def is_doc(rel):
+    """A readme or other document the game never reads: a 'readme...' file anywhere, or a document at the
+    top of Data / the game folder. Two mods' Readme.txt aren't a conflict worth showing."""
+    name = rel.rsplit("/", 1)[-1].lower()
+    return name.startswith("readme") or ("/" not in rel and name.endswith(_DOC_EXTS))
+
+
 def conflicts(game_dir, data_dir, mods_dir, enabled_mods, baseline=None):
     """Return {path: [providers in order]} for every file provided more than once.
 
@@ -290,6 +300,8 @@ def conflicts(game_dir, data_dir, mods_dir, enabled_mods, baseline=None):
         if not os.path.isdir(mdir):
             continue
         for rel, is_root in mod_files(mdir):
+            if is_doc(rel):
+                continue
             key = ("<root>/" if is_root else "") + rel.lower()
             if key not in providers:
                 shown[key] = ("(game folder) " if is_root else "") + rel

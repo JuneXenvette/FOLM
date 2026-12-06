@@ -8,7 +8,7 @@ Mods (in the active profile)
   folm.py add NAME                    register a mod already in the mods folder (e.g. TTW output)
   folm.py list                        show mods in order (later mods win file conflicts)
   folm.py enable|disable NAME
-  folm.py move NAME --after OTHER
+  folm.py move NAME --after OTHER     (or --before OTHER)
   folm.py note NAME "text"            attach a note to a mod
   folm.py tag NAME TAG [TAG...]       tag a mod (e.g. fixes, weapons, ours)
   folm.py sort [--preview]            arrange mods by category (never changes who wins a conflict)
@@ -130,7 +130,10 @@ def cmd_toggle(a, m, on):
 
 
 def cmd_move(a, m):
-    m.move_after(a.name, a.after)
+    if a.before:
+        m.move_before(a.name, a.before)
+    else:
+        m.move_after(a.name, a.after)
     cmd_list(a, m)
 
 
@@ -321,7 +324,7 @@ def cmd_conflicts(a, m):
             print(f"    {p}")
         if len(paths) > a.limit:
             print(f"    ... and {len(paths) - a.limit} more")
-    print("\nLater mods win. Reorder with: folm.py move NAME --after OTHER")
+    print("\nLater mods win. Reorder with: folm.py move NAME --after OTHER (or --before OTHER)")
 
 
 def cmd_geck(a, m):
@@ -553,7 +556,8 @@ def main(argv=None):
     s = sub.add_parser("enable"); s.add_argument("name")
     s = sub.add_parser("disable"); s.add_argument("name")
     s.add_argument("--force", action="store_true", help="disable even if recent saves use it")
-    s = sub.add_parser("move"); s.add_argument("name"); s.add_argument("--after", required=True)
+    s = sub.add_parser("move"); s.add_argument("name")
+    g = s.add_mutually_exclusive_group(required=True); g.add_argument("--after"); g.add_argument("--before")
     s = sub.add_parser("note"); s.add_argument("name"); s.add_argument("text")
     s = sub.add_parser("tag"); s.add_argument("name"); s.add_argument("tags", nargs="+")
     s = sub.add_parser("sort"); s.add_argument("--preview", action="store_true")

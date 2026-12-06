@@ -229,7 +229,8 @@ def install(m, lst, folder, log=print, chooser=None):
             continue
         log(f"Installing {e['name']}  ({os.path.basename(r['file'])})")
         try:
-            name, _ = m.install(r["file"], name=e["name"], chooser=_list_chooser(chooser, e["name"]), log=log)
+            name, _ = m.install(r["file"], name=e["name"], chooser=_list_chooser(chooser, e["name"]), log=log,
+                                check_requires=False)
         except Exception as ex:                      # one bad file shouldn't stop the rest
             log(f"  ✖ {e['name']}: {ex}")
             failed.append(e["name"])
@@ -239,7 +240,32 @@ def install(m, lst, folder, log=print, chooser=None):
             m.move_after(name, previous)
         previous = name
         installed.append(name)
+    if installed:
+        _requirements_once(m, installed, log)
     return installed, skipped, missing, failed
+
+
+def _requirements_once(m, names, log):
+    """After the whole list: what the new mods still miss, each said once. Mods the list installed later
+    no longer show as missing, and "may need, for some setups" notes (mostly noise in a curated list,
+    e.g. every LOD resource "needs FNVLODGen") are only counted."""
+    try:
+        from . import requires
+        found = [r for r in requires.check(m) if r["mod"] in names]
+    except Exception as e:                           # never let the check spoil an install
+        log(f"(couldn't check requirements: {e})")
+        return
+    shown = set()
+    for r in found:
+        if r["severity"] == "info":
+            continue
+        text = requires.describe(r)
+        if text not in shown:
+            shown.add(text)
+            log(("✖ " if r["severity"] == "error" else "⚠ ") + text)
+    soft = sum(1 for r in found if r["severity"] == "info")
+    if soft:
+        log(f"ℹ {soft} 'may need, for some setups' note(s) from Nexus pages: 'folm.py requires' lists them.")
 
 
 def _list_chooser(chooser, entry_name):

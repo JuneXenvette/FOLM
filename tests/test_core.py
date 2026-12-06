@@ -319,6 +319,14 @@ class Deploy(Temp):
         self.assertFalse(os.path.exists(os.path.join(self.data, "A.esp")))
         self.assertFalse(os.path.exists(self.manifest + ".journal"))
 
+    def test_readmes_are_not_conflicts(self):
+        self.write("mods/A/Readme.txt", b"a")
+        self.write("mods/B/readme.txt", b"b")
+        self.write("mods/B/meshes/README - B.txt", b"b")
+        self.write("mods/A/meshes/README - B.txt", b"a")
+        c = deploy.conflicts(self.game, self.data, self.mods, ["A", "B"])
+        self.assertEqual(list(c), ["meshes/rock.nif"])
+
     def test_redeploy_changes_order(self):
         self.run_deploy(["A", "B"])
         self.run_deploy(["B", "A"])
@@ -1127,6 +1135,15 @@ mods:
         self.assertEqual(modlist.parse_download("TTW Fallout 3 LOD 90327 1.7.3 2026-07-21T13-55Z CzdhDYBt(1).7z"),
                          ("TTW Fallout 3 LOD", 90327))
         self.assertEqual(modlist.parse_download("Loose.zip"), ("Loose", None))
+
+    def test_move_before(self):
+        for n in ("A", "B", "C"):
+            os.makedirs(os.path.join(self.m.mods_dir, n))
+            self.m.add_folder(n)
+        self.m.move_before("C", "A")
+        self.assertEqual([x["name"] for x in self.m.mods()], ["C", "A", "B"])
+        self.m.move_before("C", "C")
+        self.assertEqual([x["name"] for x in self.m.mods()], ["C", "A", "B"])
 
     def test_browser_second_copy_gives_way_to_the_original(self):
         """'file (1).zip' next to 'file.zip': the list takes the original, even when the copy is newer."""

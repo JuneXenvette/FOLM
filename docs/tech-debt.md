@@ -18,10 +18,6 @@ to "Paid off" with a line on what changed. (Problems *other* managers have are i
 - **"Used by your saves" guard is too strict for override-only patches:** disabling "Subjugation - Merge Fix" needed
   --force although it adds no new forms (only overrides). Check: a plugin with no records of its own (every form id
   belongs to a master) is safe to remove from a running save; say so instead of refusing.
-- **Mod list installs print every Nexus requirement note**, many of them noise (e.g. "needs FNVLODGen"
-  for every LOD resource). Hide requirement notes during a list install, or show them once at the end.
-- **Readme files show up as file conflicts** (Readme.txt in several mods); skip them.
-- **`folm.py move` has `--after` only**; add `--before`.
 
 ### Speed with big mod setups
 Found November 2026: with TTW plus a full generated LOD (about 120,000 mod files), every refresh of the
@@ -146,6 +142,11 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ## Paid off
 
+- **Mod list installs printed every Nexus requirement note.** The list now checks once, after its last
+  mod: what's still missing, each said once; "may need, for some setups" notes are only counted. (2026-12-06)
+- **Readme files showed up as file conflicts.** `deploy.is_doc` leaves out readme files anywhere and
+  documents at the top of Data / the game folder. (2026-12-06)
+- **`folm.py move` had `--after` only.** `--before` added (`Manager.move_before`). (2026-12-06)
 - **An interrupted deploy could sweep the game's own files into Overwrite** (seen 2026-11-23: vanilla
   FalloutNV.esm caught into Overwrite, winning over TTW's). Cause: an undeploy cut off after it put the
   originals back but before it removed `deployed.json`; the next run took each original for a linked file
