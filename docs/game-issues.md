@@ -6,6 +6,16 @@ below are input for the [Second Wind roadmap](memory-project/second-wind-roadmap
 
 ## Open
 
+- **Crash 2026-12-03 21:24, 30 s after loading Save 242 (Personal, Mojave Outpost): `resurrect` on the player
+  from the console.** Not memory (room 815 MB) and not a mod. Cobb's call stack, named with the FNV
+  decompilation: ConsoleManager::Idle -> Script::CompileScriptText / Run -> Cmd_ResurrectActor_Execute ->
+  PlayerCharacter::Resurrect -> TESObjectREFR::InitAnimation -> ReplaceModel -> TESNPC::ReplaceRefModel ->
+  BipedAnim_LoadBipedParts -> InventoryStackRecord::SetEquipmentState (EIP 0x004BD8DC, ecx = 0): re-dressing
+  the resurrected player reads an equipped stack that isn't there. Lesson: never `player.resurrect` (console,
+  bat files, scripts); reload a save instead, as CoreOut's death screen now does. The Cheat Terminal's
+  Resurrect only takes the crosshair target, never the player. Report:
+  ~/Games/FOLM/courier/sessions/20261203-212308/report.txt.
+
 - **Crash 2026-12-03 12:56 right after trading with Chet (Personal, Goodsprings): stale item in the barter menu.**
   Memory fine (largest free 596 MB). Call stack: BarterMenu::CompleteTransaction (0x72FD10) -> Script::SetActionFlag
   -> ExtraDataList::GetScriptLocals -> BaseExtraList::GetExtraData (EIP 0x410286): one traded item's extra-data
