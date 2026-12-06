@@ -49,6 +49,23 @@ so the lock screen, not the Flatpak, is the likely cause. To check with the scre
 `-script:` run on FalloutNV.esm (needs `-I:` pointing at the game's Fallout.ini in a fresh prefix, or
 FNVEdit waits for it).
 
+**Second try, 2026-12-06 (screen still locked), on a virtual screen (Xephyr :7, with and without the metacity
+window manager):** FNVEdit 4.1.5f with `-FNV -autoload -nobuildrefs -script:` on FalloutNV.esm alone, the same
+flags as the launcher that worked on 2026-11-23 (`~/FOLM-personal/patches/xrun.sh`). Inside the Flatpak with
+Proton 10's wine, and outside it with the system's Wine 9.0 and `~/.wine`: **the same stall in both**, so it
+isn't the Flatpak. FNVEdit stops after "Loading active plugin list" with 2 s of CPU and 94 MB in use (it never
+reads the plugin). winedbg: the main thread runs xEdit's startup timer (WM_TIMER), which calls GetCursorPos;
+a worker thread waits for it without a timeout. So timers do fire; xEdit's startup waits for something a real,
+unlocked desktop gives (input focus or mouse/keyboard state, likely). Its plugin-selection dialog is mapped
+but never painted. Settles it: run the same thing with the screen unlocked (the test folder below is ready).
+
+Test folder, kept for that run: `~/Games/FOLM/work/flatpak-xedit-test` (an FNVEdit copy with a probe script,
+plain `plugins.txt` with FalloutNV.esm, the game's Fallout.ini, a ready Proton prefix). `run.sh` runs it in the
+Flatpak (`flatpak run --command=sh io.github.JuneXenvette.FOLM run.sh`), `run-sys.sh` outside with the system's
+Wine. Success: `xedit.log` has a `FOLMPROBE FalloutNV.esm records=...` line. Its cache and backups go into the
+test folder, never into the game's Data (an earlier run's `-D:` without `-C:` made an empty `FNVEdit Cache`
+folder in Data; removed).
+
 Not yet tried: a real installer (TTW, a BSA decompressor, the Anniversary Patcher) or xEdit/GECK from the
 Flatpak's Tools tab; a PC without the extension (only unit-tested); an ext4 game drive, where the copy is
 a real copy (the test game was tiny).
