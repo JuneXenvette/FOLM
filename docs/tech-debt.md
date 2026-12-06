@@ -16,16 +16,12 @@ Found November 2026: with TTW plus a full generated LOD (about 120,000 mod files
 window took about 17 seconds. The worst part is fixed (see "Paid off"), but the design that caused it is still there:
 
 - **Every refresh re-reads every mod's files.** The conflict scan, `pending_changes` (`_mod_signature`
-  walks each mod) and `game_view` all walk the disk from scratch. Together about 1.3 s on that setup, and
+  walks each mod) and `game_view` all walk the disk from scratch. Together about 1.3 s on that setup
+  (CoreBase, 223 mods, not deployed, 2026-12-06: conflicts 0.4 s, the rest under 0.1 s), and
   it grows with every mod. Better: remember each mod's file list (mods only change through FOLM, or
   through Catch new files) and rescan only a mod whose folder changed.
 - **The refresh runs on the window's own thread**, so the window freezes while it works. Move the scans
   to a background job (like Deploy already is) and fill the lists in when they're done.
-- **No speed test.** The tests use tiny fake mods, so a slow-down like the one above can't show up in
-  them. Add a test that builds a few thousand dummy files and fails if a conflict scan takes too long.
-- **`Manager.reusing_conflicts()` is only used by the window's refresh.** The health check, pre-Play
-  checks and the CLI each still scan on their own; anything that calls `conflicts()` more than once
-  should use it.
 
 ### Requirement checks are guesses from names
 `folm_core/requires.py` decides what to ignore on a mod's Nexus "Requirements" list by matching words:
@@ -138,6 +134,11 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ## Paid off
 
+- **A conflict scan with nothing deployed looked up every mod file in the game folder on its own**
+  (`exists_ci` re-listed the folders each time: 12,000 listings for 4,000 files). The game folder is now
+  listed once per scan: CoreBase 3.2 s -> 0.4 s, same 5,170 conflicts. A test counts the listings and
+  times a 4,000-file scan, so a slow-down shows up in the tests. The health check, pre-Play checks and the
+  CLI each scan at most once, so they don't need `reusing_conflicts`. (2026-12-06)
 - **The memory watcher missed a whole run** (session 20261126-010329: it stopped at 01:06, the game ran
   01:04-02:09). Steam's "Processing Vulkan shaders" step (`fossilize_replay`) ran past the watcher's 3
   minutes; `crash._launching` now counts it as Steam still launching the game. (2026-11-27)

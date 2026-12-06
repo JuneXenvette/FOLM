@@ -352,6 +352,29 @@ class Deploy(Temp):
         c = deploy.conflicts(self.game, self.data, self.mods, ["A", "B"])
         self.assertEqual(list(c), ["meshes/rock.nif"])
 
+    def test_conflict_scan_stays_fast(self):
+        """A scan once took 17 s (TTW + generated LOD) and later 3 s (a per-file game-folder lookup), and the
+        tiny test mods couldn't show it. 4,000 mod files over a 3,000-file game must scan in well under 2 s."""
+        for i in range(3000):
+            p = os.path.join(self.data, "Textures", f"set{i % 30}", f"t{i}.dds")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w").close()
+        mods = []
+        for k in range(20):
+            mods.append(f"M{k}")
+            for i in range(200):
+                p = os.path.join(self.mods, f"M{k}", "textures", f"set{i % 30}", f"t{i * 7 + k}.dds")
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                open(p, "w").close()
+        real_listdir, calls = os.listdir, []
+        with mock.patch("folm_core.deploy.os.listdir", side_effect=lambda p: calls.append(p) or real_listdir(p)):
+            t = time.time()
+            c = deploy.conflicts(self.game, self.data, self.mods, mods)
+            took = time.time() - t
+        self.assertTrue(c)
+        self.assertLess(took, 2.0, f"conflict scan took {took:.2f} s")
+        self.assertLess(len(calls), 50, "the game folder is listed once per scan, not once per mod file")
+
     def test_redeploy_changes_order(self):
         self.run_deploy(["A", "B"])
         self.run_deploy(["B", "A"])

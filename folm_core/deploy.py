@@ -293,8 +293,14 @@ def conflicts(game_dir, data_dir, mods_dir, enabled_mods, baseline=None):
     """
     providers = {}
     shown = {}
-    base_ci = {b.lower() for b in baseline} if baseline is not None else None
+    # The game folder's files, listed once (a lookup per mod file re-listed its folders: 80% of a scan)
     data_prefix = os.path.relpath(data_dir, game_dir).replace(os.sep, "/") + "/"   # "Data/"
+    if baseline is not None:
+        base_ci = {b.lower() for b in baseline}
+    else:
+        base_ci = {b.lower() for b in walk_rel(game_dir)}
+        if data_prefix.startswith("../"):                 # a Data folder outside the game folder
+            base_ci |= {(data_prefix + b).lower() for b in walk_rel(data_dir)}
     for mod in enabled_mods:
         mdir = os.path.join(mods_dir, mod)
         if not os.path.isdir(mdir):
@@ -305,10 +311,8 @@ def conflicts(game_dir, data_dir, mods_dir, enabled_mods, baseline=None):
             key = ("<root>/" if is_root else "") + rel.lower()
             if key not in providers:
                 shown[key] = ("(game folder) " if is_root else "") + rel
-                base = game_dir if is_root else data_dir
                 rel_game = rel if is_root else data_prefix + rel
-                in_game = (rel_game.lower() in base_ci) if base_ci is not None \
-                    else exists_ci(base, rel) is not None
+                in_game = rel_game.lower() in base_ci
                 providers[key] = ["(game)"] if in_game else []
             providers[key].append(mod)
     return {shown[k]: v for k, v in sorted(providers.items()) if len(v) > 1}
