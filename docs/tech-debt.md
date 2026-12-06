@@ -15,9 +15,6 @@ to "Paid off" with a line on what changed. (Problems *other* managers have are i
   TerminateProcess / ExitProcess, or NVTF's) in v5, or have FOLM count "crash logger empty and the game
   closed" as a clean quit.
 - **The memory watcher can miss a whole run.** Session 20261126-010329 logged game=down throughout while the game ran 01:04-02:09 (check the attach/PID logic).
-- **"Used by your saves" guard is too strict for override-only patches:** disabling "Subjugation - Merge Fix" needed
-  --force although it adds no new forms (only overrides). Check: a plugin with no records of its own (every form id
-  belongs to a master) is safe to remove from a running save; say so instead of refusing.
 
 ### Speed with big mod setups
 Found November 2026: with TTW plus a full generated LOD (about 120,000 mod files), every refresh of the
@@ -146,6 +143,10 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ## Paid off
 
+- **The "used by your saves" guard refused override-only patches** (Subjugation - Merge Fix needed
+  `--force`). `esp.adds_forms` reads record headers only; a plugin whose every record belongs to a master
+  is left out of `saves_needing`, in the app and the CLI. On the test setup 56 of 178 plugins are
+  override-only (the FOLM patches, TTW patches, LOD plugins), checked in 0.1 s. (2026-12-06)
 - **Mod list installs printed every Nexus requirement note.** The list now checks once, after its last
   mod: what's still missing, each said once; "may need, for some setups" notes are only counted. (2026-12-06)
 - **Readme files showed up as file conflicts.** `deploy.is_doc` leaves out readme files anywhere and

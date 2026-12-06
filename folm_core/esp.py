@@ -11,6 +11,7 @@ Compressed records (flag 0x40000) hold u32 uncompressed_size + a zlib stream.
 Records keep their original bytes, so an unchanged plugin writes back identically.
 """
 
+import os
 import struct
 import zlib
 from collections import Counter
@@ -192,6 +193,32 @@ def read_masters(path):
             raise ValueError(f"{path}: not a FO3/FNV plugin")
         subs = parse_subrecords(f.read(size))
     return [s.data.split(b"\0", 1)[0].decode("cp1252") for s in subs if s.type == b"MAST"]
+
+
+def adds_forms(path):
+    """Does this plugin add forms of its own (records whose form id belongs to it, not to one of its masters)?
+    A plugin that only overrides its masters' records (a merge or conflict patch) leaves nothing in a save
+    that points at it, so it can be turned off mid-playthrough. Reads record headers only."""
+    import mmap
+    with open(path, "rb") as f:
+        if os.fstat(f.fileno()).st_size < HDR.size:
+            return False
+        with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as buf:
+            if buf[:4] != b"TES4":
+                raise ValueError(f"{path}: not a FO3/FNV plugin")
+            own = len(read_masters(path))
+            pos = HDR.size + HDR.unpack_from(buf, 0)[1]
+            end = len(buf)
+            while pos + HDR.size <= end:
+                typ = buf[pos:pos + 4]
+                if typ == b"GRUP":
+                    pos += GRP.size                 # step into the group: its records follow
+                    continue
+                size, _, fid = HDR.unpack_from(buf, pos)[1:4]
+                if fid >> 24 >= own:
+                    return True
+                pos += HDR.size + size
+    return False
 
 
 def scan(path, types=(), ids=(), placed=False):

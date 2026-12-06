@@ -1719,15 +1719,29 @@ class Manager:
         return out
 
     def saves_needing(self, plugins):
-        """Newest saves (of this profile) that use any of these plugins: [(save, [plugins])]."""
+        """Newest saves (of this profile) that use any of these plugins: [(save, [plugins])]. Plugins that add
+        no forms of their own (override-only patches) are left out: removing one can't break a save."""
         from . import saves
-        want = {p.lower() for p in plugins}
+        want = {p.lower() for p in plugins if self._adds_forms(p)}
+        if not want:
+            return []
         out = []
         for path, _ in saves.list_saves(self.save_dir())[:3]:
             used = [p for p in (saves.plugins_in_save(path) or []) if p.lower() in want]
             if used:
                 out.append((os.path.basename(path), used))
         return out
+
+    def _adds_forms(self, plugin):
+        """esp.adds_forms for a plugin in an enabled mod (or Data); True when it can't be read (be careful)."""
+        from . import esp
+        path = next((os.path.join(self.mods_dir, x["name"], f) for x in reversed(self.cur["mods"]) if x["enabled"]
+                     for f in self.mod_plugins(x["name"]) if f.lower() == plugin.lower()), None) \
+            or os.path.join(self.data_dir, plugin)
+        try:
+            return esp.adds_forms(path)
+        except (OSError, ValueError, struct.error):
+            return True
 
     def mod_plugins(self, name):
         """Plugin files at the top of a staged mod's folder."""

@@ -153,6 +153,31 @@ class Plugins(Temp):
         (r,) = scan(path, ids=[0x01000801])
         self.assertEqual(r.subrecords[0].data, b"X\0")
 
+    def test_override_only_plugin_adds_no_forms(self):
+        """A merge/conflict patch only overrides its masters' records (and cells' placed objects): nothing in a
+        save points at it, so the "used by your saves" guard lets it go (Subjugation - Merge Fix, 2026-11-27)."""
+        from folm_core import esp
+        hdr = Record(b"TES4", 0, 0, 0, 15, 0, build_subrecords([
+            Subrecord(b"HEDR", struct.pack("<fII", 1.34, 2, 0x800)),
+            Subrecord(b"MAST", b"FalloutNV.esm\0"), Subrecord(b"DATA", b"\0" * 8),
+            Subrecord(b"MAST", b"Base.esp\0"), Subrecord(b"DATA", b"\0" * 8)]))
+        mk = lambda typ, fid: Record(typ, 0, fid, 0, 15, 0, build_subrecords([Subrecord(b"EDID", b"X\0")]))
+
+        def plugin(name, ref_id):
+            cells = Group(b"CELL", 0, 0, 0, 0, 0)
+            block = Group(struct.pack("<i", 0), 2, 0, 0, 0, 0)
+            refs = Group(struct.pack("<I", 0x0000ABCD), 6, 0, 0, 0, 0)
+            refs.children.append(mk(b"REFR", ref_id))
+            block.children += [mk(b"CELL", 0x0000ABCD), refs]
+            cells.children.append(block)
+            glob = Group(b"GLOB", 0, 0, 0, 0, 0)
+            glob.children += [mk(b"GLOB", 0x00001234), mk(b"GLOB", 0x01000900)]   # NV's and Base.esp's
+            path = os.path.join(self.tmp, name)
+            Plugin(hdr, [glob, cells], name=name).save(path)
+            return path
+        self.assertFalse(esp.adds_forms(plugin("Merge Fix.esp", 0x01000901)))
+        self.assertTrue(esp.adds_forms(plugin("Adds a ref.esp", 0x02000800)))     # its own index: a new form
+
     def test_not_a_plugin(self):
         with self.assertRaises(ValueError):
             Plugin.load(self.write("junk.esp", b"PK\x03\x04 not a plugin"))
