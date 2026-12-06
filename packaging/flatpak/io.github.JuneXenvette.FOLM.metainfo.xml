@@ -22,9 +22,11 @@
       <li>An NVForever edition for the open-source New Vegas engine, with its own mods</li>
     </ul>
     <p>
-      In the Flatpak, Windows installer tools, old FOMM script installers and the crash watch are not
-      available, because the sandbox cannot start the system's Wine or see the game's process. The
-      AppImage on the project's releases page has them.
+      Windows installers and modding tools (the TTW installer, patchers, xEdit, GECK) run with
+      Proton's Wine in Flatpak's own sub-sandbox, without network access and without changing the
+      game folder. Old FOMM script installers and the crash watch are not available in the Flatpak,
+      because the sandbox has no Mono and cannot see the game's process. The AppImage on the
+      project's releases page has them.
     </p>
     <p>
       Unofficial fan-made tool. Not affiliated with or endorsed by Bethesda Softworks, Obsidian

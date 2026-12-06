@@ -10,10 +10,29 @@
         "--socket=wayland",
         "--socket=fallback-x11",
         "--device=dri",
+        "--allow=multiarch",
         "--filesystem=home",
         "--filesystem=xdg-download",
         "--env=FOLM_7Z=/app/bin/7zz"
     ],
+    "add-extensions": {
+        "org.freedesktop.Platform.Compat.i386": {
+            "directory": "lib/i386-linux-gnu",
+            "version": "26.08"
+        },
+        "org.freedesktop.Platform.GL32": {
+            "directory": "lib/i386-linux-gnu/GL",
+            "version": "1.4",
+            "versions": "26.08;1.4",
+            "subdirectories": true,
+            "no-autodownload": true,
+            "autodelete": false,
+            "add-ld-path": "lib",
+            "merge-dirs": "vulkan/icd.d;glvnd/egl_vendor.d;OpenCL/vendors;lib/dri;lib/d3d;vulkan/explicit_layer.d;vulkan/implicit_layer.d",
+            "download-if": "active-gl-driver",
+            "enable-if": "active-gl-driver"
+        }
+    },
     "cleanup": [
         "/share/doc/7-Zip/readme.txt",
         "/lib/python*/site-packages/PySide6/scripts",
@@ -36,6 +55,21 @@
         "/lib/python*/site-packages/PySide6/Qt/plugins/sqldrivers"
     ],
     "modules": [
+        {
+            "name": "i386-support",
+            "buildsystem": "simple",
+            "build-commands": [
+                "mkdir -p /app/lib/i386-linux-gnu /app/lib/i386-linux-gnu/GL",
+                "install -Dm644 ld.so.conf /app/etc/ld.so.conf"
+            ],
+            "sources": [
+                {
+                    "type": "inline",
+                    "dest-filename": "ld.so.conf",
+                    "contents": "/app/lib/i386-linux-gnu\n"
+                }
+            ]
+        },
         {
             "name": "python-deps",
             "buildsystem": "simple",

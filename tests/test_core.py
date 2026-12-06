@@ -1011,6 +1011,57 @@ class InstallerKinds(Temp):
         self.assertEqual(got, sorted(["New.esp", "Extra.esp", os.path.join(deploy.ROOT_DIR, "Fallout3.exe")]))
         self.assertEqual(res["unchanged"], 1)
 
+    def test_collect_from_a_flatpak_game_copy(self):
+        """In the Flatpak the tool works on a copy of the game: unchanged copies (same size and time) are
+        skipped without reading them, changes and new files become the mod, missing files are 'deleted'."""
+        from folm_core import wintool
+        self.write("game/Fallout3.exe", b"vanilla")
+        self.write("game/Data/Big.bsa", b"compressed")
+        self.write("game/Data/Gone.esp", b"old")
+        copy = os.path.join(self.tmp, "job", "upper")
+        shutil.copytree(self.game, copy)                                   # copytree keeps the times, like cp -a
+        os.remove(os.path.join(copy, "Data", "Gone.esp"))
+        self.write("job/upper/Data/Big.bsa", b"decompressed")
+        dest = os.path.join(self.tmp, "mod")
+        res = wintool.collect({"upper": copy, "output": os.path.join(self.tmp, "job", "output"),
+                               "tool_files": set(), "copy_of": self.game}, self.game, dest)
+        got = sorted(os.path.relpath(os.path.join(dp, f), dest) for dp, _, fn in os.walk(dest) for f in fn)
+        self.assertEqual(got, ["Big.bsa"])
+        self.assertEqual(res["deleted"], [os.path.join("Data", "Gone.esp")])
+        self.assertEqual(res["unchanged"], 1)
+
+    def test_wine_for_a_tool(self):
+        """Proton's wine is 32-bit: without 32-bit support (the Flatpak without its i386 extension), 64-bit
+        tools run with wine64 and a 32-bit one gets a message saying what to install."""
+        from folm_core import wintool
+        hdr = lambda machine: (b"MZ" + b"\0" * 58 + (64).to_bytes(4, "little") + b"PE\0\0"
+                               + machine.to_bytes(2, "little") + b"\0" * 64)
+        self.write("t/FNVEdit64.exe", hdr(0x8664))
+        self.write("t/FNVEdit.exe", hdr(0x14C))
+        self.write("proton/bin/wine", b"")
+        self.write("proton/bin/wine64", b"")
+        for w in ("wine", "wine64"):
+            os.chmod(os.path.join(self.tmp, "proton", "bin", w), 0o755)
+        x64, x86 = (os.path.join(self.tmp, "t", n) for n in ("FNVEdit64.exe", "FNVEdit.exe"))
+        wine = os.path.join(self.tmp, "proton", "bin", "wine")
+        self.assertEqual((wintool.pe_bits(x64), wintool.pe_bits(x86), wintool.pe_bits(wine)), (64, 32, None))
+        with mock.patch.object(wintool, "has_32bit", return_value=True):
+            self.assertEqual(wintool.wine_for(wine, x86), wine)
+        with mock.patch.object(wintool, "has_32bit", return_value=False), \
+                mock.patch.object(wintool, "in_flatpak", return_value=True):
+            self.assertEqual(wintool.wine_for(wine, x64), wine + "64")
+            with self.assertRaisesRegex(wintool.ToolError, "Compat.i386"):
+                wintool.wine_for(wine, x86)
+
+    def test_flatpak_sandbox_command(self):
+        from folm_core import wintool
+        cmd = wintool.flatpak_sandbox_cmd("/j/run.sh", ["/pfx", "/j"], ["/game"], "/j/home")
+        self.assertEqual(cmd[:4], ["flatpak-spawn", "--sandbox", "--no-network", "--watch-bus"])
+        self.assertIn("--sandbox-expose-path-ro=/game", cmd)
+        self.assertIn("--sandbox-expose-path=/pfx", cmd)
+        self.assertNotIn("--sandbox-expose-path=/game", cmd)
+        self.assertEqual(cmd[-2:], ["sh", "/j/run.sh"])
+
     def test_exe_choice(self):
         from folm_core import wintool
         for f in ("Setup.exe", "unins000.exe", "tools/xdelta3.exe", "vcredist_x86.exe", "Readme.exe"):

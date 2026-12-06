@@ -19,7 +19,34 @@ Which tools are 32-bit (read from the PE headers of every .exe on the owner's PC
 xEdit (FNVEdit.exe), xLODGen, LODGen, Texconv, the GECK, nvse_loader/fose_loader, folm-memwatch.exe.
 64-bit versions exist for some: FNVEdit64, xLODGenx64, LODGenx64, Texconvx64. So 32-bit support is needed.
 
-## The plan
+## Built (2026-12-06)
+
+All four steps are in (folm_core/wintool.py, the manifest, build-local.sh). Tested in the installed
+Flatpak on this PC (Compat.i386 26.08 was already installed system-wide), with small test programs built
+with MinGW:
+
+| Test | Result |
+|---|---|
+| Proton 10's `wine` on a 32-bit and a 64-bit .exe (`flatpak build`, extension mounted) | ✅ both ran |
+| A 32-bit "patcher" (`in_game_folder`) through `wintool.run` + `collect` | ✅ ran on the game copy; only its new file became the mod; the tool's own files left out |
+| A read-only tool (`writes_game=False`) writing into the real game folder | ✅ refused (the write failed) |
+| The same tool saving to drive O: | ✅ the file was collected |
+| A 32-bit program with a window | ✅ the window opened from the sub-sandbox; FOLM's "waiting for …" progress lines showed |
+| The real game folder after all of it | ✅ untouched |
+
+How it works now: `wintool.in_flatpak()` switches `run` to `flatpak-spawn --sandbox --no-network
+--watch-bus` with `share-display`, `share-gpu` and `share-sound`. The TTW installer (`writes_game=False`)
+sees the real game read-only. Every other installer or patcher works on `copy_game`'s copy (reflinked
+where the filesystem can; otherwise a real copy, after a free-space check that names the size). `collect`
+then compares the copy with the game: same size and time means unchanged, without reading the file.
+`wine_for` uses Proton's `wine`, or `wine64` for a 64-bit tool when there's no 32-bit support. A 32-bit
+tool without it gets a message naming the extension to install, and `doctor` says the same.
+
+Not yet tried: a real installer (TTW, a BSA decompressor, the Anniversary Patcher) or xEdit/GECK from the
+Flatpak's Tools tab; a PC without the extension (only unit-tested); an ext4 game drive, where the copy is
+a real copy (the test game was tiny).
+
+## The plan (2026-12-05)
 
 1. **32-bit libraries:** add the runtime's 32-bit extensions to the manifest, the same way Lutris, Bottles
    and Heroic do on Flathub (the shape below is from memory: copy the exact block from Lutris's Flathub

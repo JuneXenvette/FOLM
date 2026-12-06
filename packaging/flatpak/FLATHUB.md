@@ -39,9 +39,16 @@ through the desktop portal; the game was not started in this check).
 A Steam library on another drive (`/mnt/...`, `/media/...`) needs one more grant, and `folm.py doctor`
 names the exact command: `flatpak override --user --filesystem=<library> io.github.JuneXenvette.FOLM`.
 
-What doesn't run in the Flatpak (said in the store text and by `doctor`): Windows installer tools
-(the TTW installer, patchers), old FOMM C# script installers, and the crash watch. Those need the
-PC's Wine, Mono and bubblewrap, or to see the game's process. The AppImage keeps them.
+Windows installers and tools run in the Flatpak (from the release after 1.3.0): Proton's Wine inside
+`flatpak-spawn --sandbox` (no new permission), with the runtime's 32-bit extensions
+(`org.freedesktop.Platform.Compat.i386`, `GL32`) and `--allow=multiarch`, as Lutris, Bottles and Heroic
+do. See [docs/flatpak-windows-tools.md](../../docs/flatpak-windows-tools.md). What still doesn't run
+(store text and `doctor` say so): old FOMM C# script installers (no Mono) and the crash watch (can't see
+the game's process). The AppImage keeps them.
+
+The `flathub/` manifest still points at the v1.3.0 tag, which has neither the runner nor the extensions:
+copy the `add-extensions` block, `--allow=multiarch` and the `i386-support` module from the main manifest
+into it when it moves to the next release tag.
 
 ## Submission steps (owner)
 

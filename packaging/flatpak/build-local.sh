@@ -19,6 +19,7 @@ APP="$(field 'm["id"]')"
 RUNTIME="$(field 'm["runtime"]')"
 RVER="$(field 'm["runtime-version"]')"
 say() { printf '\n== %s\n' "$*"; }
+mod() { echo "next(x for x in m[\"modules\"] if x[\"name\"] == \"$1\")"; }   # a module, by name
 
 flatpak info "$RUNTIME//$RVER" >/dev/null 2>&1 || {
   echo "$RUNTIME $RVER isn't installed. Install it with:  flatpak install --user flathub $RUNTIME//$RVER" >&2; exit 1; }
@@ -41,16 +42,20 @@ FILES="$BUILD/app/files"
 PYVER="$(flatpak run --command=python3 "$RUNTIME//$RVER" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 SITE="$FILES/lib/python$PYVER/site-packages"
 
+say "32-bit support (mount points for the runtime's i386 extensions, for 32-bit Windows tools)"
+mkdir -p "$FILES/lib/i386-linux-gnu/GL"
+install -Dm644 /dev/stdin "$FILES/etc/ld.so.conf" < <(field "$(mod i386-support)"'["sources"][0]["contents"]')
+
 say "Python packages (wheels, as pinned in the manifest)"
 mkdir -p "$SITE"
 while IFS='|' read -r url sum; do
   python3 -I -m zipfile -e "$(fetch "$url" "$sum")" "$SITE"
-done < <(field '"\n".join(s["url"] + "|" + s["sha256"] for s in m["modules"][0]["sources"])')
+done < <(field '"\n".join(s["url"] + "|" + s["sha256"] for s in '"$(mod python-deps)"'["sources"])')
 
 say "7-Zip"
 while IFS='|' read -r url sum; do
   mkdir -p "$BUILD/7z" && tar -xJf "$(fetch "$url" "$sum")" -C "$BUILD/7z" 7zzs License.txt
-done < <(field '"\n".join(s["url"] + "|" + s["sha256"] for s in m["modules"][1]["sources"])')
+done < <(field '"\n".join(s["url"] + "|" + s["sha256"] for s in '"$(mod 7zip)"'["sources"])')
 install -Dm755 "$BUILD/7z/7zzs" "$FILES/bin/7zz"
 install -Dm644 "$BUILD/7z/License.txt" "$FILES/share/doc/7-Zip/License.txt"
 
@@ -59,7 +64,7 @@ say "FOLM $VERSION"
 cd "$ROOT"
 while IFS= read -r cmd; do
   bash -c "${cmd//\/app/$FILES}"
-done < <(field '"\n".join(c for c in m["modules"][2]["build-commands"] if not c.startswith("python3 -m compileall"))')
+done < <(field '"\n".join(c for c in '"$(mod folm)"'["build-commands"] if not c.startswith("python3 -m compileall"))')
 while IFS= read -r pat; do              # the manifest's cleanup list, as flatpak-builder applies it
   for f in $FILES$pat; do rm -rf "$f"; done
 done < <(field '"\n".join(m["cleanup"])')
@@ -67,7 +72,9 @@ flatpak build "$BUILD/app" python3 -m compileall -q /app/share/folm "/app/lib/py
 
 say "Permissions (from the manifest)"
 mapfile -t ARGS < <(field '"\n".join(m["finish-args"])')
-flatpak build-finish "$BUILD/app" --command="$(field 'm["command"]')" "${ARGS[@]}" >/dev/null
+mapfile -t EXT < <(field '"\n".join("--extension=%s=%s=%s" % (n, k, str(v).lower() if isinstance(v, bool) else v)
+                                     for n, e in m.get("add-extensions", {}).items() for k, v in e.items())')
+flatpak build-finish "$BUILD/app" --command="$(field 'm["command"]')" "${ARGS[@]}" "${EXT[@]}" >/dev/null
 printf '  %s\n' "${ARGS[@]}"
 
 say "Self-test inside the sandbox"

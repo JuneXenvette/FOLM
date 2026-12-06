@@ -352,8 +352,13 @@ def cmd_doctor(a, m):
     if setupcheck.wayland():
         lines.append("ℹ Wayland session: the game runs fine, but window fixes (borderless) need X11 or XWayland.")
     if setupcheck.in_flatpak():
-        lines.append("ℹ In the Flatpak, Windows installer tools, old FOMM scripts and the crash watch don't run "
-                     "(the sandbox can't start the PC's Wine or see the game). The AppImage does all of them.")
+        from folm_core import wintool
+        if not wintool.has_32bit():
+            lines.append("✖ Windows installers and most modding tools (xEdit, GECK, the TTW installer) are 32-bit and "
+                         "need Flatpak's 32-bit extension: flatpak install flathub "
+                         "org.freedesktop.Platform.Compat.i386//26.08 (64-bit tools like FNVEdit64 run without it).")
+        lines.append("ℹ In the Flatpak, old FOMM script installers and the crash watch don't run (no Mono, and the "
+                     "sandbox can't see the game's process). The AppImage does both.")
     # The game folder must be reachable; inside the Flatpak a Steam library it wasn't given looks missing.
     want = ([m.data["game_dir"]] if m.ready else []) + (steam_libraries() if setupcheck.in_flatpak() else [])
     bad = setupcheck.unreachable(want)

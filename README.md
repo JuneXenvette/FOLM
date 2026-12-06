@@ -198,8 +198,11 @@ Built from `packaging/flatpak/` (`packaging/flatpak/build-local.sh --install`; o
 `flatpak run io.github.JuneXenvette.FOLM` (`--cli doctor` for the command line). It has access to your home
 folder, because FOLM's hard links need its folder and the game's in one place. A Steam library on another
 drive needs `flatpak override --user --filesystem=<library> io.github.JuneXenvette.FOLM` (`doctor` names it).
-The sandbox can't run the PC's Wine, Mono or bubblewrap or see the game's process, so Windows installer tools
-(the TTW installer), old FOMM script installers and the crash watch need the AppImage.
+Windows installers and tools (the TTW installer, patchers, xEdit, GECK) run with Proton's Wine in Flatpak's
+own sub-sandbox; 32-bit ones need Flatpak's 32-bit extension once
+(`flatpak install flathub org.freedesktop.Platform.Compat.i386//26.08`; `doctor` says when it's missing).
+Old FOMM script installers and the crash watch need the AppImage (no Mono in the sandbox, and it can't see
+the game's process).
 
 ### From source (for development)
 

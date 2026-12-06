@@ -868,7 +868,8 @@ class Manager:
             try:
                 cap = wintool.run(exe, tool, job, game_dir, list(others.values()),
                                   os.path.join(home(), "prefixes", "installer", "pfx"), wine, proton,
-                                  args=["-NoOggEnc2"] if ttw else [], in_game_folder=in_game, registry=reg, log=log)
+                                  args=["-NoOggEnc2"] if ttw else [], in_game_folder=in_game, registry=reg,
+                                  writes_game=not ttw, log=log)
                 os.makedirs(dest)
                 res = wintool.collect(cap, game_dir, dest, log=log)
             except wintool.ToolError as e:
@@ -1982,6 +1983,10 @@ class Manager:
                 raise FolmError(f"to run GECK, {e}")
             from .requires import LOADERS
             name = next((f for f in os.listdir(g) if f.lower() == LOADERS[self.game]), None)
+            try:                                    # Proton's wine, or wine64 without 32-bit support
+                wine = wintool.wine_for(wine, os.path.join(g, name) if name else exe)
+            except wintool.ToolError as e:
+                raise FolmError(f"to run GECK: {e}")
             cmd = [wine, name, "-editor"] if name else [wine, os.path.basename(exe)]   # with xNVSE / FOSE
             env = dict(os.environ, WINEPREFIX=os.path.join(self.data["prefix"], "pfx"), WINEDEBUG="-all")
             log("Opening GECK (close it when you're done; FOLM will collect what you saved)...")
@@ -2281,6 +2286,10 @@ class Manager:
                 wine, _ = wintool.find_wine(steam_roots(), steam_libraries())
             except wintool.ToolError as e:
                 raise FolmError(f"to run {info['name']}, {e}")
+            try:                                    # FNVEdit64 / xLODGenx64 run even without 32-bit support
+                wine = wintool.wine_for(wine, exe)
+            except wintool.ToolError as e:
+                raise FolmError(f"to run {info['name']}: {e}")
         if not self.deployed:
             self.deploy(log)
         mod_name = tools.OUTPUT_MOD[tool_id]

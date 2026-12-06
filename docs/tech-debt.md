@@ -44,6 +44,10 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ### Not tried in the real game yet / first guesses
 
+- **Windows installers and tools in the Flatpak have only run test programs** (2026-12-06; see
+  [flatpak-windows-tools.md](flatpak-windows-tools.md)). Next: the TTW installer, a BSA decompressor and
+  FNVEdit from the installed Flatpak. On ext4 the game copy for patchers is a real copy (several GB, with
+  a free-space check); a patcher that only touches a few files could copy just those instead.
 - **The memory gauge's warning levels are first guesses.** It now runs beside the real game (first
   reading: 1247 MB in use, with the Heap Replacer holding nearly all of the 4 GB in reserve). Warnings go
   by room left (4096 − in use): 600 MB "save soon", 300 MB "save now". Tune them on a session that gets

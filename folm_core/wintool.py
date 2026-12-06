@@ -14,6 +14,12 @@ How it stays safe and reversible:
     (not the game's), using Proton's Wine.
   * Drive O: in the tool's file dialogs is "FOLM output": anything saved there also becomes the mod
     (e.g. TTW's destination folder).
+
+Inside FOLM's Flatpak there is no bubblewrap and no nested user namespace (so no overlay). There the tool
+runs in Flatpak's own sub-sandbox (`flatpak-spawn --sandbox`, no network, only the exposed folders). A
+tool that only reads the game (the TTW installer) sees the real game folder read-only; one that changes
+it in place (BSA decompressors, patchers, ESM fixers) works on a copy (reflinked where the filesystem
+can, so instant and free), and what differs afterwards becomes the mod. See docs/flatpak-windows-tools.md.
 """
 
 import filecmp
@@ -63,6 +69,49 @@ def find_wine(steam_roots, libraries):
         return sys_wine, None
     raise ToolError("couldn't find Wine: install Proton in Steam (any game's Properties > Compatibility), "
                     "or your distro's wine package")
+
+
+def in_flatpak():
+    return os.path.exists("/.flatpak-info")
+
+
+def pe_bits(exe):
+    """32 or 64 for a Windows program, None if it isn't one."""
+    try:
+        with open(exe, "rb") as fh:
+            head = fh.read(4096)
+        off = int.from_bytes(head[0x3C:0x40], "little")
+        if head[:2] != b"MZ" or head[off:off + 4] != b"PE\0\0":
+            return None
+        machine = int.from_bytes(head[off + 4:off + 6], "little")
+    except (OSError, ValueError):
+        return None
+    return 64 if machine in (0x8664, 0xAA64) else 32 if machine == 0x14C else None
+
+
+def has_32bit():
+    """Can 32-bit Linux programs (Proton's `wine`) start here? In the Flatpak only with the runtime's
+    i386 extension (org.freedesktop.Platform.Compat.i386)."""
+    return os.path.exists("/lib/ld-linux.so.2")       # follows the link: broken without the extension
+
+
+NEED_32BIT = ("needs 32-bit support, which FOLM's Flatpak gets from Flatpak's 32-bit runtime extension. "
+              "Install it once with:  flatpak install flathub org.freedesktop.Platform.Compat.i386//26.08  "
+              "and start FOLM again.")
+
+
+def wine_for(wine, exe):
+    """The Wine program that can run `exe` here. Proton's `wine` is a 32-bit program that hands 64-bit .exe
+    files on to `wine64`; without 32-bit libraries it can't start at all, but `wine64` still runs 64-bit
+    tools (FNVEdit64, xLODGenx64). A 32-bit tool then has no way to run: ToolError says what's missing."""
+    if has_32bit():
+        return wine
+    w64 = os.path.join(os.path.dirname(wine), "wine64")
+    if pe_bits(exe) == 64 and os.access(w64, os.X_OK):
+        return w64
+    raise ToolError(f"{os.path.basename(exe)} is a 32-bit Windows program and "
+                    + (NEED_32BIT if in_flatpak() else "this system has no 32-bit libraries for Wine "
+                       "(install your distro's 32-bit Wine support, e.g. the i386 libc6 package)."))
 
 
 def win_path(p):
@@ -182,8 +231,49 @@ def sandbox_cmd(script, game_dir, upper, work, binds_rw, binds_ro):
     return ["unshare", "-rm", "--", "sh", "-c", mount, "sh", opts, game_dir] + bw
 
 
+def flatpak_sandbox_cmd(script, rw, ro, home):
+    """Flatpak's sub-sandbox: the same app and runtime, no network, and only the folders given."""
+    cmd = ["flatpak-spawn", "--sandbox", "--no-network", "--watch-bus",
+           "--sandbox-flag=share-display", "--sandbox-flag=share-gpu", "--sandbox-flag=share-sound",
+           f"--env=HOME={home}", "--env=WINEDEBUG=-all,err+module"]
+    for var in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "LANG"):
+        if os.environ.get(var):
+            cmd.append(f"--env={var}={os.environ[var]}")
+    cmd += [f"--sandbox-expose-path={p}" for p in rw]
+    cmd += [f"--sandbox-expose-path-ro={p}" for p in ro]
+    return cmd + ["sh", script]
+
+
+def copy_game(game_dir, dest, log=lambda *a: None):
+    """A working copy of the game folder for a tool that changes it in place (Flatpak: no overlay). Reflinked
+    where the filesystem can (btrfs, XFS: instant, no space used); else a real copy, if there's room."""
+    size = _tree_size(game_dir)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    probe = next((os.path.join(dp, f) for dp, _, fn in os.walk(game_dir) for f in fn), None)
+    reflink = False
+    if probe:
+        test = dest + ".reflink-test"
+        reflink = subprocess.run(["cp", "--reflink=always", probe, test], capture_output=True).returncode == 0
+        if os.path.lexists(test):
+            os.remove(test)
+    if not reflink:
+        free = shutil.disk_usage(os.path.dirname(dest)).free
+        if free < size + 1e9:
+            raise ToolError(f"this tool changes the game folder, so FOLM's Flatpak runs it on a copy of the game: "
+                            f"that needs {size / 1e9:.1f} GB free on the drive with FOLM's folder (about "
+                            f"{free / 1e9:.1f} GB free now). Free some space, or use FOLM's AppImage, which needs "
+                            "no copy.")
+        log(f"  copying the game folder for the tool to work on ({size / 1e9:.1f} GB; your real game isn't touched)")
+    r = subprocess.run(["cp", "-a", "--reflink=auto", game_dir, dest], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise ToolError("couldn't copy the game folder for the tool: " + (r.stderr.strip()[-300:] or "cp failed"))
+
+
 def available():
     """None if the sandbox can run here, else why not."""
+    if in_flatpak():
+        return None if shutil.which("flatpak-spawn") else \
+            "flatpak-spawn is missing from FOLM's Flatpak runtime, so Windows installers can't run sandboxed"
     for t in ("unshare", "bwrap"):
         if not shutil.which(t):
             return f"{t} is needed to run Windows installers safely (packages: util-linux, bubblewrap)"
@@ -193,15 +283,26 @@ def available():
 # ---------------------------------------------------------------- run + collect
 
 def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, args=(), in_game_folder=False,
-        registry=None, log=lambda *a: None):
-    """Run `exe` sandboxed. Returns the job's capture dirs: {"upper", "output", "tool_files"}."""
+        registry=None, writes_game=True, log=lambda *a: None):
+    """Run `exe` sandboxed. Returns the job's capture dirs: {"upper", "output", "tool_files"}.
+    writes_game=False: the tool only reads the game (TTW's installer); in the Flatpak it then sees the real
+    game folder read-only instead of a copy."""
     why = available()
     if why:
         raise ToolError(why)
+    flat = in_flatpak()
+    # real paths: a sandbox only sees the folders exposed to it, not links leading there (~/.steam/steam)
+    wine = wine_for(os.path.realpath(wine), exe)
+    proton_dir = os.path.realpath(proton_dir) if proton_dir else None
     upper, work, output = (os.path.join(job, d) for d in ("upper", "work", "output"))
-    for d in (upper, work, output):
+    for d in (output,) if flat else (upper, work, output):
         os.makedirs(d, exist_ok=True)
     ready_prefix(wine, prefix, log)
+    real_game, copy_of = game_dir, None
+    if flat and (writes_game or in_game_folder):
+        copy_game(game_dir, upper, log)              # the tool works on (and the mod is collected from) this
+        game_dir, copy_of = upper, real_game
+        registry = {k: (upper if v == real_game else v) for k, v in (registry or {}).items()}
 
     tool_files = set()
     run_dir = os.path.dirname(exe)
@@ -212,6 +313,8 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
                 rel = os.path.relpath(src, tool_dir)
                 dst = os.path.join(upper, rel)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
+                if os.path.lexists(dst):             # (Flatpak copy) the game's own file of that name
+                    os.remove(dst)
                 try:
                     os.link(src, dst)
                 except OSError:
@@ -244,7 +347,16 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
 
     ro = [p for p in other_games if os.path.isdir(p)] + ([proton_dir] if proton_dir else [])
     rw = [prefix, job] + ([tool_dir] if not in_game_folder else [])
-    cmd = sandbox_cmd(script, game_dir, upper, work, rw, ro)
+    if flat:
+        if copy_of is None:
+            ro.append(real_game)                     # read-only: a write to the real game is refused
+        if not proton_dir:
+            ro.append(os.path.dirname(os.path.dirname(wine)))
+        home = os.path.join(job, "home")
+        os.makedirs(home, exist_ok=True)
+        cmd = flatpak_sandbox_cmd(script, rw, ro, home)
+    else:
+        cmd = sandbox_cmd(script, game_dir, upper, work, rw, ro)
     log(f"  running {os.path.basename(exe)} with Wine (sandboxed: no network; your game folder is protected)")
     started = time.time()
     errf = os.path.join(job, "wine-output.txt")
@@ -277,14 +389,15 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
         pass
     remove_tree(work)
     err = (r.stderr or "").strip()
-    setup_err = [l for l in err.splitlines() if re.match(r"^(bwrap|unshare|mount|sh): ", l)]
+    setup_err = [l for l in err.splitlines() if re.match(r"^(bwrap|unshare|mount|sh|flatpak-spawn|Portal call failed)\b:?", l)]
     if r.returncode != 0 and setup_err:                 # the sandbox itself failed (not the tool)
         raise ToolError("couldn't set up the sandbox: " + setup_err[-1][:300])
     log(f"  {os.path.basename(exe)} finished after {int(time.time() - started)} s (exit code {r.returncode})")
     tail = [l for l in (r.stderr or "").splitlines() + (r.stdout or "").splitlines() if l.strip()][-8:]
     if r.returncode not in (0,) and tail:
         log("  Wine said: " + " | ".join(tail)[:600])
-    return {"upper": upper, "output": output, "tool_files": tool_files, "exit": r.returncode, "messages": tail}
+    return {"upper": upper, "output": output, "tool_files": tool_files, "exit": r.returncode, "messages": tail,
+            "copy_of": copy_of}
 
 
 def remove_tree(path):
@@ -341,6 +454,12 @@ def collect(cap, game_dir, dest, log=lambda *a: None):
         files += 1
 
     upper = cap["upper"]
+    if cap.get("copy_of"):                            # Flatpak: a whole copy, not an overlay's upper layer
+        for dp, _, fn in os.walk(game_dir):
+            for f in fn:
+                rel = os.path.relpath(os.path.join(dp, f), game_dir)
+                if not os.path.lexists(os.path.join(upper, rel)):
+                    deleted.append(rel)
     for dp, _, fn in os.walk(upper):
         for f in fn:
             src = os.path.join(dp, f)
@@ -351,6 +470,11 @@ def collect(cap, game_dir, dest, log=lambda *a: None):
             if rel in cap["tool_files"]:
                 continue                                 # the tool's own files, placed there to run it
             orig = os.path.join(game_dir, rel)
+            if cap.get("copy_of") and os.path.isfile(orig):
+                a, b = os.stat(orig), os.lstat(src)
+                if (a.st_size, a.st_mtime_ns) == (b.st_size, b.st_mtime_ns):
+                    unchanged += 1                       # the copy as made (cp -a keeps the times)
+                    continue
             if os.path.isfile(orig) and os.path.getsize(orig) == os.path.getsize(src) \
                     and filecmp.cmp(orig, src, shallow=False):
                 unchanged += 1                           # rewritten with the same contents
