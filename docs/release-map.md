@@ -1,10 +1,11 @@
-# Release map (user, 2026-11-28)
+# Release map (user, 2026-11-28; changed 2026-12-06)
 
 The order things go public in. It decides what we work on: whatever the next release needs comes first.
 
 | # | Release | Where | Needs | Deadline |
 |---|---|---|---|---|
-| 1 | **Second Wind, soft launch (alpha/beta)** | Nexus + GitHub | the Second Wind tool (the FPS/memory log) only, marked alpha/beta, credit to NVHR up front. The heap add-on comes later, once the tool has gathered enough data (user, 2026-11-28) | **end of December (2026-12-31)** |
+| 0 | **FOLM, squared off** | GitHub + Nexus + Flathub | open bugs and tech debt done ([tech-debt.md](tech-debt.md)); what's built tried in the real game (Flatpak Windows tools: FNVEdit, TTW installer); the background refresh | first (user, 2026-12-06) |
+| 1 | **Second Wind, soft launch (alpha/beta)** | Nexus + GitHub | the Second Wind tool (the FPS/memory log) only, marked alpha/beta, credit to NVHR up front. The heap add-on comes later, once the tool has gathered enough data (user, 2026-11-28) | pushed back, no date (was 2026-12-31; user, 2026-12-06) |
 | 2 | **CoreOut** | Nexus | Second Wind (early release) and TTW as requirements; one full test session (CHECKLIST); the perk rework; a plain mod list and Stewie settings on the page | when finished |
 | 3 | **GrimOut** | LoversLab | CoreOut | when finished |
 
