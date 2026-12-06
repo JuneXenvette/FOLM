@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -270,6 +271,53 @@ class Deploy(Temp):
         self.assertEqual(self.read("Meshes/Rock.nif"), b"mod A")
         deploy.undeploy(self.manifest, log=lambda *a: None)
         self.assertEqual(self.read("Meshes/Rock.nif"), b"vanilla")
+
+    def test_undeploy_cut_off_after_restoring_game_files_does_not_catch_them(self):
+        """Seen 2026-11-23: an undeploy stopped after it put the game's originals back but before it
+        removed the manifest. The next deploy took vanilla FalloutNV.esm for a changed file and caught
+        it into Overwrite, where it beat TTW's copy."""
+        self.write("game/Data/FalloutNV.esm", b"vanilla master")
+        self.write("mods/TTW/FalloutNV.esm", b"ttw master")
+        over = os.path.join(self.tmp, "mods", "Overwrite")
+        self.run_deploy(["TTW", "A"])
+        with open(self.manifest) as fh:
+            m = json.load(fh)
+        for r in m["files"]:                         # what the cut-off undeploy had done
+            os.remove(r["target"])
+        for b in m["backups"]:
+            os.rename(b["backup"], b["target"])
+        deploy.deploy(self.game, self.data, self.mods, ["TTW", "A"], self.manifest, self.backup,
+                      log=lambda *a: None, overwrite_dir=over)
+        self.assertFalse(os.path.exists(os.path.join(over, "FalloutNV.esm")))
+        self.assertEqual(self.read("FalloutNV.esm"), b"ttw master")
+        deploy.undeploy(self.manifest, log=lambda *a: None, overwrite_dir=over)
+        self.assertEqual(self.read("FalloutNV.esm"), b"vanilla master")
+
+    def test_deploy_stopped_half_way_is_recovered_from_its_journal(self):
+        """FOLM killed mid-deploy (no chance to write the manifest): the journal still tells the next run
+        which files were ours, so none of them is caught into Overwrite or backed up as a game file."""
+        over = os.path.join(self.tmp, "mods", "Overwrite")
+        real_save, real_remove = deploy._save, os.remove
+        calls = []
+
+        def killed_save(path, m):                    # the final save never happens
+            calls.append(1)
+            if len(calls) == 1:
+                real_save(path, m)
+        deploy._save = killed_save
+        try:
+            with mock.patch("folm_core.deploy.os.remove",
+                            side_effect=lambda p: None if p.endswith(".journal") else real_remove(p)):
+                self.run_deploy(["A", "B"])
+        finally:
+            deploy._save = real_save
+        self.assertTrue(os.path.exists(self.manifest + ".journal"))
+        self.run_deploy(["A"])
+        deploy.undeploy(self.manifest, log=lambda *a: None, overwrite_dir=over)
+        self.assertFalse(os.path.exists(over))
+        self.assertEqual(self.read("Meshes/Rock.nif"), b"vanilla")
+        self.assertFalse(os.path.exists(os.path.join(self.data, "A.esp")))
+        self.assertFalse(os.path.exists(self.manifest + ".journal"))
 
     def test_redeploy_changes_order(self):
         self.run_deploy(["A", "B"])
@@ -546,6 +594,23 @@ class InstallerKinds(Temp):
         name, r = self.m.install(z, "Presets")
         self.assertTrue(os.path.exists(os.path.join(self.m.mods_dir, "Presets", "RaceMenuPresets", "rosa.preset")))
 
+    def test_optional_folders_are_left_out(self):
+        """Vegas Shaders ships 'Optional - ...' folders beside its real files: they don't go into Data.
+        OptionalMods is a real Data folder and stays."""
+        z = self.zip("shaders.zip", {"Shaders/a.pso": "x", "Optional - Author's settings/x.ini": "y",
+                                     "OptionalMods/m.esp": "m"})
+        name, r = self.m.install(z, "Shaders")
+        d = os.path.join(self.m.mods_dir, "Shaders")
+        self.assertEqual(sorted(os.listdir(d)), ["OptionalMods", "Shaders"])
+        self.assertTrue(any("Optional - Author's settings" in w for w in r["warnings"]))
+
+    def test_second_data_folder_inside_data_is_left_out(self):
+        """Delilah's archive: Data/ and an older Data/data/ copy. Only the top one is installed."""
+        z = self.zip("delilah.zip", {"Data/Delilah.esp": "new", "Data/data/Delilah.esp": "old"})
+        name, r = self.m.install(z, "Delilah")
+        self.assertEqual(os.listdir(os.path.join(self.m.mods_dir, "Delilah")), ["Delilah.esp"])
+        self.assertTrue(any("second data/" in w for w in r["warnings"]))
+
     def test_bare_plugin_installs_as_a_mod(self):
         """Some sites offer an update as just the .esp: it installs as a mod of its own."""
         esp = os.path.join(self.tmp, "Quest Mod.esp")
@@ -577,13 +642,27 @@ class InstallerKinds(Temp):
         v3 = self.zip("My Mod v3.zip", {"Data/a.esp": "v3"})
         self.assertEqual([(k, x["name"]) for k, _, x in self.m.find_duplicates(v3, "My Mod v3")],
                          [("version", "My Mod v2")])
-        self.m.install(v3, "My Mod v3")                   # default choice: Update, in place
+        self.m.install(v3, "My Mod v3")                   # default choice: Update, in place, new name
         names = [x["name"] for x in self.m.mods()]
-        self.assertEqual(names, ["Other", "My Mod v2", "Last"])
-        self.assertFalse(self.m.mod("My Mod v2")["enabled"])
-        with open(os.path.join(self.m.mods_dir, "My Mod v2", "a.esp")) as fh:
+        self.assertEqual(names, ["Other", "My Mod v3", "Last"])
+        self.assertFalse(self.m.mod("My Mod v3")["enabled"])   # its on/off state is kept
+        self.assertFalse(os.path.exists(os.path.join(self.m.mods_dir, "My Mod v2")))
+        with open(os.path.join(self.m.mods_dir, "My Mod v3", "a.esp")) as fh:
             self.assertEqual(fh.read(), "v3")
         self.assertEqual(self.m.find_duplicates(self.zip("Unrelated 2.0.zip", {"Data/u.esp": "u"}), "Unrelated"), [])
+
+    def test_renaming_a_deployed_mod_keeps_undeploy_clean(self):
+        """The folder rename and the deploy record change together: undeploy still removes the mod's
+        files instead of keeping them in the game as the user's own."""
+        self.m.install(self.zip("Old.zip", {"Data/old.esp": "x"}), "Old Name")
+        self.m.deploy(log=lambda *a: None)
+        self.m.rename_mod("Old Name", "New Name")
+        self.assertEqual([x["name"] for x in self.m.mods()], ["New Name"])
+        data = os.path.join(self.m.data["game_dir"], "Data")
+        self.assertTrue(os.path.exists(os.path.join(data, "old.esp")))
+        self.m.undeploy(log=lambda *a: None)
+        self.assertFalse(os.path.exists(os.path.join(data, "old.esp")))
+        self.assertEqual(self.m.overwrite_count(), 0)
 
     def test_update_of_a_deployed_mod_reaches_the_game(self):
         """Updating a deployed mod, then deploying: the game gets the new files, and the old version's
@@ -1048,6 +1127,21 @@ mods:
         self.assertEqual(modlist.parse_download("TTW Fallout 3 LOD 90327 1.7.3 2026-07-21T13-55Z CzdhDYBt(1).7z"),
                          ("TTW Fallout 3 LOD", 90327))
         self.assertEqual(modlist.parse_download("Loose.zip"), ("Loose", None))
+
+    def test_browser_second_copy_gives_way_to_the_original(self):
+        """'file (1).zip' next to 'file.zip': the list takes the original, even when the copy is newer."""
+        from folm_core import modlist
+        d = os.path.join(self.tmp, "dl2")
+        os.makedirs(d)
+        for i, name in enumerate(("Quiet Mod-300-1-0.zip", "Quiet Mod-300-1-0 (1).zip")):
+            p = os.path.join(d, name)
+            with zipfile.ZipFile(p, "w") as zf:
+                zf.writestr("Quiet.esp", "q")
+            os.utime(p, (1600000000 + i, 1600000000 + i))
+        lst = modlist.parse("mods:\n  - file: Quiet Mod\n    nexus: 300\n")
+        self.assertEqual(os.path.basename(modlist.find(lst, d)[0]), "Quiet Mod-300-1-0.zip")
+        os.remove(os.path.join(d, "Quiet Mod-300-1-0.zip"))             # only the copy: it's used
+        self.assertEqual(os.path.basename(modlist.find(lst, d)[0]), "Quiet Mod-300-1-0 (1).zip")
 
     def test_bad_lists_say_why(self):
         from folm_core import modlist

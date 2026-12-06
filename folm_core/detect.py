@@ -41,6 +41,12 @@ SOURCE_EXTS = (".c", ".cpp", ".cc", ".h", ".hpp", ".sln", ".vcproj", ".vcxproj",
 BAIN_DIR_RE = re.compile(r"^\d{2,3}\s")
 
 
+def _optional_dir(low):
+    """'Optional - Author's settings/' and the like: extras the player copies in by hand, not game folders
+    (Vegas Shaders). OptionalMods is a real Data folder."""
+    return low.startswith("optional") and low not in DATA_DIRS
+
+
 # ---------------------------------------------------------------- reading file lists
 
 def list_archive(path):
@@ -204,7 +210,8 @@ def classify(files, dirs, source_name=""):
         data_root = None
         if "data" in kids and is_dir(dirs, prefix, kids["data"]):
             data_root = pre + kids["data"]                # archive mirrors the game folder
-            root_level = [v for k, v in kids.items() if k != "data" and not k.endswith(DOC_EXTS)]
+            root_level = [v for k, v in kids.items() if k != "data" and not k.endswith(DOC_EXTS)
+                          and not (_optional_dir(k) and is_dir(dirs, prefix, v))]
             r["game_root_files"] = sorted(root_level)
         elif any(k in DATA_DIRS for k in kids) or any(k.endswith(DATA_FILE_EXTS) for k in kids):
             data_root = prefix
@@ -223,6 +230,19 @@ def classify(files, dirs, source_name=""):
     if r["data_root"] is not None:
         dk = children(files, dirs, r["data_root"])
         r["plugins"] = sorted(v for k, v in dk.items() if k.endswith(PLUGIN_EXTS))
+        # Folders that would land in Data but the game never reads, left out when the mod has real files
+        # beside them: "Optional ..." extras, and a stray second data/ (an older copy packed inside Data/).
+        if r["type"] in ("data", "data+game-root"):
+            real = any(k in DATA_DIRS or k.endswith(DATA_FILE_EXTS) for k in dk)
+            dpre = (r["data_root"] + "/") if r["data_root"] else ""
+            skip = [v for k, v in dk.items() if real and is_dir(dirs, r["data_root"], v)
+                    and (_optional_dir(k) or k == "data")]
+            if skip:
+                r["skip"] = sorted(skip)
+                for v in r["skip"]:
+                    why = ("a second data/ folder inside the mod's Data (an older copy); the top one is used"
+                           if v.lower() == "data" else "extras to copy in by hand; the game doesn't read this folder")
+                    r["warnings"].append(f"left out {dpre}{v}/: {why}")
 
     # An installer or patcher program with its files (e.g. Patcher.exe + patch data, BSA Decompressor)
     if r["type"] == "unknown" and any(f.endswith(".exe") for f in low_files):

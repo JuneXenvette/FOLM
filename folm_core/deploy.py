@@ -103,6 +103,66 @@ def exists_ci(base, rel):
     return cur
 
 
+# ---------------------------------------------------------------- manifest + journal
+#
+# A deploy records every placed file and every backed-up game file in a journal next to the manifest
+# (one JSON line each) as it goes, and folds it into the manifest at the end. If FOLM is stopped
+# half-way, the next deploy, undeploy or catch folds the journal in first, so no file FOLM placed is
+# later taken for one the game made (and caught into Overwrite, or backed up as an original).
+
+def _journal(manifest_path):
+    return manifest_path + ".journal"
+
+
+def _save(manifest_path, m):
+    os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
+    tmp = manifest_path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(m, fh, indent=1)
+    os.replace(tmp, manifest_path)
+
+
+def recover(manifest_path):
+    """Fold a stopped deploy's journal into its manifest. Returns how many entries were recovered."""
+    j = _journal(manifest_path)
+    if not os.path.exists(j):
+        return 0
+    if not os.path.exists(manifest_path):
+        os.remove(j)
+        return 0
+    with open(manifest_path) as fh:
+        m = json.load(fh)
+    at = {r["target"]: i for i, r in enumerate(m["files"])}
+    have_bak = {b["target"] for b in m["backups"]}
+    n = 0
+    with open(j) as fh:
+        for line in fh:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue                          # the line being written when it stopped
+            if "file" in e:
+                r = e["file"]
+                if r["target"] in at:
+                    m["files"][at[r["target"]]] = r
+                else:
+                    at[r["target"]] = len(m["files"])
+                    m["files"].append(r)
+                n += 1
+            elif "backup" in e and e["backup"]["target"] not in have_bak:
+                m["backups"].append(e["backup"])
+                have_bak.add(e["backup"]["target"])
+                n += 1
+    _save(manifest_path, m)
+    os.remove(j)
+    return n
+
+
+def _restored_originals(m):
+    """Targets whose backed-up game file is back in place (an undeploy got that far)."""
+    return {b["target"] for b in m.get("backups", []) if not os.path.lexists(b["backup"])}
+
+
 # ---------------------------------------------------------------- overwrite catcher
 
 def find_strays(m):
@@ -114,7 +174,9 @@ def find_strays(m):
     """
     game_dir = m["game_dir"]
     baseline = set(m.get("baseline", []))
-    ours = {os.path.relpath(r["target"], game_dir).replace(os.sep, "/") for r in m["files"]}
+    restored = _restored_originals(m)
+    ours = {os.path.relpath(t, game_dir).replace(os.sep, "/") for t in
+            [r["target"] for r in m["files"]] + list(restored)}
     data_name = (m.get("data_dir_name") or "Data").lower() + "/"
     # Log files outside Data (game folder, its logs/ subfolder) are written every launch: leave them.
     new = sorted(p for p in walk_rel(game_dir) - baseline - ours
@@ -122,6 +184,8 @@ def find_strays(m):
     changed = []
     for r in m["files"]:
         t, s = r["target"], r["source"]
+        if t in restored:
+            continue                   # the original game file, put back by an undeploy that was cut off
         if os.path.lexists(t) and os.path.exists(s) and r["how"] == "link" and not os.path.samefile(t, s):
             changed.append(r)
     return new, changed
@@ -129,6 +193,7 @@ def find_strays(m):
 
 def catch(manifest_path, overwrite_dir, log=print):
     """Move stray files into the Overwrite mod so the game folder stays clean."""
+    recover(manifest_path)
     if not os.path.exists(manifest_path):
         return 0
     with open(manifest_path) as fh:
@@ -157,8 +222,7 @@ def catch(manifest_path, overwrite_dir, log=print):
         shutil.move(r["target"], d)
         m["files"].remove(r)
         moved += 1
-    with open(manifest_path, "w") as fh:
-        json.dump(m, fh, indent=1)
+    _save(manifest_path, m)
     if moved:
         log(f"Overwrite: caught {len(new)} new and {len(changed)} changed file(s) -> {overwrite_dir}")
     return moved
@@ -170,6 +234,7 @@ def forget_mod(manifest_path, mod):
     match its source and the next deploy would take it for the user's own edit and catch it into
     Overwrite, where it would win over the new version. Files the user really changed are left alone.
     Returns how many were removed."""
+    recover(manifest_path)
     if not os.path.exists(manifest_path):
         return 0
     with open(manifest_path) as fh:
@@ -185,9 +250,26 @@ def forget_mod(manifest_path, mod):
             keep.append(r)
     if removed:
         m["files"] = keep
-        with open(manifest_path, "w") as fh:
-            json.dump(m, fh, indent=1)
+        _save(manifest_path, m)
     return removed
+
+
+def rename_mod(manifest_path, old_dir, new_dir, old, new):
+    """A staged mod's folder was renamed: point its deployed files at the new folder, so undeploy still
+    knows them as FOLM's (a rename keeps the hard links, so nothing in the game folder changes)."""
+    recover(manifest_path)
+    if not os.path.exists(manifest_path):
+        return 0
+    with open(manifest_path) as fh:
+        m = json.load(fh)
+    n = 0
+    for r in m["files"]:
+        if r["mod"] == old and (r["source"] + os.sep).startswith(old_dir + os.sep):
+            r["mod"], r["source"] = new, new_dir + r["source"][len(old_dir):]
+            n += 1
+    if n:
+        _save(manifest_path, m)
+    return n
 
 
 # ---------------------------------------------------------------- conflicts
@@ -225,6 +307,7 @@ def conflicts(game_dir, data_dir, mods_dir, enabled_mods, baseline=None):
 def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir, log=print,
            overwrite_dir=None):
     """Deploy enabled mods (in order). Undeploys any previous deployment first."""
+    recover(manifest_path)
     if os.path.exists(manifest_path):
         undeploy(manifest_path, log=lambda *a: None, overwrite_dir=overwrite_dir)
 
@@ -233,6 +316,13 @@ def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir
     data_res, root_res = CaseResolver(data_dir), CaseResolver(game_dir)
     ours = {}            # target -> index in manifest["files"]
     stats = {"link": 0, "copy": 0, "replaced": 0, "overrode_game": 0}
+    _save(manifest_path, manifest)                    # the baseline, before anything moves
+    jfh = open(_journal(manifest_path), "w")
+
+    def note(kind, entry):
+        jfh.write(json.dumps({kind: entry}) + "\n")
+        jfh.flush()
+
     try:
         for mod in enabled_mods:
             mdir = os.path.join(mods_dir, mod)
@@ -260,6 +350,7 @@ def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir
                     else:
                         os.rename(dst, bak)
                     manifest["backups"].append({"target": dst, "backup": bak})
+                    note("backup", manifest["backups"][-1])
                     stats["overrode_game"] += 1
                     entry = None
                 else:
@@ -273,10 +364,11 @@ def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir
                 else:
                     ours[dst] = len(manifest["files"])
                     manifest["files"].append(rec)
-    finally:
-        os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
-        with open(manifest_path, "w") as fh:
-            json.dump(manifest, fh, indent=1)
+                note("file", rec)
+    finally:                                  # finished or an error: the manifest holds it all
+        jfh.close()
+        _save(manifest_path, manifest)
+        os.remove(_journal(manifest_path))
     log(f"Deployed {len(manifest['files'])} files from {len(enabled_mods)} mod(s): "
         f"{stats['link']} hard-linked, {stats['copy']} copied, "
         f"{stats['replaced']} conflicts won by a later mod, {stats['overrode_game']} game files backed up.")
@@ -288,6 +380,7 @@ def undeploy(manifest_path, log=print, overwrite_dir=None):
 
     With overwrite_dir, stray files are caught into the Overwrite mod first.
     """
+    recover(manifest_path)
     if not os.path.exists(manifest_path):
         log("Nothing is deployed.")
         return
@@ -314,12 +407,16 @@ def undeploy(manifest_path, log=print, overwrite_dir=None):
             removed += 1
         else:
             kept.append(t)               # changed since deploy: never delete the user's work
+    # Each phase is saved, so an undeploy cut off half-way leaves a manifest that tells the truth.
+    tidy = list(m["files"])
+    m["files"] = [r for r in m["files"] if r["target"] in kept]
+    _save(manifest_path, m)
     for b in reversed(m["backups"]):
         if os.path.lexists(b["backup"]) and not os.path.lexists(b["target"]):
             os.makedirs(os.path.dirname(b["target"]), exist_ok=True)
             os.rename(b["backup"], b["target"])
     # tidy folders the deployment created and left empty
-    for rec in sorted(m["files"], key=lambda r: -r["target"].count("/")):
+    for rec in sorted(tidy, key=lambda r: -r["target"].count("/")):
         d = os.path.dirname(rec["target"])
         while d.startswith(m["game_dir"]) and d != m["game_dir"]:
             try:

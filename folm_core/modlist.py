@@ -52,6 +52,11 @@ class ListError(Exception):
     pass
 
 
+def _undup(base):
+    """'file (1).7z' -> 'file.7z' (a browser's name for a second download of the same file)."""
+    return re.sub(r"\s?\(\d+\)(\.\w+)$", r"\1", base)
+
+
 def _norm(s):
     return re.sub(r"[^a-z0-9]", "", str(s).lower())
 
@@ -176,6 +181,10 @@ def find(lst, folder):
         hits = [p for p, title, nid in parsed
                 if p not in claimed and _norm(title) == want and (e["nexus"] is None or nid in (None, e["nexus"]))
                 and (not e.get("match") or fnmatch.fnmatch(os.path.basename(p).lower(), e["match"].lower()))]
+        # a browser's second copy ("file (1).7z") gives way to the original when both are there
+        names = {os.path.basename(p) for p in hits}
+        hits = [p for p in hits if _undup(os.path.basename(p)) == os.path.basename(p)
+                or _undup(os.path.basename(p)) not in names] or hits
         # a file with the right Nexus id beats one without; then the newest download
         hits.sort(key=lambda p: (parse_download(p)[1] == e["nexus"], os.path.getmtime(p)), reverse=True)
         if hits:

@@ -88,7 +88,9 @@ def cmd_install(a, m):
     print(f"{os.path.basename(a.archive)}: {r['type']}")
     for w in r.get("warnings", []):
         print(f"  ! {w}")
-    print(f"  staged as {name!r} (enabled in profile {m.active!r}). Run 'folm.py deploy'.")
+    entry = next((x for x in m.mods() if x["name"] == name), None)
+    state = "enabled" if entry is None or entry.get("enabled") else "disabled"
+    print(f"  staged as {name!r} ({state} in profile {m.active!r}). Run 'folm.py deploy'.")
 
 
 def cmd_add(a, m):

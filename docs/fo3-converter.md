@@ -54,3 +54,44 @@ document is our own summary of those facts; read the original for the full guide
 
 Not automated yet (manual per guidelines): crafting → recipe system, companion rework,
 weapon animations, sound/acoustic differences, collision materials.
+
+## Plan (2026-11-23, moved from tech-debt.md)
+
+Status 2026-12-06: `fo3convert.py` converts a plugin's own records, rebases kept overrides on TTW's
+record and swaps FOSE opcodes for xNVSE twins; `folm.py convert-check PLUGIN` reports what a plugin
+needs. Not yet: the "Convert Fallout 3 mod" button in the Mods tab, installing the result as a mod,
+and the FOSE Bridge.
+
+One of FOLM's goals: bring Fallout 3 mods into New Vegas and TTW. Load a Fallout 3 mod (archive,
+`.esp` or `.esm`), FOLM converts it in seconds, installs the result as a new mod and reports what it
+couldn't convert and why. It belongs in the Mods tab ("Convert Fallout 3 mod").
+
+1. **Items** (armor, clothes, weapons, ammo). Header to 1.34 with TTW's master list (TTW keeps
+   `Fallout3.esm` and its FormIDs, so references only get their master index renumbered); WEAP `DNAM`
+   136 → 204 bytes with New Vegas defaults taken from a similar vanilla gun; ARMO gains Damage
+   Threshold; Fallout 3 ammo remapped to TTW's New Vegas ammo. Meshes and textures copy as they are.
+   Skip files that would overwrite something already installed. First test: Gun Runners for Fallout 3
+   (Nexus fallout3 27789, in ~/Downloads): carry over only the ~9 guns TTW lacks (Lewis SMG, M1 Garand
+   ±scope, Waste Sweeper, Honey Badger, Raider Carbine, M1 Thompson, B.A.R., M1911, Laser RCW GRA
+   variant), and add them to Lucky Harith's stock on TTW's own record instead of carrying the mod's
+   FO3-format override.
+2. **Scripts with vanilla commands only.** Remap their references (`SCRO`) and keep the bytecode.
+3. **FOSE commands.** A scanner reads FOSE's and xNVSE's published command tables and lists, per
+   mod, which commands match. The converter swaps each FOSE opcode for its twin in place (same
+   2-byte size, so no jump offsets move and no recompiling), only where the parameter lists match.
+   A shared, editable mapping table says per FOSE command: `same` / `rename` (another plugin's
+   command, e.g. JIP LN, added as a requirement) / `bridge` / `none` (reported).
+4. **FOSE Bridge**, only for `bridge` entries real mods need: a small xNVSE plugin (DLL, like Second
+   Wind) that adds the missing FOSE commands, written in New Vegas terms, under its own opcode range.
+   A public release needs an opcode range from the xNVSE team; a temporary one is fine for testing.
+   Not a runtime translator: FOSE and xNVSE both number from 0x1400 for different commands, so a
+   runtime bridge would have to hook the script interpreter. If it works out, ship the Bridge with
+   FOLM, deployed when a converted mod needs it (like the low-memory script).
+
+Rule (decided 2026-11-16): the converter is entirely FOLM's own, with no TTW Conversion Package,
+xEdit scripts or TTWConversion.csv. The FO3 → TTW FormID remap (ammo and anything else TTW moved) is
+derived from the player's own original Fallout 3 masters compared with their TTW-built ones. TTW's
+public guidelines may be used as a credited source of facts only.
+
+Can't be converted: commands from a mod's own FOSE plugin (e.g. `JoshNZFOSE.dll` in Animated
+Prostitution for Fallout 3). The report names them, so it's clear how much hand work is left.

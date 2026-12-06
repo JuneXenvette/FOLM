@@ -337,6 +337,33 @@ class Manager:
             self.save()
         return hits
 
+    def rename_mod(self, old, new, log=_quiet):
+        """Rename a staged mod: its folder, every profile's entry and the deploy record, in one step."""
+        self.need()
+        entry = self.mod(old)
+        old = entry["name"]
+        new = new.strip()
+        if not new or "/" in new or new in (".", ".."):
+            raise FolmError(f"{new!r} can't be a mod name.")
+        if new == old:
+            return old
+        src, dst = os.path.join(self.mods_dir, old), os.path.join(self.mods_dir, new)
+        if os.path.exists(dst) and new.lower() != old.lower():
+            raise FolmError(f"A mod called {new!r} is already staged.")
+        if os.path.isdir(src):
+            os.rename(src, dst)
+        dep.rename_mod(self.manifest, src, dst, old, new)
+        for p in self.data["profiles"].values():
+            for x in p["mods"]:
+                if x["name"] == old:
+                    x["name"] = new
+            for h in p.get("handled", []):
+                if h.get("by") == old:
+                    h["by"] = new
+        self.save()
+        log(f"  renamed '{old}' to '{new}'")
+        return new
+
     def _free_name(self, name):
         n, i = name, 2
         while os.path.exists(os.path.join(self.mods_dir, n)):
@@ -399,6 +426,8 @@ class Manager:
             result = self._install(archive, name, chooser, log, detected=r or None)
         else:
             result = self._replace(replace, archive, chooser, log, detected=r or None)
+            if name and name != result[0]:          # an update asked for a new name ("My Mod v3")
+                result = (self.rename_mod(result[0], name, log), result[1])
         entry = next((x for x in self.cur["mods"] if x["name"] == result[0]), None)
         if entry is not None:
             entry["source_fp"] = self.file_fingerprint(archive)
@@ -512,7 +541,7 @@ class Manager:
                 for item in os.listdir(src):
                     if r["type"] == "data+game-root" and item in r["game_root_files"] and r["data_root"] == "":
                         continue
-                    if item.lower() == "fomod":          # installer metadata, not game files
+                    if item.lower() == "fomod" or item in r.get("skip", ()):   # installer metadata, extras
                         continue
                     shutil.move(os.path.join(src, item), dest)
             if r["game_root_files"]:

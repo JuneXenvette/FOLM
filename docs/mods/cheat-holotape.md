@@ -186,3 +186,23 @@ Items -> Fallout 3 / New Vegas / Mods (then which mod) -> branch -> category -> 
 2. Items (all branches, quantities) and Character.
 3. Quest debugger, plus FOLM's deploy-time stage list.
 4. Karma & reputation, weather, teleport, tools.
+
+## Requests (moved from docs/tech-debt.md, 2026-12-06)
+
+### Perk page QoL (user, 2026-11-26, later)
+- Sort perks into groups: Companion, Challenge, Fallout 3 (TTW), New Vegas, DLC, Mods (by the perk's plugin), etc.
+- Show each perk's description, and if possible its icon, like the game's perk window. JIP's GetDescription gives the
+  text; the icon path is on the perk record (check what MCM Extender can draw: text for sure, images maybe).
+- Reputation page: add "Make friendly / Make hostile" per faction (SetAlly/SetEnemy PlayerFaction <faction> 1 1, then
+  StopCombat on nearby members). Fame/infamy alone doesn't change hostility: Powder Gangers outside NCRCF are hostile
+  by faction (PowderGangerFactionNV, GoodspringsPowderGangFaction, NCRCF*, Vault19PowderGangerFaction). User report 2026-11-26.
+
+- **Cheat Terminal: find other mods' items quickly (user, 2026-11-28).** Item lists are one long sequence: scroll to
+  the bottom, not there, scroll up, Next, repeat. Group items by the plugin that adds them (a "From mod" page
+  listing mods, then that mod's items by category), plus a sort by name, so a mod's items are two clicks away.
+
+- **Friday 2026-12-04: Cheat Terminal rework (user, 2026-11-30).** Separate content fully (base games, DLC, each
+  mod family; Sexout on its own until GrimOut and CoreOut are split) and rethink how it loads items: today every
+  page rescans every loaded form, and broken outfits from mods that aren't installed (missing meshes/textures)
+  show up like any other. Stopgap 2026-11-30: Source = "Sexout" (plugins starting with "Sexout"), no longer in
+  "Other mods". List of broken Sexout outfits: ~/FOLM-personal/sexout-broken-outfits-2026-11-30.txt.
