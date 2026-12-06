@@ -2440,7 +2440,8 @@ class Manager:
         """Write NVForever's plugin list in this profile's load order. Nothing is linked or copied."""
         from . import nvforever
         rows, problems = self.plugin_order()
-        path = nvforever.write_plugins([(n, on) for n, on, _, _ in rows])
+        off = [f for mod in self.mods() if not mod["enabled"] for f in self.mod_plugins(mod["name"])]
+        path = nvforever.write_plugins([(n, on) for n, on, _, _ in rows], managed=off)
         if nvforever.ensure_game_path(self.data["game_dir"]):
             log(f"NVForever had no settings yet: pointed it at {self.data['game_dir']}.")
         active = [n for n, on, _, _ in rows if on]

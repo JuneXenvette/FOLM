@@ -103,15 +103,16 @@ def parse(text):
     return out
 
 
-def render(rows, existing=()):
+def render(rows, existing=(), managed=()):
     """The list FOLM writes: `rows` [(name, active)] in FOLM's load order, then any plugin in the `existing`
-    list that FOLM doesn't know, as it was (on or off), so NVForever's own Mods page keeps its choices."""
-    known = {n.lower() for n, _ in rows}
+    list that FOLM doesn't know, as it was (on or off), so NVForever's own Mods page keeps its choices.
+    `managed`: plugins of FOLM's own mods that are turned off; they leave the list instead of being kept."""
+    known = {n.lower() for n, _ in rows} | {n.lower() for n in managed}
     keep = [(n, a) for n, a in existing if n.lower() not in known]
     return HEADER + "".join(("*" if a else "") + n + "\n" for n, a in [*rows, *keep])
 
 
-def write_plugins(rows, nvf_home=None):
+def write_plugins(rows, nvf_home=None, managed=()):
     """Write NVForever's plugins.txt from FOLM's load order. The first time FOLM writes over a list it
     didn't write, that list is kept as plugins.txt.folm-backup. Returns the file's path."""
     nvf_home = nvf_home or home()
@@ -128,7 +129,7 @@ def write_plugins(rows, nvf_home=None):
     os.makedirs(nvf_home, exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(render(rows, existing))
+        fh.write(render(rows, existing, managed))
     os.replace(tmp, path)
     return path
 

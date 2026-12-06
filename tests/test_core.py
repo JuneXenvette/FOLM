@@ -1347,6 +1347,13 @@ class NVForever(Temp):
         nvforever.write_plugins([("FalloutNV.esm", True)], home)    # FOLM's own list: no new backup
         self.assertIn("NVForever's own", open(own + ".folm-backup").read())
 
+    def test_turned_off_mods_plugins_leave_the_list(self):
+        from folm_core import nvforever
+        home = os.path.join(self.tmp, "nvf-home2")
+        own = self.write("nvf-home2/plugins.txt", "*FalloutNV.esm\n*Mine.esp\n*OwnPage.esp\n")
+        nvforever.write_plugins([("FalloutNV.esm", True)], home, managed=["mine.ESP"])
+        self.assertEqual(nvforever.parse(open(own).read()), [("FalloutNV.esm", True), ("OwnPage.esp", True)])
+
     def test_existing_settings_are_never_changed(self):
         from folm_core import nvforever
         ini = self.write("nvf-home/nvforever.ini", "[Game]\nPath=/elsewhere\n")
