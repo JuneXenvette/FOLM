@@ -1354,6 +1354,21 @@ class NVForever(Temp):
         nvforever.write_plugins([("FalloutNV.esm", True)], home, managed=["mine.ESP"])
         self.assertEqual(nvforever.parse(open(own).read()), [("FalloutNV.esm", True), ("OwnPage.esp", True)])
 
+    def test_enabled_mods_are_linked_into_nvforevers_mods_folder(self):
+        from folm_core import nvforever
+        mods = os.path.join(self.tmp, "folm-mods")
+        for n in ("On", "Off", "Clash"):
+            os.makedirs(os.path.join(mods, n))
+        home = os.path.join(self.tmp, "nvf-home3")
+        nvf_mods = os.path.join(home, "mods")
+        os.makedirs(os.path.join(nvf_mods, "Clash"))                    # a real folder of NVForever's own
+        os.makedirs(os.path.join(nvf_mods, "Own"))
+        self.assertEqual(nvforever.link_mods(mods, ["On", "Off", "Clash"], home), (["Off", "On"], ["Clash"]))
+        self.assertEqual(os.path.realpath(os.path.join(nvf_mods, "On")), os.path.realpath(os.path.join(mods, "On")))
+        nvforever.link_mods(mods, ["On"], home)                          # turned off: its link goes
+        self.assertEqual(sorted(os.listdir(nvf_mods)), ["Clash", "On", "Own"])
+        self.assertFalse(os.path.islink(os.path.join(nvf_mods, "Clash")))
+
     def test_existing_settings_are_never_changed(self):
         from folm_core import nvforever
         ini = self.write("nvf-home/nvforever.ini", "[Game]\nPath=/elsewhere\n")

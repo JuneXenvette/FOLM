@@ -134,6 +134,32 @@ def write_plugins(rows, nvf_home=None, managed=()):
     return path
 
 
+def link_mods(mods_dir, enabled, nvf_home=None):
+    """NVForever only takes plugins from the game's Data folder and its own mods folder (fnv-install
+    `present_plugins`); a plugin in a --mod-layer folder elsewhere is skipped, and so are its archives. So
+    each enabled FOLM mod gets a link of the same name in NVForever's mods folder (NVForever follows links).
+    Links to FOLM mods that are off are taken away. Anything else there (NVForever's own mods, a real folder
+    with the same name) is never touched. Returns (linked names, names skipped because something else is there)."""
+    nvf_mods = os.path.join(nvf_home or home(), "mods")
+    os.makedirs(nvf_mods, exist_ok=True)
+    root = os.path.realpath(mods_dir)
+    ours = lambda p: os.path.islink(p) and os.path.dirname(os.path.realpath(p)) == root
+    want = {n for n in enabled if os.path.isdir(os.path.join(mods_dir, n))}
+    for n in os.listdir(nvf_mods):
+        p = os.path.join(nvf_mods, n)
+        if ours(p) and (n not in want or os.path.realpath(p) != os.path.join(root, n)):
+            os.remove(p)
+    linked, skipped = [], []
+    for n in sorted(want):
+        p = os.path.join(nvf_mods, n)
+        if os.path.lexists(p):
+            (linked if ours(p) else skipped).append(n)
+            continue
+        os.symlink(os.path.join(root, n), p)
+        linked.append(n)
+    return linked, skipped
+
+
 def ensure_game_path(game_dir, nvf_home=None):
     """NVForever asks for the game folder in a dialog on its first start. If it has no settings file yet,
     FOLM writes one pointing at the profile's game, marked as a first start the way NVForever marks its own.

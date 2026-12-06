@@ -2365,7 +2365,8 @@ class Manager:
     # ------------------------------------------------------------ the NVForever edition (folm_core/nvforever.py)
     # NVForever plays New Vegas in its own engine. Its mods are staged here like any edition's, but nothing is
     # put into the game: NVForever is started with each enabled mod folder as a --mod-layer (lowest priority
-    # first, as FOLM lists them), and reads its plugin list from its own folder, which FOLM writes.
+    # first, as FOLM lists them), and reads its plugin list from its own folder, which FOLM writes. It only
+    # takes plugins from its own mods folder, so the enabled mod folders are linked there too.
     def nvforever_launcher(self):
         from . import appprefs, nvforever
         return nvforever.find_launcher(appprefs.get(home(), "nvforever_launcher"))
@@ -2437,9 +2438,13 @@ class Manager:
         return plugins, bad
 
     def _nvf_deploy(self, log=_quiet):
-        """Write NVForever's plugin list in this profile's load order. Nothing is linked or copied."""
+        """Write NVForever's plugin list in this profile's load order, and link the enabled mod folders into
+        NVForever's mods folder (it skips plugins anywhere else). Nothing is copied."""
         from . import nvforever
         rows, problems = self.plugin_order()
+        _, clash = nvforever.link_mods(self.mods_dir, self.enabled())
+        problems = problems + [f"NVForever's mods folder already has a '{n}' that isn't FOLM's, so this mod's "
+                               "plugins won't load there; rename one of them" for n in clash]
         off = [f for mod in self.mods() if not mod["enabled"] for f in self.mod_plugins(mod["name"])]
         path = nvforever.write_plugins([(n, on) for n, on, _, _ in rows], managed=off)
         if nvforever.ensure_game_path(self.data["game_dir"]):
