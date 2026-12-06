@@ -405,6 +405,7 @@ def cmd_health(a, m):
 def cmd_updates(a, m):
     from folm_core import updates
     updates.check(m, log=print)
+    m.save()                                    # keeps the download sizes it learned (renamed archives)
     return 0
 
 

@@ -53,8 +53,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ### Smaller design debt
 
-- **Update check needs the download's original name.** It finds which file you installed from the upload
-  time in the name; renamed or hand-made archives (20 of 97 mods on the test setup) can't be checked.
 - **Critical shared files:** B42 Quickthrow silently replaced SexoutNG's skeleton.nif (1st and 3rd person); nothing
   warned. Preflight should flag when a mod overrides character skeletons (and other shared base files: body meshes,
   1st-person hands), naming who loses, and point to NV Compatibility Skeleton (Nexus 68776) as the usual fix.
@@ -125,6 +123,10 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ## Paid off
 
+- **Update check needed the download's original name.** A renamed download is now matched by its exact
+  size (Nexus lists each file's size in bytes), else by Nexus's own name for the file; two files of one
+  size don't guess. Sizes are saved at install, and learned whenever the archive is seen. CoreBase: 20
+  unplaceable → 12, all 12 with the archive moved or on the unplugged drive. (2026-12-06)
 - **Requirement checks were guesses from names.** A wrong guess can now be put right per mod: right-click
   it in Health check → "Not needed for this mod", or `folm requires MOD --not-needed REQ` (`--needed`
   undoes it); saved as the mod's `not_needed` list. (2026-12-06)

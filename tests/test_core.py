@@ -472,7 +472,7 @@ class Requirements(Temp):
                          {"Old one": "update", "Archived": "old", "Up to date": "current"})
         self.assertTrue(rows["Old one"]["url"].endswith("/mods/100?tab=files"))
         self.assertEqual(rows["Renamed"]["link"], "Files page")             # can't tell, still a link
-        self.assertIn("no upload time", rows["Renamed"]["why"])
+        self.assertIn("renamed or repacked", rows["Renamed"]["why"])
         self.assertIn("github.com/xNVSE", rows["xNVSE 6.4.9"]["url"])
         self.assertIn("search?keyword=TTW%20NVSE", rows["TTW NVSE 3.3.3b"]["url"])   # not xNVSE's page
         self.assertEqual(rows["Some Mod 2.1"]["link"], "LOOT: Some page")
@@ -481,6 +481,36 @@ class Requirements(Temp):
             self.assertEqual((rows[n]["url"], rows[n]["why"][:12]), ("", "made on this"))
         folm, ferr, rows2, merr = updates.check_all(m, opener=opener)
         self.assertEqual((folm[0], ferr, len(rows2), merr), ("99.0.0", None, len(rows), None))
+
+    def test_update_check_finds_renamed_downloads(self):
+        """A download whose name lost the upload time is matched by its exact size (saved at install, or the
+        archive on disk), else by Nexus's own name for the file; two files of one size don't guess."""
+        import io
+        import types
+        from folm_core import updates
+        files = {"m100": [{"name": "Main", "version": "1.0", "category": "OLD_VERSION", "date": 1700000000,
+                           "sizeInBytes": "5000", "uri": "Main-100-1-0.7z"},
+                          {"name": "Main", "version": "1.1", "category": "MAIN", "date": 1700500000,
+                           "sizeInBytes": "5100", "uri": "Main-100-1-1.7z"}],
+                 "m200": [{"name": "Twin", "version": "1", "category": "MAIN", "date": 1600000000,
+                           "sizeInBytes": "7", "uri": "a.7z"},
+                          {"name": "Twin", "version": "2", "category": "MAIN", "date": 1600000001,
+                           "sizeInBytes": "7", "uri": "b.7z"}]}
+        opener = lambda req, timeout=0: io.BytesIO(json.dumps({"data": files}).encode())
+        on_disk = os.path.join(self.tmp, "main copy-100.7z")
+        with open(on_disk, "wb") as fh:
+            fh.write(b"x" * 5100)
+        mods = [{"name": "By saved size", "source": "/dl/renamed-100.7z", "source_size": 5000},
+                {"name": "By disk size", "source": on_disk},
+                {"name": "By Nexus name", "source": "/elsewhere/Main-100-1-0.7z"},
+                {"name": "Twins", "source": "/dl/twin-200.7z", "source_size": 7}]
+        m = types.SimpleNamespace(edition="courier", mods=lambda: mods)
+        rows = {r["mod"]: r for r in updates.mod_status(m, opener=opener)}
+        self.assertEqual({n: (r["state"], r["have"]) for n, r in rows.items()},
+                         {"By saved size": ("update", "Main 1.0"), "By disk size": ("current", "Main 1.1"),
+                          "By Nexus name": ("update", "Main 1.0"), "Twins": ("unknown", "")})
+        ups = updates.mod_updates(m, opener=opener)
+        self.assertEqual(sorted(u["mod"] for u in ups), ["By Nexus name", "By saved size"])
 
     def test_memory_gauge(self):
         from folm_core import crash, memwatch

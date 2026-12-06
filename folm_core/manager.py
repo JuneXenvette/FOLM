@@ -434,6 +434,10 @@ class Manager:
         entry = next((x for x in self.cur["mods"] if x["name"] == result[0]), None)
         if entry is not None:
             entry["source_fp"] = self.file_fingerprint(archive)
+            try:                                     # the update check matches renamed downloads by size
+                entry["source_size"] = os.path.getsize(archive)
+            except OSError:
+                pass
             if self.nvf and self.nvf_kinds([entry["name"]]).get(entry["name"]) == "dll-only":
                 entry["enabled"] = False
                 log("  ℹ Only an engine plugin (DLL), which NVForever doesn't load: installed, but left off.")
