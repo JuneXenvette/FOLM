@@ -9,12 +9,7 @@ to "Paid off" with a line on what changed. (Problems *other* managers have are i
 
 ### FOLM bugs
 
-- **Second Wind's "game exited" line never appears with NVTF's fast exit.** NVTF's `bFastExit = 1`
-  ends the game with TerminateProcess, which skips DllMain, so v4's clean-quit line isn't written and
-  FOLM falls back to guessing (crash logger, memory log). Fix: hook the game's exit (its call to
-  TerminateProcess / ExitProcess, or NVTF's) in v5, or have FOLM count "crash logger empty and the game
-  closed" as a clean quit.
-- **The memory watcher can miss a whole run.** Session 20261126-010329 logged game=down throughout while the game ran 01:04-02:09 (check the attach/PID logic).
+None open (2026-12-06). New ones go here.
 
 ### Speed with big mod setups
 Found November 2026: with TTW plus a full generated LOD (about 120,000 mod files), every refresh of the
@@ -143,6 +138,12 @@ a requirement "not needed" in the app, saved per mod, like "handled" messages al
 
 ## Paid off
 
+- **The memory watcher missed a whole run** (session 20261126-010329: it stopped at 01:06, the game ran
+  01:04-02:09). Steam's "Processing Vulkan shaders" step (`fossilize_replay`) ran past the watcher's 3
+  minutes; `crash._launching` now counts it as Steam still launching the game. (2026-11-27)
+- **Second Wind's "game exited" line never appeared with NVTF's fast exit.** The xNVSE plugin logs the
+  quit when xNVSE announces it (menu, `qqq`), before NVTF ends the process, and `crash.plugin_log` reads
+  it. Sessions 2026-12-01 to 12-03 that quit from the menu all say "no crash detected". (before 1.3.0)
 - **The "used by your saves" guard refused override-only patches** (Subjugation - Merge Fix needed
   `--force`). `esp.adds_forms` reads record headers only; a plugin whose every record belongs to a master
   is left out of `saves_needing`, in the app and the CLI. On the test setup 56 of 178 plugins are
