@@ -1117,6 +1117,10 @@ Begin Function {}
     let COPreset := player.AuxVarGetFlt "COPreset"
     let CONoSex := AuxStringMapGetFlt "CoreOut" "nosex"
     let COSick := player.AuxVarGetFlt "COSick"
+    let COMailRumor := 0                                        ; easter egg: Johnson Nash's rumor line (Mail.gek)
+    if eval (player.AuxVarGetFlt "COMail") == 1
+        let COMailRumor := 1
+    endif
 End
 """
 
@@ -1551,15 +1555,23 @@ PACKAGE_TEXT = ("A Vault-Tec water purification chip, still in its foam.%r%r"
 PACKAGE_LOW = "%r%r(With Repair 50 you could make something of this.)"
 PACKAGE_BUTTONS = "|Keep it as it is|Leave it for now"
 PACKAGE_REWIRE = "|Rewire it into a water purifier (Repair 50)"
-MAIL_TEXT = ("On the Mojave Express counter sits a package nobody ever claimed. Under the dust the label still reads: "
-             "Vault 13, URGENT. You're the only courier here. You take it.")
+MAIL_TEXT = ("On the Mojave Express counter sits the package everyone's been talking about. Under the dust the label "
+             "still reads: Vault 13, URGENT. You're the only courier here. You take it.")
+MOJAVE = "0DA726"               # WastelandNV: overheard only out in the Mojave
+OVERHEAR_DAYS = 2               # at most every other game day until it's picked up
+OVERHEAR_RANGE = 400            # a person this close (game units) talking about it
+OVERHEAR_TEXT = ("You overhear someone nearby: '... a package at the Mojave Express in Primm, for some vault. "
+                 "Thirteen, I think. Sat there longer than anyone can remember.'")
 
 
 def mail_gek():
     return f"""; Easter egg (Wild Wasteland): from December 5, 7:21 AM (the Vault Dweller left Vault 13 on December 5, 2161, at
 ; 7:21 AM, with 150 days of water), the Mojave Express office in Primm holds an undelivered package for Vault 13.
 ; Player aux var COMail: 0 not yet, 1 the date has come, 2 delivered (once per save). Every 300 frames.
+; While it waits, word gets around: Johnson Nash tells it under "What's going on in Primm?" (CoreOut.esp, global
+; COMailRumor), and out in the Mojave you sometimes overhear someone nearby (at most every {OVERHEAR_DAYS} game days, COMailH).
 ref rC
+ref rR
 
 Begin Function {{}}
     if MenuMode
@@ -1574,14 +1586,33 @@ Begin Function {{}}
     if eval (player.AuxVarGetFlt "COMail") == 0
         if eval (GameYear >= 2282) || (GameMonth == 11 && (GameDay > 5 || (GameDay == 5 && GameHour >= {MAIL_HOUR:.4f})))
             player.AuxVarSetFlt "COMail" 1
+            Call (CompileScript "CoreOut\\Glob.gek")          ; Johnson Nash has the news now
         endif
         return
     endif
     let rC := GetFormFromMod "FalloutNV.esm" "{MAIL_CELL}"
     if eval (player.GetParentCell) != rC
+        if eval (GameDaysPassed - (player.AuxVarGetFlt "COMailH")) < {OVERHEAR_DAYS} || (player.IsInInterior)
+            return
+        endif
+        if eval (player.GetInWorldspace (GetFormFromMod "FalloutNV.esm" "{MOJAVE}")) == 0
+            return
+        endif
+        let rR := GetFirstRef 200 1
+        while (IsFormValid rR)
+            if eval (rR.GetDead) == 0 && (rR.GetIsCreature) == 0 && (rR.GetPlayerTeammate) == 0 && (rR.GetIsReference player) == 0
+                if eval (rR.GetDistance player) <= {OVERHEAR_RANGE} && (rR.GetSleeping) == 0 && (rR.IsInCombat) == 0
+                    player.AuxVarSetFlt "COMailH" GameDaysPassed
+                    MessageEx "{OVERHEAR_TEXT}"
+                    return
+                endif
+            endif
+            let rR := GetNextRef
+        loop
         return
     endif
     player.AuxVarSetFlt "COMail" 2
+    Call (CompileScript "CoreOut\\Glob.gek")
     player.AddItem {co_form("COMailPackage")} 1 1
     MessageBoxEx "{MAIL_TEXT}"
 End

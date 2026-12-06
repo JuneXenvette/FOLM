@@ -95,7 +95,7 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "CORecipeVendWater", "CORecipeVendAntibiotics",
      "COSickDrinkSpells", "COCleanCells", "COCleanWorlds", "COCleanMarkers",
      # easter eggs (docs/mods/easter-eggs.md, 2026-12-05)
-     "COMailPackage", "COWaterChip", "COWaterPurifier"])}
+     "COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor", "COMailRumorInfo"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -211,7 +211,7 @@ def header(n):
 
 
 def build(nv_path, ttw_path, dst):
-    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES}
+    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
     ttw_masters = read_masters(ttw_path)
     if ttw_masters != MASTERS[:-1]:
@@ -294,12 +294,12 @@ def build(nv_path, ttw_path, dst):
     del win
     eggs = easter_eggs(src)
     g = next(x for x in groups if x.label == b"GLOB")
-    g.children.append(glob("COSick"))
+    g.children += [glob("COSick"), glob("COMailRumor")]
     g = next(x for x in groups if x.label == b"SPEL")
     g.children += sick["SPEL"]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
-                             (b"ALCH", [book] + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"], b"ALCH"),
+                             (b"ALCH", [book] + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"], b"ALCH"),
                              (b"FLST", lists + sick["FLST"], b"DIAL"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
         g = Group(typ, 0, 0, 0, 0, 0)
@@ -925,6 +925,14 @@ EGG_ITEMS = [  # name, shown name, value, weight, model from
     ("COWaterPurifier", "Portable Water Purifier", 150, 2.0, EGG_GADGET),
 ]
 CHIP_NAME, CHIP_VALUE, CHIP_WEIGHT = "Water Purification Chip (Vault 13)", 0, 5.0
+# The rumor (user, 2026-12-05: hear it as news, in a topic that exists already): Johnson Nash, who runs the Mojave
+# Express in Primm, tells it under his own "What's going on in Primm?" topic while global COMailRumor is 1 (the date
+# has come, Wild Wasteland, not picked up yet; CoreOut's Glob.gek keeps it in step). Said once, first in the topic.
+NASH_NEWS, NASH_QUEST, JOHNSON_NASH = 0x0A208A, 0x0A23D8, 0x0DA729
+SAY_ONCE = 0x04
+NASH_RUMOR = ("Funny you should ask. Ruby was clearing out the back room and found a package older than the both of "
+              "us put together. Addressed to a Vault 13, marked urgent. Nobody's come for it in about a hundred and "
+              "twenty years. You're a courier. It's on the counter if you want it.")
 LOOKS = (b"MODL", b"MODT", b"ICON", b"MICO")
 
 
@@ -940,7 +948,7 @@ def _named(subs, name, full):
 
 
 def easter_eggs(src):
-    out = {"ALCH": [], "MISC": []}
+    out = {"ALCH": [], "MISC": [], "DIAL": []}
     for name, full, value, weight, look in EGG_ITEMS:
         r, subs = copy(src[MAGAZINE], ID[name])
         looks = [Subrecord(s.type, s.data) for s in src[look].subrecords if s.type in LOOKS]
@@ -977,6 +985,19 @@ def easter_eggs(src):
     r.raw = build_subrecords(keep)
     r._subs = None
     out["MISC"].append(r)
+
+    dial, _ = copy(src[NASH_NEWS])                    # the topic itself, unchanged: the line goes under it
+    empty_script = Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 0, 0, 0, 1))
+    info = rec(b"INFO", ID["COMailRumorInfo"],
+               [Subrecord(b"DATA", bytes([0, 0, SAY_ONCE, 0])), Subrecord(b"QSTI", struct.pack("<I", NASH_QUEST)),
+                Subrecord(b"PNAM", struct.pack("<I", 0)),
+                Subrecord(b"TRDT", struct.pack("<IiI4sIB3s", 0, 50, 0, b"\1\0\0\0", 0, 1, b"\0\0\0")),
+                Subrecord(b"NAM1", z(NASH_RUMOR)), Subrecord(b"NAM2", b"\0"), Subrecord(b"NAM3", b"\0"),
+                cond(GET_IS_ID, 1, JOHNSON_NASH), cond(GET_GLOBAL, 1, ID["COMailRumor"]),
+                empty_script, Subrecord(b"NEXT", b""), empty_script])
+    topic = Group(struct.pack("<I", NASH_NEWS), 7, 0, 0, 0, 0)
+    topic.children.append(info)
+    out["DIAL"] = [dial, topic]
     return out
 
 
@@ -1026,9 +1047,11 @@ def check(dst):
     assert len(by[b"RCPE"]) == 3
     boil = by[b"RCPE"][0].subrecords
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
-    info = by[b"INFO"]
-    assert len(info) == 1 and len(by[b"DIAL"]) == 1 and info[0].form_id == ID["COSickCureInfo"]
-    assert sum(1 for s in info[0].subrecords if s.type == b"CTDA") == len(DOCTORS) + 2
+    info = {r.form_id: r for r in by[b"INFO"]}
+    assert set(info) == {ID["COSickCureInfo"], ID["COMailRumorInfo"]}, info
+    assert {r.form_id for r in by[b"DIAL"]} == {ID["COSickCure"], NASH_NEWS}
+    assert sum(1 for s in info[ID["COSickCureInfo"]].subrecords if s.type == b"CTDA") == len(DOCTORS) + 2
+    assert sum(1 for s in info[ID["COMailRumorInfo"]].subrecords if s.type == b"CTDA") == 2
     assert all(any(s.type == b"CNTO" and struct.unpack_from("<I", s.data)[0] == ID["COAntibiotics"]
                    for s in r.subrecords) for r in by[b"CONT"] if r.form_id in SICK_VENDORS)
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():

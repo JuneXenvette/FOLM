@@ -22,8 +22,9 @@ def src_rec(typ, fid, *subs):
 class Records(unittest.TestCase):
     def test_ids_only_added_at_the_end(self):
         names = list(esp.ID)
-        self.assertEqual(names[-3:], ["COMailPackage", "COWaterChip", "COWaterPurifier"])
-        self.assertEqual(names.index("COCleanMarkers"), len(names) - 4)   # older ids keep their numbers
+        self.assertEqual(names[-5:], ["COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor",
+                                      "COMailRumorInfo"])
+        self.assertEqual(names.index("COCleanMarkers"), len(names) - 6)   # older ids keep their numbers
 
     def test_items(self):
         mag = src_rec(b"ALCH", esp.MAGAZINE, (b"EDID", b"Mag\0"), (b"OBND", b"\0" * 12), (b"FULL", b"Mag\0"),
@@ -35,7 +36,16 @@ class Records(unittest.TestCase):
                       (b"MODT", b"x"), (b"ICON", b"gad.dds\0"))
         chip = src_rec(b"MISC", esp.EGG_CHIP, (b"EDID", b"Chip\0"), (b"FULL", b"Chip\0"), (b"MODL", b"chip.nif\0"),
                        (b"SCRI", b"\5\0\0\0"), (b"DATA", struct.pack("<if", 10, 0.1)))
-        out = esp.easter_eggs({esp.MAGAZINE: mag, esp.EGG_BOX: box, esp.EGG_GADGET: gad, esp.EGG_CHIP: chip})
+        news = src_rec(b"DIAL", esp.NASH_NEWS, (b"EDID", b"JNashNews\0"), (b"QSTI", struct.pack("<I", esp.NASH_QUEST)))
+        out = esp.easter_eggs({esp.MAGAZINE: mag, esp.EGG_BOX: box, esp.EGG_GADGET: gad, esp.EGG_CHIP: chip,
+                               esp.NASH_NEWS: news})
+        dial, topic = out["DIAL"]
+        self.assertEqual(dial.form_id, esp.NASH_NEWS)                     # Nash's own topic, not a new one
+        info = topic.children[0].subrecords
+        self.assertEqual(struct.unpack("<I", [s.data for s in info if s.type == b"QSTI"][0])[0], esp.NASH_QUEST)
+        conds = [struct.unpack_from("<HHI", s.data, 8) for s in info if s.type == b"CTDA"]
+        self.assertEqual(conds, [(esp.GET_IS_ID, 0, esp.JOHNSON_NASH), (esp.GET_GLOBAL, 0, esp.ID["COMailRumor"])])
+        self.assertEqual([s.data for s in info if s.type == b"DATA"][0][2], esp.SAY_ONCE)
         by = {r.form_id: r.subrecords for r in out["ALCH"] + out["MISC"]}
         get = lambda fid, t: [s.data for s in by[fid] if s.type == t]
         pkg, pur, ch = esp.ID["COMailPackage"], esp.ID["COWaterPurifier"], esp.ID["COWaterChip"]
@@ -67,6 +77,13 @@ class Scripts(unittest.TestCase):
         self.assertIn("GameMonth == 11", g)                  # December (GameMonth counts from 0)
         self.assertIn("GameDay == 5 && GameHour >= 7.3500", g)
         self.assertIn('"FalloutNV.esm" "0D70E2"', g)         # the Mojave Express office in Primm
+
+    def test_rumor(self):
+        g = co.mail_gek()
+        self.assertEqual(g.count('Call (CompileScript "CoreOut\\Glob.gek")'), 2)   # date reached, delivered
+        self.assertIn("COMailH", g)
+        self.assertIn('GetFormFromMod "FalloutNV.esm" "0DA726"', g)        # overheard only in the Mojave
+        self.assertIn('if eval (player.AuxVarGetFlt "COMail") == 1\n        let COMailRumor := 1', co.UDF["Glob.gek"])
 
     def test_package_buttons(self):
         g = co.package_gek()
