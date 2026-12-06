@@ -30,7 +30,8 @@ Wasteland Fever (worse at day 2 and 4, deadly from day 10; chance by Endurance);
 Boil Dirty Water at a campfire (Survival 25) for safe water.
 
 Also: Hardcore needs follow the clock (thirst peaks at midday, about three bottles of water a day; sleep builds
-faster at night; hunger slows with Survival; half speed in Dead Money), pace (85% "Trek" by default), and a Numpad 0 free camera (Shift: freeze the world). CoreOut's own
+faster at night; hunger slows with Survival; half speed in Dead Money), pace (85% "Trek" by default), a Numpad 0 free camera (Shift: freeze the world), and death
+is sudden: no slow motion, no death camera, just a black screen and "You have died. Reload your save." CoreOut's own
 Stewie's Tweaks file, NVSE/plugins/Tweaks/INIs/CoreOut.ini, carries no fast travel, slower backpedaling, harsher
 prices, half skill points and the XP rate (Stewie's Tweaks reads it over its main INI; NVForever reads it too).
 
@@ -104,6 +105,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\Compass.gek") 1 60 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Senses.gek") 1 30 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Needs.gek") 1 30 3
 SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
@@ -136,6 +138,7 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\Purify.gek") 1 (GetFormFromM
 """.replace("{pkg}", f"{esp.ID['COMailPackage'] & 0xFFFFFF:06X}").replace("{pur}", f"{esp.ID['COWaterPurifier'] & 0xFFFFFF:06X}")
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
+Call (CompileScript "CoreOut\DeathReset.gek")
 Call (CompileScript "CoreOut\Perks.gek")
 if IsModLoaded "TaleOfTwoWastelands.esm"
     Call (CompileScript "CoreOut\TTWPerks.gek")
@@ -1306,6 +1309,53 @@ UDF["TTWPerks.gek"] = """; TTW only (called when TaleOfTwoWastelands.esm is load
 ; its global TTWHardcoreLevelsPerPerk, so that has to say 3 as well.
 Begin Function {}
     set TTWHardcoreLevelsPerPerk to 3
+End
+"""
+
+# Death screen (user, 2026-12-05): no slow motion, no death camera, no seeing your body: the moment you die the
+# screen is black, the HUD is gone and a prompt says so. BlackSexISFX (FalloutNV.esm 174410) is a vanilla image space
+# modifier that is not animated: full black from its first frame, held until removed. EssentialDeathReload is the
+# vanilla command behind "your companion died": one button that opens the load-last-save screen (fnv_decomp
+# Cmd_EssentialDeathReload_Execute -> PlayerCharacter::ForceReload). The engine's own reload after death
+# (fPlayerDeathReloadTime) stays as the fallback, pushed back so the prompt comes first.
+DEATH_IMOD = '"FalloutNV.esm" "174410"'
+DEATH_TEXT = "You have died. Reload your save."
+DEATH_FALLBACK = 60        # seconds before the engine reloads by itself, if the prompt never shows
+
+UDF["Death.gek"] = f"""; Every frame (game mode): the player just died (health 0 or dead), once until the next load (aux *CODead).
+ref rI
+
+Begin Function {{}}
+    if eval (PlayerREF.AuxVarGetFlt "*CODead")
+        return
+    endif
+    if eval (IsFormValid (PlayerREF.GetParentCell)) == 0
+        return              ; main menu or loading
+    endif
+    if eval (PlayerREF.GetDead) == 0 && (PlayerREF.GetAV Health) > 0
+        return
+    endif
+    PlayerREF.AuxVarSetFlt "*CODead" 1
+    let rI := GetFormFromMod {DEATH_IMOD}
+    ApplyImageSpaceModifier rI
+    SetUIFloat "HUDMainMenu/visible" 0
+    SetNumericGameSetting fPlayerDeathReloadTime {DEATH_FALLBACK}
+    EssentialDeathReload "{DEATH_TEXT}"
+End
+"""
+
+UDF["DeathReset.gek"] = f"""; Every load: after a death screen (aux *CODead, kept through loads in one game session), take the black and
+; the hidden HUD back off.
+ref rI
+
+Begin Function {{}}
+    if eval (PlayerREF.AuxVarGetFlt "*CODead") == 0
+        return
+    endif
+    PlayerREF.AuxVarSetFlt "*CODead" 0
+    let rI := GetFormFromMod {DEATH_IMOD}
+    RemoveImageSpaceModifier rI
+    SetUIFloat "HUDMainMenu/visible" 1
 End
 """
 

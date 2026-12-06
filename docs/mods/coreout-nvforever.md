@@ -107,9 +107,11 @@ build is installed (the mod freeze: the user's call).
   of FalloutNV.esm and the DLC esms, which then load from the wrong place). Courier's Play redeploys it.
 - No load-order patches needed for this small list.
 - NVForever's "Full screen" set to borderless (`borderless=1` in NVForever.ini).
-- Plain New Vegas loses nothing from the Fallout 3 side: the "left out" perks (Puppies, Almost Perfect, No
+- What's built so far loses nothing on plain New Vegas: the "left out" perks (Puppies, Almost Perfect, No
   Weakness, Karmic Rebalance, Daddy's Boy/Girl) are ones CoreOut removes under TTW; Cyborg's slower needs and
-  the Daddy's Lessons books only apply when TTW is loaded.
+  the Daddy's Lessons books only apply when TTW is loaded. The perk *plans* do lean on Fallout 3 and add-on perks
+  (Scoundrel, Master Trader, Black Cat, Silent Assassin, Daddy's Boy/Girl...): the user decided (2026-12-05) that
+  CoreOut makes its own original versions. Full review and decisions: `perks-with-and-without-ttw.md`.
 
 ### Step 4 (optional, upstream): let mods set the rest
 The "no" rows are a small change in NVForever (`apply_modular_overrides_to_settings` in

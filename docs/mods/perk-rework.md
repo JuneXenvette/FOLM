@@ -19,8 +19,8 @@ Barter Town...). By category: `~/FOLM-personal/perks-by-category-2026-11-28.md`.
 | Sexout plugins | 15 | — |
 | Others (Fatigue, Quick Throw, RCSS) | 3 | 1 |
 
-With CoreOut's rules (three perk picks every three levels), a character gets about one pick per level. So you'll
-ever take a small slice of 329 ranks. A long list is mostly noise: too many small perks that do 5%, too many that
+With CoreOut's rules (one perk every three levels, level cap 100: 33 level-up picks in a whole game; decided
+2026-11-28, see below), you'll only ever take a small slice of 329 ranks. A long list is mostly noise: too many small perks that do 5%, too many that
 do the same thing twice (TTW brings Fallout 3's and New Vegas's versions of the same idea).
 
 ## How it would work
@@ -100,6 +100,11 @@ Examples to fill in together (the user has ideas):
 | Wrath Of The Bull | Legion max-reputation reward, to match the NCR one (user, 2026-11-29): the trader at the Fort's entrance (Dale Barton, before the steps) **repairs to 100%** (his Repair set to 100). Replaces the earlier +10% melee speed / deflection idea. |
 | Gunslinger, Chemist | Not discussed yet (plan: keep). |
 | Bounty Hunter | Becomes **Moonlighting** (user, 2026-11-29): with Lawbringer and Contract Killer, one perk that makes NPCs drop fingers (evil) and ears (good); turn in for caps + karma + 25 XP each. Bounty givers at Cottonwood Cove and Camp Golf, named targets with their own finger/ear as proof. Earned by completing **25 bounties**. Plan: `bounties.md`. |
+
+**Perk-pick challenge chain (user, 2026-12-05):** picking a perk at level-up counts toward a challenge in three
+steps: **11, 22 and 33 picks** (33 is every level-up pick to level 100). Each step gives **two perk-point books**
+(each read = one extra perk pick), so **six extra perks** in a whole game. Name and book look: to decide. In
+perk-table.tsv as "Seasoned (perk-pick chain)" (working name).
 
 **Every skill check gives 25 XP** (user, 2026-11-28): flat, for every passed skill check. Easy for locks and
 terminals (CoreOut already hooks both menus); dialogue checks need a way to see a passed check (to research: the
