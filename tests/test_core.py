@@ -1470,6 +1470,62 @@ mods:
         os.remove(os.path.join(d, "Quiet Mod-300-1-0.zip"))             # only the copy: it's used
         self.assertEqual(os.path.basename(modlist.find(lst, d)[0]), "Quiet Mod-300-1-0 (1).zip")
 
+    def test_list_keeps_fomod_answers_and_searches_several_folders(self):
+        """A saved list carries each mod's FOMOD answers and a rebuild replays them (not the defaults);
+        the downloads can be spread over several folders."""
+        from folm_core import modlist
+        d1, d2 = os.path.join(self.tmp, "dl-a"), os.path.join(self.tmp, "usb", "deep")
+        os.makedirs(d1)
+        os.makedirs(d2)
+        arc = os.path.join(d2, "Test Mod-500-1-0.zip")
+        with zipfile.ZipFile(arc, "w") as zf:
+            zf.writestr("fomod/ModuleConfig.xml", CONFIG)
+            zf.writestr("core/Core.esp", "c")
+            zf.writestr("tex2k/a.dds", "2k")
+            zf.writestr("tex1k/a.dds", "1k")
+            zf.writestr("extra/Low.ini", "l")
+        with zipfile.ZipFile(os.path.join(d1, "Quiet Mod-300-1-0.zip"), "w") as zf:
+            zf.writestr("Quiet.esp", "q")
+        self.m.install(arc, "Test Mod", chooser=fomod.replay_chooser({"Main/Textures": ["2K"]}))  # not the default
+        self.m.install(os.path.join(d1, "Quiet Mod-300-1-0.zip"), "Quiet Mod")
+        self.m.cur["plugin_last"] = ["Quiet.esp"]
+        self.m.cur["handled"] = [{"plugin": "Core.esp", "text": "is old", "by": "Quiet Mod"}]
+        path, lst, _ = modlist.save(self.m, os.path.join(self.tmp, "mine"))
+        again = modlist.load(path)
+        self.assertEqual(again["mods"][0]["fomod"], {"Main/Textures": ["2K"]})
+        self.m.cur["plugin_last"], self.m.cur["handled"] = [], []
+        shutil.rmtree(self.m.mods_dir)                                  # start over, as after a purge
+        self.m.cur["mods"] = []
+        os.makedirs(self.m.mods_dir)
+        done, _, missing, failed = modlist.install(self.m, again, [d1, os.path.join(self.tmp, "usb")],
+                                                   log=lambda *a: None)
+        self.assertEqual((done, missing, failed), (["Test Mod", "Quiet Mod"], [], []))
+        self.assertEqual(self.m.cur["plugin_last"], ["Quiet.esp"])                 # the list's settings too
+        self.assertEqual(self.m.cur["handled"][0]["plugin"], "Core.esp")
+        with open(os.path.join(self.m.mods_dir, "Test Mod", "textures", "a.dds")) as fh:
+            self.assertEqual(fh.read(), "2k")
+
+    def test_list_picks_the_exact_file_by_size(self):
+        """One page with two files of the same name (FNV LOD Supplementation: the main file and an Overpass
+        file): the saved size picks the one that was installed, not the newer one."""
+        from folm_core import modlist
+        d = os.path.join(self.tmp, "dl-size")
+        os.makedirs(d)
+        for i, (name, data) in enumerate((("LOD Supp-72099-0-11a-1.zip", "main" * 50),
+                                          ("LOD Supp-72099-Overpass0-01-2.zip", "op"))):
+            p = os.path.join(d, name)
+            with zipfile.ZipFile(p, "w") as zf:
+                zf.writestr("a.esp", data)
+            os.utime(p, (1600000000 + i, 1600000000 + i))
+        main = os.path.join(d, "LOD Supp-72099-0-11a-1.zip")
+        self.m.install(main, "LOD Supp")
+        lst, _ = modlist.from_profile(self.m)
+        self.assertEqual(lst["mods"][0]["size"], os.path.getsize(main))
+        again = modlist.parse(modlist.dump(lst))
+        self.assertEqual(modlist.find(again, d), [main])
+        again["mods"][0]["size"] = None                                  # without it: the newest
+        self.assertNotEqual(modlist.find(again, d), [main])
+
     def test_bad_lists_say_why(self):
         from folm_core import modlist
         for text, words in (("name: x", "no 'mods:'"), ("mods:\n  - nexus: 5", "needs a 'file:'"),

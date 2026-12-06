@@ -154,7 +154,10 @@ that mod only. `folm.py requires MOD --needed "NAME"` makes FOLM check it again.
 ## What is a mod list?
 A small `.folmlist` file naming mods in order, with what to do after each one. Settings tab →
 **Install a mod list…** finds the files in your downloads, shows what's missing (with links) and installs
-the rest. Settings tab → **Save this profile as a mod list…** makes your own to share.
+the rest. Settings tab → **Save this profile as a mod list…** makes your own to share, or to rebuild your
+setup later: it keeps the order, what's on and off, each FOMOD installer's answers, each download's exact size
+(so a newer or older file of the same name isn't taken instead), and the plugins you keep loading last. Mods
+that didn't come from a download (your own builds, generated LOD) aren't in it: zip those yourself.
 
 ## Which of my saves will load safely?
 

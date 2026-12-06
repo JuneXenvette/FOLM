@@ -558,10 +558,10 @@ def cmd_modlist(a, m):
                 print("  Not in the list (they didn't come from a downloaded file): " + ", ".join(left_out))
             return
         lst = modlist.load(a.file)
-        folder = os.path.expanduser(a.source)
+        folder = [os.path.expanduser(f) for f in (a.source or ["~/Downloads"])]
         if a.action == "check":
             rows = modlist.status(m, lst, folder)
-            print(f"{lst['name']}: {len(rows)} mod(s), looking in {folder}")
+            print(f"{lst['name']}: {len(rows)} mod(s), looking in {', '.join(folder)}")
             for i, r in enumerate(rows, 1):
                 e = r["entry"]
                 mark = {"installed": "✔ installed", "ready": "● ready", "missing": "✖ missing"}[r["state"]]
@@ -643,7 +643,8 @@ def main(argv=None):
     s = sub.add_parser("modlist", help="install a mod list from your downloads, or save this profile as one")
     s.add_argument("action", choices=["check", "install", "save"])
     s.add_argument("file", help="the .folmlist file")
-    s.add_argument("--from", dest="source", default="~/Downloads", help="folder with the downloads (default ~/Downloads)")
+    s.add_argument("--from", dest="source", action="append",
+                   help="folder with the downloads, subfolders too (default ~/Downloads); give it again for more folders")
     s.add_argument("--name", help="save: the list's name")
     s.add_argument("--auto", action="store_true", help="FOMOD: take the installer's default choices without asking")
     s = sub.add_parser("journal", help="what changed in this profile, and write down a change made by hand")

@@ -15,7 +15,13 @@ A list is a small YAML file (.folmlist). Each entry is one downloaded file:
         remove: [meshes/effects]                   # paths to leave out of the installed copy
         note: Only needed while generating LOD.
         match: "*Overpass*"                        # optional: when one page has several files with the same name
+        size: 1234567                              # optional: the download's exact size; a file of that size wins
+        fomod:                                     # its FOMOD installer's answers ("step/group": [options]),
+          Options/Textures: [2K]                   # replayed on install; a question not listed gets its default
 
+
+Two optional settings for the whole list: `load_last: [A.esp, B.esp]` (plugins kept at the end of the load
+order, in this order) and `handled:` (plugin warnings already dealt with, as the Plugins tab keeps them).
 
 Point FOLM at a folder (usually ~/Downloads): it finds each entry's download, says which are still
 missing (with the Nexus link), and installs the ones it has, in the list's order. FOLM never contacts
@@ -85,7 +91,7 @@ def _check_entry(i, e):
     if not str(e.get("file") or "").strip():
         raise ListError(f"{where}: needs a 'file:' (the file's name on Nexus)")
     where = f"entry {i} ({e['file']})"
-    unknown = set(e) - {"file", "nexus", "name", "enabled", "plugins_off", "remove", "note", "tags", "match"}
+    unknown = set(e) - {"file", "nexus", "name", "enabled", "plugins_off", "remove", "note", "tags", "match", "fomod", "size"}
     if unknown:
         raise ListError(f"{where}: FOLM doesn't know {', '.join(sorted(unknown))}")
     if e.get("nexus") is not None and not str(e["nexus"]).isdigit():
@@ -93,6 +99,11 @@ def _check_entry(i, e):
     for key in ("plugins_off", "remove", "tags"):
         if not isinstance(e.get(key, []), list):
             raise ListError(f"{where}: '{key}:' needs to be a list, like [A.esp, B.esp]")
+    if e.get("size") is not None and not str(e["size"]).isdigit():
+        raise ListError(f"{where}: 'size:' is the download's size in bytes")
+    fm = e.get("fomod") or {}
+    if not isinstance(fm, dict) or not all(isinstance(v, list) for v in fm.values()):
+        raise ListError(f"{where}: 'fomod:' needs 'Step/Group: [Option, ...]' lines")
     for p in e.get("remove", []):
         parts = str(p).replace("\\", "/").split("/")
         if ".." in parts or str(p).startswith(("/", "~")):
@@ -105,7 +116,9 @@ def _check_entry(i, e):
             "remove": [str(p).replace("\\", "/").strip("/") for p in e.get("remove", [])],
             "note": str(e.get("note") or ""),
             "tags": [str(t) for t in e.get("tags", [])],
-            "match": str(e["match"]) if e.get("match") else None}
+            "match": str(e["match"]) if e.get("match") else None,
+            "fomod": {str(k): [str(x) for x in v] for k, v in fm.items()},
+            "size": int(e["size"]) if e.get("size") is not None else None}
 
 
 def parse(text):
@@ -126,8 +139,14 @@ def parse(text):
     dup = sorted({n for n in names if names.count(n) > 1})
     if dup:
         raise ListError(f"two entries would both be called {dup[0]!r}; give one a different 'name:'")
+    last = d.get("load_last") or []
+    handled = d.get("handled") or []
+    if not isinstance(last, list) or not isinstance(handled, list) \
+            or not all(isinstance(h, dict) and h.get("plugin") for h in handled):
+        raise ListError("'load_last:' is a list of plugins; 'handled:' a list with a 'plugin:' in each")
     return {"name": str(d.get("name") or "Mod list"), "edition": d.get("edition"),
-            "about": str(d.get("about") or ""), "mods": mods}
+            "about": str(d.get("about") or ""), "mods": mods, "load_last": [str(x) for x in last],
+            "handled": [dict(h) for h in handled]}
 
 
 def load(path):
@@ -156,12 +175,20 @@ def dump(lst):
             d["note"] = e["note"]
         if e.get("match"):
             d["match"] = e["match"]
+        if e.get("fomod"):
+            d["fomod"] = {k: list(v) for k, v in e["fomod"].items()}
+        if e.get("size"):
+            d["size"] = e["size"]
         out.append(d)
     head = {"folm_list": VERSION, "name": lst.get("name") or "Mod list"}
     if lst.get("edition"):
         head["edition"] = lst["edition"]
     if lst.get("about"):
         head["about"] = lst["about"]
+    if lst.get("load_last"):
+        head["load_last"] = list(lst["load_last"])
+    if lst.get("handled"):
+        head["handled"] = [dict(h) for h in lst["handled"]]
     head["mods"] = out
     return ("# FOLM mod list: open it in FOLM (Settings > Install a mod list) and point it at your downloads.\n"
             + yaml.safe_dump(head, sort_keys=False, allow_unicode=True, width=100))
@@ -169,9 +196,16 @@ def dump(lst):
 
 # ------------------------------------------------------------------ matching downloads
 
+def _folders(folder):
+    """One folder or several (a list), each searched with its subfolders."""
+    folders = [folder] if isinstance(folder, str) else list(folder)
+    return [os.path.expanduser(f) for f in folders if os.path.isdir(os.path.expanduser(f))]
+
+
 def find(lst, folder):
-    """For each entry, the newest matching download in `folder` (and its subfolders), or None."""
-    files = detect.scan([folder]) if os.path.isdir(os.path.expanduser(folder)) else []
+    """For each entry, the newest matching download in `folder` (one folder or a list; subfolders too),
+    or None."""
+    files = detect.scan(_folders(folder))
     parsed = [(p, *parse_download(p)) for p in files]
     found, claimed = [None] * len(lst["mods"]), set()
     # entries with a 'match:' pattern pick first, so a page's other file with the same name can't take theirs
@@ -185,8 +219,11 @@ def find(lst, folder):
         names = {os.path.basename(p) for p in hits}
         hits = [p for p in hits if _undup(os.path.basename(p)) == os.path.basename(p)
                 or _undup(os.path.basename(p)) not in names] or hits
-        # a file with the right Nexus id beats one without; then the newest download
-        hits.sort(key=lambda p: (parse_download(p)[1] == e["nexus"], os.path.getmtime(p)), reverse=True)
+        # the exact file (its size) beats the page's other files of that name and other versions; then a file
+        # with the right Nexus id beats one without; then the newest download
+        size = e.get("size")
+        hits.sort(key=lambda p: (bool(size) and os.path.getsize(p) == size, parse_download(p)[1] == e["nexus"],
+                                 os.path.getmtime(p)), reverse=True)
         if hits:
             found[i] = hits[0]
             claimed.add(hits[0])
@@ -229,7 +266,8 @@ def install(m, lst, folder, log=print, chooser=None):
             continue
         log(f"Installing {e['name']}  ({os.path.basename(r['file'])})")
         try:
-            name, _ = m.install(r["file"], name=e["name"], chooser=_list_chooser(chooser, e["name"]), log=log,
+            name, _ = m.install(r["file"], name=e["name"], chooser=_list_chooser(chooser, e["name"], e.get("fomod")),
+                                log=log,
                                 check_requires=False)
         except Exception as ex:                      # one bad file shouldn't stop the rest
             log(f"  ✖ {e['name']}: {ex}")
@@ -240,9 +278,24 @@ def install(m, lst, folder, log=print, chooser=None):
             m.move_after(name, previous)
         previous = name
         installed.append(name)
+    _settings(m, lst)
     if installed:
         _requirements_once(m, installed, log)
     return installed, skipped, missing, failed
+
+
+def _settings(m, lst):
+    """The list's load-last plugins and handled warnings, added to what the profile already has."""
+    last = m.cur.setdefault("plugin_last", [])
+    for p in lst.get("load_last") or []:
+        if p.lower() not in {x.lower() for x in last}:
+            last.append(p)
+    handled = m.cur.setdefault("handled", [])
+    for h in lst.get("handled") or []:
+        if not any(x.get("plugin", "").lower() == h["plugin"].lower() and x.get("text") == h.get("text")
+                   for x in handled):
+            handled.append(dict(h))
+    m.save()
 
 
 def _requirements_once(m, names, log):
@@ -268,14 +321,17 @@ def _requirements_once(m, names, log):
         log(f"ℹ {soft} 'may need, for some setups' note(s) from Nexus pages: 'folm.py requires' lists them.")
 
 
-def _list_chooser(chooser, entry_name):
+def _list_chooser(chooser, entry_name, saved=None):
     """FOLM asks before installing a file from a page it already has a mod from ("another version?").
     One Nexus page often has several files with the same name (a main file and its extras), and the
-    list says each one is its own mod, so the answer is "keep both". FOMOD questions go to `chooser`."""
+    list says each one is its own mod, so the answer is "keep both". FOMOD questions the list answers
+    (`saved`, its 'fomod:') are replayed; the rest go to `chooser`."""
     def ask(step, group):
         if group.get("name") == "Another version of this mod is installed":
             names = [o["name"] for o in group["plugins"]]
             return [names.index("Keep both")]
+        if saved and f"{step}/{group['name']}" in saved:
+            return fomod.replay_chooser(saved)(step, group)
         return chooser(step, group) if chooser else fomod.default_choice(group)
     return ask
 
@@ -334,12 +390,16 @@ def from_profile(m, name=None, about=""):
         title, nid = parse_download(src)
         nid = nid or ((mod.get("nexus") or {}).get("mod_id"))
         off = [p for p in m.mod_plugins(mod["name"]) if p.lower() in disabled]
+        size = mod.get("source_size") or (os.path.getsize(src) if os.path.isfile(src) else None)
         entries.append({"file": title, "nexus": int(nid) if nid else None, "name": mod["name"],
                         "enabled": bool(mod.get("enabled", True)), "plugins_off": off, "remove": [],
-                        "note": mod.get("notes") or "", "tags": list(mod.get("tags") or [])})
+                        "note": mod.get("notes") or "", "tags": list(mod.get("tags") or []),
+                        "fomod": dict(mod.get("fomod_choices") or {}), "size": size})
     if not entries:
         raise ListError("no mod in this profile was installed from a downloaded file")
-    return {"name": name or f"{m.active}", "edition": m.edition, "about": about, "mods": entries}, left_out
+    return {"name": name or f"{m.active}", "edition": m.edition, "about": about, "mods": entries,
+            "load_last": list(m.cur.get("plugin_last") or []),
+            "handled": [dict(h) for h in m.cur.get("handled") or []]}, left_out
 
 
 def save(m, path, name=None, about=""):
