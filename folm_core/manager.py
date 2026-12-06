@@ -2481,7 +2481,48 @@ class Manager:
             out.append(("warn", "NVForever's plugin list isn't written yet, so it starts with the game's own plugins."))
         rows, problems = self.plugin_order()
         out += [("error", p) for p in problems]
+        if any(n.lower() == "taleoftwowastelands.esm" and on for n, on, *_ in rows) and not nvforever.ttw_start_set():
+            out.append(("warn", "Tale of Two Wastelands is on, but NVForever's new game isn't set to TTW's start, so "
+                                "New Game skips TTW's start menu and wakes in Doc Mitchell's house. Turn on TTW under "
+                                "'New game start' on NVForever's Mods page (NVForever reads it from its own "
+                                "NVForever.ini, not from FalloutCustom.ini). Loading a save isn't affected."))
+        stray = self._courier_leftovers_in_data()
+        if stray:
+            out.append(("warn", "Files from the Courier edition's mods are still in the game's Data folder though it "
+                                "isn't deployed, and NVForever runs them: " + ", ".join(stray[:5])
+                                + (f" and {len(stray) - 5} more" if len(stray) > 5 else "")
+                                + ". They're hard links, so removing them from Data keeps the mod's own copy."))
         return out
+
+    def _courier_leftovers_in_data(self):
+        """Loose script files in Data/NVSE that are the very files (hard links) of a Courier-edition mod while
+        Courier has nothing deployed: left behind, and NVForever's script runner picks them up."""
+        if os.path.exists(os.path.join(home(), "courier", "deployed.json")):
+            return []                               # deployed: the warning above covers it
+        nvse = os.path.join(self.data_dir, "NVSE")
+        cmods = os.path.join(home(), "courier", "mods")
+        if not os.path.isdir(nvse) or not os.path.isdir(cmods):
+            return []
+        found = []
+        for dp, _, fn in os.walk(nvse):
+            for f in fn:
+                p = os.path.join(dp, f)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                if st.st_nlink < 2:
+                    continue
+                rel = os.path.relpath(p, self.data_dir)
+                for mod in os.listdir(cmods):
+                    q = os.path.join(cmods, mod, rel)
+                    try:
+                        if os.path.samefile(p, q):
+                            found.append(rel)
+                            break
+                    except OSError:
+                        continue
+        return sorted(found)
 
     def _nvf_launch(self):
         from . import nvforever

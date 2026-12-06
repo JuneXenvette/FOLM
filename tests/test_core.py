@@ -1336,6 +1336,32 @@ class NVForever(Temp):
         self.assertNotIn("CourierMod.esp", [n for n, *_ in rows])
         self.assertTrue(any("Courier edition's mods are deployed" in t for s, t in self.m.preflight()))
 
+    def test_ttw_start_is_read_from_nvforevers_own_ini(self):
+        from folm_core import nvforever
+        h = os.path.join(self.tmp, "nvf-ttw")
+        self.assertFalse(nvforever.ttw_start_set(h))
+        self.write("nvf-ttw/NVForever.ini", "[Game]\nPath=/g\n[General]\nsCharGenQuest=00102037\n")
+        self.assertFalse(nvforever.ttw_start_set(h))
+        self.write("nvf-ttw/NVForever.ini", "[general]\nSCharGenQuest=001FFFF8\nSIntroMovie=\n")
+        self.assertTrue(nvforever.ttw_start_set(h))
+        self.assertEqual(nvforever.game_path(h), None)
+
+    def test_ttw_on_without_its_start_warns(self):
+        self.write("game/Data/TaleOfTwoWastelands.esm", _tes4("FalloutNV.esm"))
+        warn = lambda: [t for s, t in self.m.preflight() if "TTW's start" in t]
+        self.assertTrue(warn())
+        self.write("nvf-home/NVForever.ini", "[Game]\nPath=%s\n[General]\nsCharGenQuest=001FFFF8\n" % self.game)
+        self.assertFalse(warn())
+
+    def test_courier_leftovers_in_data_are_named(self):
+        src = self.write("home/courier/mods/Grim/NVSE/plugins/Scripts/gr_grim.txt", "; x")
+        dst = os.path.join(self.game, "Data", "NVSE", "plugins", "Scripts", "gr_grim.txt")
+        os.makedirs(os.path.dirname(dst))
+        os.link(src, dst)
+        self.write("game/Data/NVSE/plugins/Scripts/gr_own.txt", "; mine")       # not a Courier mod's
+        self.assertEqual(self.m._courier_leftovers_in_data(), [os.path.join("NVSE", "plugins", "Scripts", "gr_grim.txt")])
+        self.assertTrue(any("still in the game's Data" in t for s, t in self.m.preflight()))
+
     def test_keeps_nvforevers_own_plugins_and_backs_up_once(self):
         from folm_core import nvforever
         home = os.path.join(self.tmp, "nvf-home")

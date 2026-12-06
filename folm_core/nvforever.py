@@ -176,8 +176,8 @@ def ensure_game_path(game_dir, nvf_home=None):
     return True
 
 
-def game_path(nvf_home=None):
-    """[Game] Path from NVForever.ini, or None."""
+def ini_value(section, key, nvf_home=None):
+    """A value from NVForever.ini (section and key case-insensitive), or None."""
     nvf_home = nvf_home or home()
     try:
         names = os.listdir(nvf_home)
@@ -185,15 +185,34 @@ def game_path(nvf_home=None):
         return None
     for f in names:
         if f.lower() == INI_FILE.lower():
-            section = None
+            cur = None
             with open(os.path.join(nvf_home, f), encoding="utf-8", errors="replace") as fh:
                 for line in fh:
                     t = line.strip()
                     if t.startswith("["):
-                        section = t.strip("[]").strip().lower()
-                    elif section == "game" and "=" in t and t.split("=", 1)[0].strip().lower() == "path":
+                        cur = t.strip("[]").strip().lower()
+                    elif cur == section.lower() and "=" in t and t.split("=", 1)[0].strip().lower() == key.lower():
                         return t.split("=", 1)[1].strip() or None
     return None
+
+
+def game_path(nvf_home=None):
+    """[Game] Path from NVForever.ini, or None."""
+    return ini_value("Game", "Path", nvf_home)
+
+
+TTW_START = 0x1FFFF8          # TTW's start quest (its guide: SCharGenQuest=001FFFF8, SIntroMovie= empty)
+
+
+def ttw_start_set(nvf_home=None):
+    """Is NVForever's new game set to TTW's start? NVForever reads sCharGenQuest from its own NVForever.ini
+    ([General], written by its launcher's Mods page, 'New game start'), never from Fallout.ini or
+    FalloutCustom.ini, so the line TTW's guide puts there doesn't reach it."""
+    v = ini_value("General", "sCharGenQuest", nvf_home)
+    try:
+        return v is not None and int(v.lower().removeprefix("0x"), 16) == TTW_START
+    except ValueError:
+        return False
 
 
 # ------------------------------------------------------------ what won't work there
