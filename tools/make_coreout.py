@@ -2209,8 +2209,27 @@ End
     return u
 
 
+TTW_LN = """if IsModLoaded "TaleOfTwoWastelands.esm"
+    Call (CompileScript "CoreOut\\TTWPerks.gek")
+endif
+"""
+
+
+def nv_only():
+    """New Vegas-only build (--nv-only): TTWPerks.gek names a TTW global, so without TTW it can't compile;
+    leave it and its call out."""
+    global LN
+    assert TTW_LN in LN
+    LN = LN.replace(TTW_LN, "")
+    UDF.pop("TTWPerks.gek")
+
+
 def main():
-    out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/coreout")
+    args = sys.argv[1:]
+    if "--nv-only" in args:
+        args.remove("--nv-only")
+        nv_only()
+    out = os.path.expanduser(args[0] if args else "~/FOLM-uploads/build/coreout")
     files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
              "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__ + nvf_notes(),
              "NVSE/plugins/Tweaks/INIs/CoreOut.ini": stewie_ini()}

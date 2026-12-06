@@ -96,6 +96,21 @@ build is installed (the mod freeze: the user's call).
   Camera (NVF has its own first-person body and head bob), Vegas Shaders (NVF's enhanced graphics), crash
   loggers. FOLM already marks these.
 
+**Done 2026-12-05 (first pass, not played yet):**
+- A New Vegas-only CoreOut: `make_coreout.py --nv-only DIR` (leaves out `TTWPerks.gek`, which names a TTW
+  global, and its call) and `make_coreout_esp.py --nv-only FalloutNV.esm DIR/CoreOut.esp` (masters: FalloutNV
+  and its 5 DLCs; CoreOut's own ids keep their low 24 bits; the Fallout 3 perks it would cut aren't there).
+  188 records. Tests: `tests/test_coreout_nv_only.py`.
+- FOLM NVForever profile "CoreOut (NVF)": The Mod Configuration Menu (XML FOMOD), MCM BugFix 2, MCM Extender,
+  "CoreOut 1.0-test (New Vegas only)". Preflight passes; `--check-scripts` is all clear.
+- The Courier edition must be undeployed before playing NVF (Courier's deployed TTW mod holds its own copies
+  of FalloutNV.esm and the DLC esms, which then load from the wrong place). Courier's Play redeploys it.
+- No load-order patches needed for this small list.
+- NVForever's "Full screen" set to borderless (`borderless=1` in NVForever.ini).
+- Plain New Vegas loses nothing from the Fallout 3 side: the "left out" perks (Puppies, Almost Perfect, No
+  Weakness, Karmic Rebalance, Daddy's Boy/Girl) are ones CoreOut removes under TTW; Cyborg's slower needs and
+  the Daddy's Lessons books only apply when TTW is loaded.
+
 ### Step 4 (optional, upstream): let mods set the rest
 The "no" rows are a small change in NVForever (`apply_modular_overrides_to_settings` in
 `engine/nvf-play/src/tweaks.rs` maps more keys). For personal use we can patch and build it ourselves

@@ -34,7 +34,11 @@ so the game won't load CoreOut without TTW. Each copied record comes from TTW wh
 and IncreaseSpeedMult today), otherwise from FalloutNV.esm, so CoreOut never undoes TTW. With the masters in TTW's
 order, TTW's records copy over byte for byte, no renumbering. Race mods that load later win over CoreOut's races;
 FOLM's Conflict Patch merges race SPLO lists, so both keep their changes.
+New Vegas-only build (2026-12-05, for NVForever: plan step 3 in docs/mods/coreout-nvforever.md): --nv-only gives the
+same plugin with only FalloutNV.esm and its DLCs as masters, so it loads without TTW. Same file name and form ids
+(the low 24 bits), so CoreOut's scripts work with either. What only exists in TTW's masters is left out.
 usage: make_coreout_esp.py FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
+       make_coreout_esp.py --nv-only FALLOUTNV_ESM OUTPUT_ESP
 """
 
 import os
@@ -210,18 +214,36 @@ def header(n):
     return Record(b"TES4", 0, 0, 0, FORM_VERSION, 0, build_subrecords(subs))
 
 
+NV_MASTERS = MASTERS[:6]
+NV_ONLY = False                      # FalloutNV.esm and its DLCs, in TTW's order (the same as the game's)
+
+
+def use_nv_only():
+    """Switch this module to the New Vegas-only build: NV masters, own ids renumbered (same low 24 bits), and
+    the fixed form id lists drop what lives in TTW's masters."""
+    global MASTERS, FIRST_ID, NV_ONLY
+    NV_ONLY = True
+    MASTERS = list(NV_MASTERS)
+    FIRST_ID = (len(MASTERS) << 24) | 0x800
+    for name in list(ID):
+        ID[name] = FIRST_ID + (ID[name] & 0xFFFFFF) - 0x800
+    for ids in (DOCTORS, HEAL_TOPICS, SICK_VENDORS, CLEAN_MARKERS, CLEAN_WORLDS):
+        ids[:] = [f for f in ids if f >> 24 < len(MASTERS)]
+
+
 def build(nv_path, ttw_path, dst):
     need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
-    ttw_masters = read_masters(ttw_path)
-    if ttw_masters != MASTERS[:-1]:
-        sys.exit(f"TTW's masters changed: {ttw_masters}")
-    from_ttw = []
-    for r in scan(ttw_path, ids=need):      # FalloutNV.esm records TTW changes: index 00 in TTW's own master list
-        if r.form_id in need:
-            src[r.form_id] = r
-            from_ttw.append(f"{r.type.decode()} {r.form_id:06X}")
-    print("taken from TTW:", ", ".join(from_ttw) or "none")
+    if ttw_path:
+        ttw_masters = read_masters(ttw_path)
+        if ttw_masters != MASTERS[:-1]:
+            sys.exit(f"TTW's masters changed: {ttw_masters}")
+        from_ttw = []
+        for r in scan(ttw_path, ids=need):  # FalloutNV.esm records TTW changes: index 00 in TTW's own master list
+            if r.form_id in need:
+                src[r.form_id] = r
+                from_ttw.append(f"{r.type.decode()} {r.form_id:06X}")
+        print("taken from TTW:", ", ".join(from_ttw) or "none")
     missing = need - set(src)
     if missing:
         sys.exit(f"not in {nv_path}: {sorted(hex(m) for m in missing)}")
@@ -420,16 +442,21 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs)
             c._subs = None
             perk.append(c)
-    r, own = win[SCHOOL_SAFE]
-    assert own == list(range(len(own))), "safe copy needs form id remapping"
-    c, subs = copy(r, SCHOOL_SAFE)
-    at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
-    subs[at:at] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["CODaddyBook1"], 1))]
-    c.raw = build_subrecords(subs)
-    c._subs = None
-    cont = [c]
+    cont = []
+    if not NV_ONLY:                           # the book teaches Daddy's Boy/Girl, Fallout 3 perks: TTW only
+        r, own = win[SCHOOL_SAFE]
+        assert own == list(range(len(own))), "safe copy needs form id remapping"
+        c, subs = copy(r, SCHOOL_SAFE)
+        at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
+        subs[at:at] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["CODaddyBook1"], 1))]
+        c.raw = build_subrecords(subs)
+        c._subs = None
+        cont = [c]
 
     found = {edid(r) for r in perk}
+    if NV_ONLY:                               # Fallout 3's perks aren't there to cut
+        print(f"New Vegas only: not in these masters, left out: {sorted(CUT_PERKS - found)}")
+        found |= CUT_PERKS - found
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
@@ -1038,8 +1065,12 @@ def check(dst):
     lists = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
              sum(1 for s in r.subrecords if s.type == b"LNAM") for r in by[b"FLST"]}
     assert lists["COHeavyArmorList"] > 20 and lists["COMediumArmorList"] > 20, lists
-    assert lists["COTrapList"] > 30 and lists["COTrapHurtList"] > 10 and lists["COTrapBlastList"] > 10, lists
-    assert lists["COTrapWeaponList"] >= 2 and lists["COMineList"] > 10 and lists["COTrapPlaceList"] >= 1, lists
+    if NV_ONLY:                               # New Vegas alone has fewer traps (no Fallout 3)
+        assert lists["COTrapList"] >= 25 and lists["COTrapHurtList"] > 10 and lists["COTrapBlastList"] > 10, lists
+        assert lists["COTrapWeaponList"] >= 1 and lists["COMineList"] > 10, lists
+    else:
+        assert lists["COTrapList"] > 30 and lists["COTrapHurtList"] > 10 and lists["COTrapBlastList"] > 10, lists
+        assert lists["COTrapWeaponList"] >= 2 and lists["COMineList"] > 10 and lists["COTrapPlaceList"] >= 1, lists
     assert lists["COSickWaterList"] == 2 and lists["COSickMeatList"] == len(SICK_MEAT), lists
     assert lists["COSickVerminList"] > 50 and lists["COSickGhoulList"] > 50 and lists["COGroundBedList"] > 5, lists
     assert lists["COSickHealTopics"] == len(HEAL_TOPICS), lists
@@ -1078,6 +1109,10 @@ def check(dst):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) == 4 and sys.argv[1] == "--nv-only":
+        use_nv_only()
+        build(sys.argv[2], None, sys.argv[3])
+    elif len(sys.argv) == 4:
+        build(sys.argv[1], sys.argv[2], sys.argv[3])
+    else:
         sys.exit(__doc__)
-    build(sys.argv[1], sys.argv[2], sys.argv[3])
