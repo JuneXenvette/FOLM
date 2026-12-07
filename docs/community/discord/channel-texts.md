@@ -57,27 +57,39 @@ This is the place for help, bug reports, load orders and ideas. Start in #start-
 Want to try builds early? Ask for the **Tester** role. Want a ping for new versions? Grab **Update pings**.
 ```
 
-## #help (Forum)
-Topic / Post Guidelines (Edit Channel → Post Guidelines):
+## Tickets (Ticket Tool bot): #help and #bug-reports
 
+Help and bug reports are private tickets. #help and #bug-reports are read-only channels that hold Ticket Tool's
+panel (a button that opens a ticket). Tickets go into a private TICKETS category; transcripts into #ticket-logs.
+
+Panel "Get help" (in #help), button label `🛠️ Get help`:
 ```
-One problem per post. Please include:
+**Need help with FOLM?** Press the button below to open a private ticket.
+Before you do: run **Health check** in FOLM and look in its **FAQ** tab: most answers are there.
+In your ticket, please include:
 • FOLM version, and AppImage or Flatpak
-• Distro and desktop (e.g. Linux Mint 22, Cinnamon, X11), and GPU (AMD / NVIDIA / Intel)
+• Distro and desktop (e.g. Linux Mint 22, Cinnamon, X11), and GPU
 • Game: New Vegas, TTW, Fallout 3 or NVForever
 • What you did, what you expected, what happened
-• FOLM's crash report (FOLM offers one after a crash) or the output of `--cli doctor`
-Tried Health check and the FAQ tab first? 🙂 Tag your post, and mark it Solved when it's fixed.
+• FOLM's crash report or the output of `--cli doctor` (attach the file)
 ```
 
-Tags: `New Vegas` · `TTW` · `Fallout 3` · `NVForever` · `AppImage` · `Flatpak` · `Installing mods` · `Crash` · `✅ Solved`
-Default sort: Latest activity. Turn on "Require tags".
-
-## #bug-reports (Forum)
-Post Guidelines:
-
+Panel "Report a bug" (in #bug-reports), button label `🐞 Report a bug`:
 ```
-A bug is FOLM doing something wrong. (Not sure? Ask in #help first.) One bug per post:
+**Found a bug in FOLM?** Press the button below to open a private bug ticket. Not sure it's a bug? Use **Get help** in #help instead.
+One bug per ticket, please.
+```
+
+Ticket welcome message (Get help):
+```
+Thanks for reaching out, {user}! A Helper or the Maintainer will be with you when they can (FOLM is part-time, so it may take a while).
+Meanwhile, please post: FOLM version (AppImage/Flatpak) · distro, desktop, GPU · game · what happened · FOLM's crash report or `--cli doctor` output.
+When it's sorted, press **Close**.
+```
+
+Ticket welcome message (Report a bug):
+```
+Thanks for the report, {user}! Please fill this in:
 **FOLM version / AppImage or Flatpak:**
 **Distro, desktop, GPU:**
 **Game:**
@@ -87,20 +99,20 @@ A bug is FOLM doing something wrong. (Not sure? Ask in #help first.) One bug per
 **Crash report / doctor output:** (attach the file)
 ```
 
-Tags (only Helpers/Maintainer set the status ones: Edit Channel → Tags → "Only allow moderators to apply"):
-`New Vegas` · `TTW` · `Fallout 3` · `NVForever` · `Flatpak` · `AppImage` · status: `🔍 Confirmed` · `🛠️ Fixed in next version` · `❓ Can't reproduce`
-
 ## #general
 Topic: `Anything Fallout, Linux and modding. Help questions go in #help.`
 
-## #load-orders
-Topic: `Share your setup: mod list, load order, .folmlist files, screenshots of FOLM.`
-
-First message (pin it):
+## #load-orders (Forum: one post per setup)
+Post Guidelines:
 ```
-Share your setups here! A `.folmlist` file (Settings tab → **Save this profile as a mod list…**) lets others install the same list with **Install a mod list…**.
-Please link mods to their Nexus pages; don't upload the mods themselves.
+One post per setup: give it a name (e.g. "TTW survival, 180 mods, low-end PC") and share:
+• game and rough mod count, and what the setup is going for
+• the mod list (link mods to their Nexus pages; don't upload the mods themselves)
+• a `.folmlist` file if you like: Settings tab → **Save this profile as a mod list…**; others load it with **Install a mod list…**
+• screenshots welcome
+Questions about a setup go in its post. Something broken? Open a ticket with **Get help** in #help.
 ```
+Tags: `New Vegas` · `TTW` · `Fallout 3` · `NVForever` · `Vanilla+` · `Overhaul` · `Graphics` · `Low-end PC`
 
 ## #screenshots
 Topic: `Your modded wasteland. Images only, please: talk about them in threads.`
@@ -108,14 +120,11 @@ Topic: `Your modded wasteland. Images only, please: talk about them in threads.`
 ## #ideas
 Topic: `Ideas for FOLM. One idea per message; react 👍 to the ones you want.`
 
-## #testing (Tester only)
-Topic: `Early builds. Expect bugs: report what you find here.`
+## #testing (Tester only, chat)
+Topic: `Tester chat: early builds and how they're going. Bugs → 🐞 Report a bug in #bug-reports.`
 
-First message (pin it):
-```
-# 🧪 Testers
-Early FOLM builds get posted here before release. When you test one, reply with:
-• what you tried (install, deploy, Play, a tool…), on which distro and game
-• ✅ worked / ❌ didn't, with FOLM's crash report or `--cli doctor` output
-Back up your saves before testing. Thank you for helping! 💛
-```
+## #bot-commands
+Topic: `Bot commands go here, to keep the other channels clean.`
+
+## #ticket-logs (private: Maintainer + Helper)
+Topic: `Ticket transcripts (Ticket Tool).`
