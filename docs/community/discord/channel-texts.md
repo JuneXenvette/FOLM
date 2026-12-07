@@ -11,9 +11,9 @@ Topic: `Read before posting.`
 2. **No piracy.** FOLM is for games you own (Steam or GOG). No cracked games, no reuploaded mods.
 3. **Mods belong to their authors.** Link to the mod's page; don't share its files.
 4. **Keep it SFW.** Adult mods can be talked about in text, but no explicit images anywhere.
-5. **Help posts go in #help**, one problem per post, with your FOLM version, distro, game, and FOLM's crash report or `--cli doctor` output.
+5. **Help and bug reports go in tickets**: press **Get help** in #help or **Report a bug** in #bug-reports. One problem per ticket.
 6. **No spam or self-promo.** Other Linux tools and mod managers are fine to talk about; ads and invite links aren't.
-7. **No DMs to the dev or helpers for support.** Post in #help so the answer helps the next person too.
+7. **No DMs to the dev or helpers for support.** Open a ticket instead, so nothing gets lost.
 8. Follow [Discord's Terms of Service](https://discord.com/terms).
 
 Breaking a rule gets a warning, then a timeout, then a ban. Helpers and the Maintainer have the final say.
@@ -33,8 +33,8 @@ Topic: `What FOLM is, where to get it, how to get help.`
 
 **🛠️ Got a problem?**
 1. Run **Health check** in FOLM, and look in its **FAQ** tab: most answers are there.
-2. Still stuck? Make a post in #help with your FOLM version (AppImage or Flatpak), distro, game, and FOLM's crash report.
-3. Found a bug? Post it in #bug-reports, or open an issue on GitHub.
+2. Still stuck? Press **🛠️ Get help** in #help to open a private ticket.
+3. Found a bug? Press **🐞 Report a bug** in #bug-reports (or open an issue on GitHub).
 
 **💬 Hang out:** #general · share setups in #load-orders · show off in #screenshots · ideas in #ideas
 
