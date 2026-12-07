@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (                                         # noqa: 
     QDialogButtonBox, QFileDialog, QFontComboBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QRadioButton,
     QScrollArea, QSpinBox, QTextBrowser,
     QInputDialog, QLabel, QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox,
-    QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QToolBar, QToolButton, QTreeWidget,
+    QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QToolBar, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -839,10 +839,8 @@ class Main(QMainWindow):
         self.profile.setMinimumWidth(170)
         self.profile.activated.connect(self.on_profile)
         tb.addWidget(self.profile)
-        b = QToolButton()
-        b.setText("Profiles")
+        b = QPushButton("⚙ Profiles")                    # a real button like Deploy/Play, so it's seen as one
         b.setToolTip("New, rename or delete a profile")
-        b.setPopupMode(QToolButton.InstantPopup)
         pm = QMenu(self)
         pm.addAction("New profile…").triggered.connect(self.new_profile)
         self.rename_action = pm.addAction("Rename this profile…")

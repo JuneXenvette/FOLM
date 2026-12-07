@@ -14,6 +14,8 @@ What changed in each FOLM release. The newest is on top.
 - **The Flatpak runs the TTW installer** end to end (tested: TTW 3.4 installed from the Flatpak, same
   content as an earlier install), and **old FOMM script installers** such as BOG: with no Mono on the PC,
   Proton's own wine-mono compiles and runs the script, sandboxed.
+- **⚙ Profiles** (new, rename, delete) next to the Profile box is now a proper button like Deploy and Play;
+  it was easy to miss.
 
 ### Fixed
 - **Flatpak:** Windows tools started in FOLM's own folder they can't see (they quit at once); no sound device
