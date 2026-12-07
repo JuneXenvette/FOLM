@@ -164,6 +164,28 @@ def link_mods(mods_dir, enabled, nvf_home=None):
     return linked, skipped
 
 
+def retarget_links(old_root, new_root, nvf_home=None):
+    """After FOLM's folder moved: links in NVForever's mods folder that pointed into FOLM's old mods folder
+    point into the new one (else they'd dangle and block the new links). Returns how many."""
+    nvf_mods = os.path.join(nvf_home or home(), "mods")
+    old_root = os.path.abspath(old_root)
+    n = 0
+    try:
+        names = os.listdir(nvf_mods)
+    except OSError:
+        return 0
+    for name in names:
+        p = os.path.join(nvf_mods, name)
+        if not os.path.islink(p):
+            continue
+        t = os.readlink(p)
+        if os.path.dirname(os.path.abspath(t)) == old_root:
+            os.remove(p)
+            os.symlink(os.path.join(new_root, os.path.basename(t)), p)
+            n += 1
+    return n
+
+
 # ------------------------------------------------------------ the launcher's mod list (mod-order.txt)
 def ours_in_mods(mods_dir, nvf_home=None):
     """Names in NVForever's mods folder that are links to FOLM's mods folder."""

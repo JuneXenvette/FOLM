@@ -14,6 +14,11 @@ What changed in each FOLM release. The newest is on top.
 - **The Flatpak runs the TTW installer** end to end (tested: TTW 3.4 installed from the Flatpak, same
   content as an earlier install), and **old FOMM script installers** such as BOG: with no Mono on the PC,
   Proton's own wine-mono compiles and runs the script, sandboxed.
+- **Settings → Folders:** **Change game folder…** (the game moved to another Steam library, or FOLM found
+  the wrong one; mods and profiles stay, the mods come out of the old folder first) and **Move FOLM's
+  folder…** (mods, profiles, downloads and tools to a bigger drive: instant on the same drive, a copy with a
+  free-space check on another, then FOLM offers to delete the old copy). NVForever's links follow the move. If
+  the moved folder's drive isn't plugged in, FOLM says so at start instead of starting empty.
 - **⚙ Profiles** (new, rename, delete) next to the Profile box is now a proper button like Deploy and Play;
   it was easy to miss.
 

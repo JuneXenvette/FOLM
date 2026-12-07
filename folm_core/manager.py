@@ -46,7 +46,45 @@ class FolmError(Exception):
 
 
 def home():
-    return os.path.expanduser(os.environ.get("FOLM_HOME", "~/Games/FOLM"))
+    """FOLM's own folder: FOLM_HOME, else where the player moved it (Settings → Folders), else ~/Games/FOLM."""
+    from . import location
+    return location.home()
+
+
+def move_home(new, log=print):
+    """Move FOLM's folder (every edition's mods, profiles, downloads, tools) to `new` and use it from now on.
+    Every edition's mods come out of its game first (deployed files are links into FOLM's folder), and
+    NVForever's links into FOLM's mods follow the move. Play puts the mods back. Returns location.move()'s
+    result ({"copied", "old", "new"}); after a copy to another drive the old folder is still there."""
+    from . import location, nvforever
+    old = home()
+    new = os.path.abspath(os.path.expanduser(new))
+    why = location.check_move(old, new)
+    if why:
+        raise FolmError(why)
+    for ed in EDITIONS:
+        m = Manager(ed)
+        if m.ready and m.deployed:
+            if not m.nvf and wineprefix_busy(m):
+                raise FolmError("The game (or another Wine program) is still running. Close it, then try again.")
+            log(f"Taking {ed}'s mods out of the game first…")
+            m.undeploy(log)
+    try:
+        r = location.move(old, new, log=log)
+    except location.MoveError as e:
+        raise FolmError(str(e)) from e
+    n = nvforever.retarget_links(os.path.join(old, "nvforever", "mods"), os.path.join(new, "nvforever", "mods"))
+    if n:
+        log(f"Pointed NVForever's {n} mod link(s) to the new place.")
+    return r
+
+
+def wineprefix_busy(m):
+    from . import wineprefix
+    try:
+        return wineprefix.prefix_busy(m.data["prefix"])
+    except (KeyError, OSError):
+        return False
 
 
 def game_info(edition):
@@ -249,6 +287,28 @@ class Manager:
         os.makedirs(self.mods_dir, exist_ok=True)
         self.save()
         return {"game_dir": game_dir, "prefix": prefix, "prefix_exists": os.path.isdir(prefix)}
+
+    def change_game_dir(self, game_dir, log=_quiet):
+        """Use the game in another folder (moved to another Steam library, or FOLM found the wrong one).
+        The mods come out of the old folder first; profiles and mods stay. The Proton prefix is the one
+        Steam keeps next to the new folder (steamapps/compatdata). Returns init()'s result."""
+        self.need()
+        g = game_info(self.game)
+        game_dir = os.path.abspath(os.path.expanduser(game_dir))
+        if not dep.exists_ci(game_dir, g["exe"]):
+            raise FolmError(f"{game_dir} isn't a {g['game']} folder: there's no {g['exe']} in it.")
+        if os.path.realpath(game_dir) == os.path.realpath(self.data["game_dir"]):
+            raise FolmError("That's the game folder FOLM already uses.")
+        if self.deployed:
+            if not self.nvf and wineprefix_busy(self):
+                raise FolmError("The game (or another Wine program) is still running. Close it, then try again.")
+            log("Taking the mods out of the old game folder first…")
+            self.undeploy(log)
+        r = self.init(game_dir=game_dir)
+        log(f"Game folder is now {game_dir}.")
+        if not r["prefix_exists"]:
+            log(f"⚠ No Proton files next to it yet ({r['prefix']}): start the game once from Steam.")
+        return r
 
     # ------------------------------------------------------------ mods
     @staticmethod

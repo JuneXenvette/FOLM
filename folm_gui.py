@@ -19,7 +19,7 @@ from PySide6.QtGui import (QColor, QDesktopServices, QFont, QIcon, QKeySequence,
                            QShortcut)
 from PySide6.QtWidgets import (                                         # noqa: E402
     QAbstractButton, QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog,
-    QDialogButtonBox, QFileDialog, QFontComboBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QRadioButton,
+    QDialogButtonBox, QFileDialog, QFontComboBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QRadioButton,
     QScrollArea, QSpinBox, QTextBrowser,
     QInputDialog, QLabel, QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QToolBar, QTreeWidget,
@@ -980,6 +980,82 @@ class Main(QMainWindow):
         self.statusBar().addPermanentWidget(self.dl_notice)
         self.statusBar().addPermanentWidget(QLabel("Drop a mod file anywhere on this window to install it "))
 
+    def refresh_folders(self):
+        """Settings → Folders: where the game and FOLM's own folder are."""
+        if not hasattr(self, "home_label"):
+            return
+        g = EDITION_LABELS[self.m.edition]
+        gd = self.m.data.get("game_dir") if self.m.ready else None
+        self.game_dir_label.setText(f"<b>Game folder</b> ({html.escape(g)}): "
+                                    + (html.escape(gd) if gd else "<i>not set up yet</i>"))
+        self.game_dir_btn.setEnabled(bool(gd))
+        self.home_label.setText(f"<b>FOLM's folder</b> (mods, profiles, downloads, tools): "
+                                f"{html.escape(self.m_home())}")
+
+    def change_game_folder(self):
+        g = EDITION_LABELS[self.m.edition]
+        d = QFileDialog.getExistingDirectory(self, f"Choose the {g} game folder",
+                                             os.path.dirname(self.m.data.get("game_dir") or ""))
+        if not d:
+            return
+        if self.m.deployed and QMessageBox.question(
+                self, APP_NAME, "FOLM takes your mods out of the old game folder first, then uses the new one. "
+                "Press Play afterwards to put them in again.\n\nGo ahead?") != QMessageBox.Yes:
+            return
+        self.run(self.m.change_game_dir, d, then=lambda r: self.say(f"Game folder: {r['game_dir']}"))
+
+    def move_folm_folder(self):
+        from folm_core import location
+        from folm_core.manager import move_home
+        old = self.m_home()
+        d = QFileDialog.getExistingDirectory(self, "Where should FOLM's folder go?", os.path.dirname(old))
+        if not d:
+            return
+        new = location.target_for(d)
+        if location.is_folm_folder(new) and os.path.realpath(new) != os.path.realpath(old):
+            if QMessageBox.question(self, APP_NAME, f"{new} already holds a FOLM setup.\n\nUse that one from "
+                                    "now on? Nothing is moved or deleted; the current folder stays as it is."
+                                    ) != QMessageBox.Yes:
+                return
+            location.remember(new)
+            self.reopen_home()
+            return
+        why = location.check_move(old, new)
+        if why:
+            QMessageBox.warning(self, APP_NAME, why)
+            return
+        same = location.same_drive(old, new)
+        how = ("It's the same drive, so this is instant." if same else
+               "It's another drive, so FOLM copies everything (it can take a while for a big setup), then uses "
+               "the new copy. Afterwards FOLM asks whether to delete the old one.\n\nTip: keep FOLM's folder on "
+               "the same drive as the game. On another drive FOLM copies mods into the game instead of linking "
+               "them, which uses more space.")
+        if QMessageBox.question(self, "Move FOLM's folder",
+                                f"Move FOLM's folder\n\nfrom  {old}\nto  {new}\n\n{how}\n\nMods come out of "
+                                "the game first; press Play afterwards to put them back. Close the game "
+                                "before you start.") != QMessageBox.Yes:
+            return
+        self.run(move_home, new, then=self.after_move)
+
+    def after_move(self, r):
+        self.reopen_home()
+        if r and r.get("copied") and os.path.isdir(r["old"]):
+            if QMessageBox.question(self, APP_NAME, f"FOLM now uses {r['new']}.\n\nDelete the old copy at "
+                                    f"{r['old']}? It's no longer used. This can't be undone.",
+                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+                import shutil
+                shutil.rmtree(r["old"], ignore_errors=True)
+                self.say(f"Deleted the old copy at {r['old']}.")
+            else:
+                self.say(f"The old copy is still at {r['old']}; delete it yourself once you've checked.")
+
+    def reopen_home(self):
+        """FOLM's folder changed: reopen the edition from the new place."""
+        self.m = Manager(self.m.edition)
+        self.say(f"FOLM's folder: {self.m_home()}")
+        self.refresh()
+        self.rewatch_downloads()
+
     def welcome(self):
         """Once ever (app.json): thank the player and point them to the mod page's Posts section."""
         try:
@@ -1134,6 +1210,29 @@ class Main(QMainWindow):
             lh.addWidget(b)
         lh.addStretch(1)
         v.addWidget(lists)
+        folders = QGroupBox("Folders")
+        fg = QGridLayout(folders)
+        self.game_dir_label = QLabel()
+        self.game_dir_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.game_dir_label.setWordWrap(True)                # long Steam library paths
+        b = QPushButton("Change game folder…")
+        b.setToolTip("Use the game in another folder: you moved it to another Steam library, or FOLM found "
+                     "the wrong one. Your mods and profiles stay.")
+        b.clicked.connect(self.change_game_folder)
+        self.game_dir_btn = b
+        fg.addWidget(self.game_dir_label, 0, 0)
+        fg.addWidget(b, 0, 1)
+        self.home_label = QLabel()
+        self.home_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.home_label.setWordWrap(True)
+        b = QPushButton("Move FOLM's folder…")
+        b.setToolTip("Move everything FOLM keeps (mods, profiles, downloads, tools) to another folder or "
+                     "drive, e.g. when your home drive is full.")
+        b.clicked.connect(self.move_folm_folder)
+        fg.addWidget(self.home_label, 1, 0)
+        fg.addWidget(b, 1, 1)
+        fg.setColumnStretch(0, 1)
+        v.addWidget(folders)
         app = QGroupBox("FOLM")
         ah = QHBoxLayout(app)
         b = QPushButton("Personalize… (colors and font)")
@@ -1248,6 +1347,7 @@ class Main(QMainWindow):
         self.loading = True
         m = self.m
         self.watch()
+        self.refresh_folders()
         idx = self.edition.findData(m.edition)
         if idx != self.edition.currentIndex():
             self.edition.setCurrentIndex(idx)
@@ -2450,6 +2550,17 @@ def main():
         icon.addFile(os.path.join(HERE, "assets", f"folm-icon-{size}.png"))
     app.setWindowIcon(icon)
     app.setDesktopFileName(os.environ.get("FLATPAK_ID") or "folm")   # the Flatpak's entry is its app ID
+    from folm_core import location
+    gone = location.missing()
+    if gone:                           # moved to a drive that isn't there: never start an empty FOLM in its place
+        box = QMessageBox(QMessageBox.Warning, APP_NAME,
+                          f"FOLM's folder isn't there:\n{gone}\n\nIf it's on another drive, plug it in (or mount "
+                          "it), then start FOLM again.", QMessageBox.Close)
+        reset = box.addButton("Use the default folder (~/Games/FOLM)", QMessageBox.ActionRole)
+        box.exec()
+        if box.clickedButton() is not reset:
+            return
+        location.remember(os.path.expanduser(location.DEFAULT))
     w = Main()
     w.show()
     QTimer.singleShot(0, w.welcome)
