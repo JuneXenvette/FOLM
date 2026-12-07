@@ -64,6 +64,18 @@ FOLM is developed part-time. It's open source (GPL-3.0): issues and pull request
 see [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in
 [CHANGELOG.md](CHANGELOG.md).
 
+**Coming soon (fixes in the next version; most are done and being tested):**
+
+- **The Flatpak runs Windows installers for real:** the TTW installer (tested end to end) and old FOMM script
+  installers such as BOG, with no Mono needed. A full test week on the Flatpak (installers, patchers, FNVEdit)
+  comes before Flathub.
+- **NVForever:** ▶ Play opens NVForever's own launcher, and its Mods page and FOLM share one mod list:
+  changes made in either one show up in the other.
+- **BAIN wizards** fixed on a real 1,157-line wizard script.
+- **xEdit** will say when it's waiting because the screen is locked, instead of looking stuck.
+- **Big setups:** the window stays responsive while it refreshes (TTW with full LOD is the test case).
+- **The memory gauge with the Heap Replacer (NVHR):** warnings that match when the game really runs out.
+
 | | |
 |---|---|
 | ✅ Tested | NVForever v0.9.1 started from FOLM (base game; not yet with mods); Linux Mint 22 (Cinnamon, X11), Steam + Proton 10 / GE-Proton, New Vegas + TTW 3.4, Fallout 3 GOTY + FOSE, AMD GPU (RADV); FOLM's Flatpak on Mint 22.1 (built and run, without the optional tools) |
@@ -201,8 +213,8 @@ drive needs `flatpak override --user --filesystem=<library> io.github.JuneXenvet
 Windows installers and tools (the TTW installer, patchers, xEdit, GECK) run with Proton's Wine in Flatpak's
 own sub-sandbox; 32-bit ones need Flatpak's 32-bit extension once
 (`flatpak install flathub org.freedesktop.Platform.Compat.i386//26.08`; `doctor` says when it's missing).
-Old FOMM script installers and the crash watch need the AppImage (no Mono in the sandbox, and it can't see
-the game's process).
+Old FOMM script installers (BOG and friends) run too: with no Mono in the sandbox, Proton's own wine-mono
+compiles and runs the script. The crash watch still needs the AppImage (the sandbox can't see the game's process).
 
 ### From source (for development)
 

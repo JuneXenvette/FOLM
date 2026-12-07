@@ -1,0 +1,37 @@
+STEAM DISCUSSION THREAD (Fallout: New Vegas community hub > Discussions > General).
+Steam markup: paste everything under the line. Steam shows a "you are leaving Steam" page for outside links; that's normal.
+Answer replies for the first day or two: threads that get answers stay near the top.
+-----------------------------------------------------------------------------------------------
+
+TITLE:
+FOLM: a free mod manager for New Vegas, TTW and Fallout 3 on Linux / Steam Deck
+
+BODY:
+[h2]Modding New Vegas on Linux, without the pain[/h2]
+
+Hey all! I made [b]FOLM (Fallout Linux Manager)[/b], a free, open-source (GPL-3.0) mod manager for New Vegas, Tale of Two Wastelands and Fallout 3 on Linux. It runs as an AppImage (one file, nothing else to install) or a Flatpak.
+
+[h3]What it does[/h3]
+[list]
+[*]Installs what you drag onto it: plain archives, FOMOD installers, old FOMM script installers (BOG, Project Nevada), BAIN wizards, and Windows installers like the [b]TTW installer[/b]
+[*]Sorts your load order with LOOT's rules, and checks everything before you press Play
+[*]Applies the usual Proton fixes for you: borderless window, FPS cap, crackling sound
+[*]Crash reports in plain words, and a gauge that shows how full the game's 4 GB of memory is
+[*]Supports [b]NVForever[/b], the open-source New Vegas engine that runs natively on Linux, as its own edition
+[/list]
+
+[h3]Tested on[/h3]
+Linux Mint 22 (X11), Proton 10 / GE-Proton, AMD GPU, New Vegas + TTW 3.4 with a few hundred mods. [b]Not tested yet:[/b] Steam Deck, Wayland, NVIDIA. If you try one of those, I'd really like to hear how it went.
+
+[h3]Coming next[/h3]
+The Flatpak running every Windows installer, NVForever's launcher sharing its mod list with FOLM, and the big one: getting New Vegas to "breathe" instead of crashing when its 4 GB fill up.
+
+[h3]Links[/h3]
+[list]
+[*]Nexus: [url=https://www.nexusmods.com/newvegas/mods/100583]nexusmods.com/newvegas/mods/100583[/url]
+[*]GitHub: [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
+[*]Step-by-step guide: [url=STEAM-GUIDE-LINK]Modding New Vegas on Linux with FOLM[/url]
+[*]Discord: DISCORD-INVITE-LINK
+[/list]
+
+Full honesty: I build FOLM with an AI coding assistant (Claude). I decide what it does and test everything on my own game. It's a part-time fan project, so bug reports and ideas are very welcome, here or on Nexus.

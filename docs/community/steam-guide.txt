@@ -1,0 +1,80 @@
+STEAM GUIDE (Fallout: New Vegas community hub > Guides > Create Guide).
+Title, description and one section per "=== SECTION ===" block (Steam guides are built from sections; add each
+with "Add Section", paste its title and body). Steam markup. Add a screenshot or two per section if you can
+(the README's assets/screenshots/ ones work). Category: "Modding" (and "Linux" if offered).
+-----------------------------------------------------------------------------------------------
+
+TITLE:
+Modding New Vegas, TTW and Fallout 3 on Linux with FOLM (step by step)
+
+DESCRIPTION:
+From a fresh Steam install to a modded game on Linux: install FOLM, add the essential mods, set up Tale of Two Wastelands, and fix the usual Proton problems. Free and open source.
+
+=== SECTION: What you need ===
+[list]
+[*]Linux with Steam, and Fallout: New Vegas (and Fallout 3 GOTY for TTW) installed through Steam
+[*]Start the game once through Steam and get to the main menu, then quit. This makes the game's settings files.
+[*]In the game's Properties > Compatibility, use Proton (Proton 10 or GE-Proton both work)
+[*]FOLM: the AppImage (easiest) or the Flatpak, from [url=https://www.nexusmods.com/newvegas/mods/100583]Nexus[/url] or [url=https://github.com/JuneXenvette/FOLM/releases]GitHub[/url]
+[/list]
+
+=== SECTION: Install FOLM ===
+[h3]AppImage[/h3]
+[olist]
+[*]Download FOLM-<version>-x86_64.AppImage (unzip it if it came zipped).
+[*]Right-click it > Properties > Permissions > allow executing.
+[*]Double-click it. FOLM finds the game in your Steam libraries (or asks you to pick the folder).
+[*]Settings tab > [b]Add FOLM to the app menu[/b].
+[/olist]
+[h3]Flatpak[/h3]
+Download FOLM-<version>.flatpak, then in a terminal:
+[code]flatpak install --user FOLM-<version>.flatpak[/code]
+Start it from your app menu. If your Steam library is on another drive, FOLM's [b]doctor[/b] check gives you the one command that lets the Flatpak see it.
+
+=== SECTION: Your first mods ===
+[olist]
+[*]Download mods from Nexus with the [b]Manual download[/b] button.
+[*]Drag the downloaded file onto FOLM's window (or use Install mod...). FOLM works out what kind of mod it is: plain archive, FOMOD, BAIN, old FOMM script or Windows installer.
+[*]Tick the mods you want and press [b]Play[/b]. FOLM puts them in the game, sorts the load order with LOOT's rules, checks for problems and starts the game.
+[/olist]
+[b]Always start the game from FOLM's Play button[/b], not from Steam: the checks, the memory gauge and the crash reports only work that way.
+
+=== SECTION: The essentials ===
+Start with these before anything else. FOLM's [b]Health check[/b] shows which you have, with links:
+[list]
+[*][b]xNVSE[/b]: the script extender most mods need
+[*]The [b]4GB patch[/b]: lets the game use 4 GB of memory
+[*][b]JIP LN NVSE[/b] and [b]JohnnyGuitar NVSE[/b]: script functions many mods need
+[*][b]NVTF[/b] (New Vegas Tick Fix): smoother frame times
+[*][b]YUP[/b] (Yukichigai Unofficial Patch): bug fixes (TTW players: use YUPTTW instead)
+[/list]
+FOLM's FAQ tab explains why each one matters.
+
+=== SECTION: Tale of Two Wastelands (TTW) ===
+[olist]
+[*]Have both games installed through Steam, each started once to the main menu.
+[*]Get the TTW installer from the TTW team's own site (it isn't on Nexus).
+[*]Drag the installer onto FOLM. FOLM runs it with Proton's Wine for you, in a sandbox, and the result becomes a mod in your list.
+[*]Tick it and press Play.
+[/olist]
+FOLM takes the other game's mods out while TTW installs, so they can't break its patching, and puts them back after.
+
+=== SECTION: Common problems ===
+[list]
+[*][b]Something's wrong but you don't know what:[/b] run Health check. It names the problem and the fix.
+[*][b]The game crashed:[/b] FOLM offers a crash report. It says in plain words whether the game ran out of memory and what to cut down.
+[*][b]Missing masters:[/b] a plugin needs another mod you don't have (or have turned off). Play stops and names it.
+[*]Crackling sound, a window that isn't borderless, or no FPS cap: turn on the matching fixes in the Settings tab. FOLM sets them for you.
+[*][b]Old saves after changing mods:[/b] FOLM checks your saves against your load order and says which mods a save is missing.
+[/list]
+
+=== SECTION: NVForever (optional) ===
+[url=https://github.com/LootJunkieAzza/NVForever]NVForever[/url] is an open-source rewrite of the New Vegas engine that runs natively on Linux. In FOLM it's its own edition (pick NVForever in the Edition box, top left) with its own mod list, because it doesn't load DLL mods. Your normal New Vegas setup stays as it is. NVForever is young, so expect gaps.
+
+=== SECTION: Help and links ===
+[list]
+[*]Nexus (download, bug reports): [url=https://www.nexusmods.com/newvegas/mods/100583]nexusmods.com/newvegas/mods/100583[/url]
+[*]GitHub (source, issues): [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
+[*]Discord: DISCORD-INVITE-LINK
+[/list]
+When you ask for help, include your FOLM version, distro, which game, and FOLM's crash report. FOLM is a part-time fan project: thanks for your patience, and for every report!

@@ -1,0 +1,43 @@
+NEXUS STICKY POST (Posts tab, pinned). BBCode: paste everything under the line.
+Update the "Coming soon" list when a version ships.
+-----------------------------------------------------------------------------------------------
+
+[size=4][b]Welcome to FOLM: read this first[/b][/size]
+
+FOLM (Fallout Linux Manager) is a free, open-source mod manager for Fallout: New Vegas (with or without Tale of Two Wastelands) and Fallout 3 on Linux. Thanks for trying it!
+
+[b]Before you post a problem[/b]
+[list=1]
+[*]Run [b]Health check[/b] in FOLM. It finds most problems and says how to fix them in plain words.
+[*]Check the [b]FAQ tab[/b] inside FOLM.
+[*]After a crash, let FOLM make its [b]crash report[/b] and attach it to your post (or paste the summary at the top).
+[/list]
+
+[b]A good bug report has:[/b]
+[list]
+[*]FOLM version, and AppImage or Flatpak
+[*]Your distro and desktop (for example Linux Mint 22, Cinnamon, X11), and your GPU (AMD / NVIDIA / Intel)
+[*]Which game: New Vegas, TTW, Fallout 3, or NVForever
+[*]What you did, what you expected, what happened
+[*]FOLM's crash report or the output of [font=Courier New]--cli doctor[/font]
+[/list]
+Bugs go in the [b]Bugs tab[/b] (one bug per report, so each can be tracked and closed). Ideas and questions go here in Posts.
+
+[b]Coming soon (next version)[/b]
+[list]
+[*]The Flatpak runs Windows installers for real: the TTW installer and old FOMM script installers (BOG and friends), no Mono needed
+[*]NVForever: Play opens NVForever's launcher, and its Mods page and FOLM share one mod list
+[*]BAIN wizard fixes
+[*]xEdit says when it waits on a locked screen
+[*]A window that stays responsive with big setups
+[*]A memory gauge that works with the Heap Replacer (NVHR)
+[/list]
+
+[b]Links[/b]
+[list]
+[*]GitHub (source, issues, releases): [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
+[*]Discord: [url=DISCORD-INVITE-LINK]FOLM Discord[/url]
+[*]Steam guide: [url=STEAM-GUIDE-LINK]Modding New Vegas on Linux with FOLM[/url]
+[/list]
+
+FOLM is made part-time by a fan of the series, so new versions come when they're ready. Be kind to each other in here, and thank you for every report: each one makes FOLM better for every Linux player.
