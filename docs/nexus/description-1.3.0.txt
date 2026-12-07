@@ -94,6 +94,14 @@ FOLM is made part-time by a fan of the series, so new versions come when they're
 Found a bug? Post it in the Bugs tab with FOLM's crash report (FOLM offers one after a crash), or open an issue on GitHub.
 Questions, help, and sharing your setup: [url=https://discord.gg/BtHKXraWfV]FOLM's Discord[/url].
 
+[size=5][b]Links, and please spread the word[/b][/size]
+[list]
+[*][b]Step-by-step guide on Steam:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298]Modding New Vegas on Linux with FOLM[/url], from a fresh Steam install to a modded game (TTW and NVForever included)
+[*][b]Discord:[/b] [url=https://discord.gg/BtHKXraWfV]FOLM Discord[/url], for help, load orders, ideas and pre-release testing
+[*][b]GitHub:[/b] [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url], for source, issues and releases
+[/list]
+[b]Know someone modding New Vegas, TTW or Fallout 3 on Linux or a Steam Deck? Please share FOLM with them![/b] Post it in a Linux gaming group, a Discord or a Reddit thread. Every new player runs a setup I've never seen, and that turns up bugs I'd never hit on my own PC. More people trying FOLM means more bugs found and fixed, and a better FOLM for everyone. Endorsing and tracking this page helps too: it puts FOLM in front of more players.
+
 [size=5][b]Shout outs[/b][/size]
 [list]
 [*]LOOT for the load-order masterlists FOLM sorts with
