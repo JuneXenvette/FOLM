@@ -245,13 +245,28 @@ def flatpak_sandbox_cmd(script, rw, ro, home):
     """Flatpak's sub-sandbox: the same app and runtime, no network, and only the folders given."""
     cmd = ["flatpak-spawn", "--sandbox", "--no-network", "--watch-bus",
            "--sandbox-flag=share-display", "--sandbox-flag=share-gpu", "--sandbox-flag=share-sound",
-           f"--env=HOME={home}", "--env=WINEDEBUG=-all,err+module"]
+           f"--env=HOME={home}", "--env=WINEDEBUG=-all,err+module",
+           f"--directory={home}"]           # else it keeps FOLM's own folder, which the sub-sandbox doesn't have
     for var in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "LANG"):
         if os.environ.get(var):
             cmd.append(f"--env={var}={os.environ[var]}")
     cmd += [f"--sandbox-expose-path={p}" for p in rw]
     cmd += [f"--sandbox-expose-path-ro={p}" for p in ro]
     return cmd + ["sh", script]
+
+
+def shadow_game(game_dir, dest):
+    """A writable stand-in for the game folder, for a tool that only reads the game (Flatpak, which has no
+    overlay): the files at its top (exe, DLLs, INIs: a few MB) are copied, every folder in it (Data...) is a
+    link to the real, read-only one. TTW's installer writes libvorbisfile.dll next to the game's exe and
+    stops with "Access denied" on a read-only game folder."""
+    os.makedirs(dest, exist_ok=True)
+    for name in os.listdir(game_dir):
+        src = os.path.join(game_dir, name)
+        if os.path.isdir(src):
+            os.symlink(os.path.realpath(src), os.path.join(dest, name))
+        elif os.path.isfile(src):
+            shutil.copy2(src, os.path.join(dest, name))
 
 
 def copy_game(game_dir, dest, log=lambda *a: None):
@@ -309,8 +324,11 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
         os.makedirs(d, exist_ok=True)
     ready_prefix(wine, prefix, log)
     real_game, copy_of = game_dir, None
-    if flat and (writes_game or in_game_folder):
-        copy_game(game_dir, upper, log)              # the tool works on (and the mod is collected from) this
+    if flat:
+        if writes_game or in_game_folder:
+            copy_game(game_dir, upper, log)          # the tool works on (and the mod is collected from) this
+        else:
+            shadow_game(game_dir, upper)             # reads the game, writes a few files next to its exe
         game_dir, copy_of = upper, real_game
         registry = {k: (upper if v == real_game else v) for k, v in (registry or {}).items()}
 
@@ -358,8 +376,8 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
     ro = [p for p in other_games if os.path.isdir(p)] + ([proton_dir] if proton_dir else [])
     rw = [prefix, job] + ([tool_dir] if not in_game_folder else [])
     if flat:
-        if copy_of is None:
-            ro.append(real_game)                     # read-only: a write to the real game is refused
+        if not (writes_game or in_game_folder):
+            ro.append(real_game)                     # read-only, behind the shadow's folder links
         if not proton_dir:
             ro.append(os.path.dirname(os.path.dirname(wine)))
         home = os.path.join(job, "home")

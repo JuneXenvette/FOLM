@@ -815,7 +815,7 @@ class Manager:
         work = os.path.join(home(), "work")
         os.makedirs(work, exist_ok=True)
         job = tempfile.mkdtemp(prefix="tool-", dir=work)
-        was_deployed, taken_out = self.deployed, False
+        was_deployed, taken_out, others_out = self.deployed, False, []
         try:
             tool = os.path.join(job, "tool")
             os.makedirs(tool)
@@ -866,6 +866,14 @@ class Manager:
                 log("  taking your mods out of the game while it runs")
                 self.undeploy(log=_quiet)
                 taken_out = True
+            if ttw:                    # TTW checks both games' files: the other game's mods come out too
+                for ed in self.other_game_dirs():
+                    o = Manager(ed)
+                    if o.ready and o.deployed and o.data.get("game_dir") in self.other_game_dirs().values():
+                        log(f"  taking {o.data.get('game', ed)}'s mods out of that game while it runs "
+                            "(TTW needs its original files, e.g. the DLC .esm files an ESM patcher changes)")
+                        o.undeploy(log=_quiet)
+                        others_out.append(o)
             game_dir = self.data["game_dir"]
             others = self.other_game_dirs()
             reg = {"HKLM\\Software\\Bethesda Softworks\\" + ("FalloutNV" if self.game == "courier" else "Fallout3"):
@@ -888,6 +896,12 @@ class Manager:
                     self.deploy(log=_quiet)
                 except Exception as e:
                     log(f"  ! couldn't put your mods back in the game ({e}); press Deploy")
+            for o in others_out:
+                try:
+                    o.deploy(log=_quiet)
+                except Exception as e:
+                    log(f"  ! couldn't put {o.data.get('game', o.edition)}'s mods back ({e}); deploy that "
+                        "edition again")
         if not res["files"]:
             shutil.rmtree(dest, ignore_errors=True)
             raise FolmError(f"{os.path.basename(exe)} finished without changing or adding any files "

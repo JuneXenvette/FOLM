@@ -1286,6 +1286,34 @@ class InstallerKinds(Temp):
             with self.assertRaisesRegex(wintool.ToolError, "Compat.i386"):
                 wintool.wine_for(wine, x86)
 
+    def test_shadow_game_for_a_read_only_tool(self):
+        # Flatpak, TTW's installer: it writes libvorbisfile.dll next to the exe; the game itself stays untouched
+        from folm_core import wintool
+        with tempfile.TemporaryDirectory() as t:
+            game, job, dest = (os.path.join(t, d) for d in ("game", "job", "mod"))
+            os.makedirs(os.path.join(game, "Data"))
+            for rel, text in (("FalloutNV.exe", "exe"), ("libvorbisfile.dll", "old"), ("Data/FalloutNV.esm", "esm")):
+                with open(os.path.join(game, rel), "w") as fh:
+                    fh.write(text)
+            upper = os.path.join(job, "upper")
+            wintool.shadow_game(game, upper)
+            self.assertTrue(os.path.islink(os.path.join(upper, "Data")))
+            self.assertFalse(os.path.islink(os.path.join(upper, "FalloutNV.exe")))
+            os.remove(os.path.join(upper, "libvorbisfile.dll"))      # the installer replaces it
+            with open(os.path.join(upper, "libvorbisfile.dll"), "w") as fh:
+                fh.write("ttw's")
+            out = os.path.join(job, "output")
+            os.makedirs(os.path.join(out, "Data"))
+            with open(os.path.join(out, "TaleOfTwoWastelands.esm"), "w") as fh:
+                fh.write("ttw")
+            res = wintool.collect({"upper": upper, "output": out, "tool_files": set(), "copy_of": game}, game, dest)
+            self.assertEqual(res["deleted"], [])
+            with open(os.path.join(game, "libvorbisfile.dll")) as fh:
+                self.assertEqual(fh.read(), "old")
+            found = sorted(os.path.relpath(os.path.join(a, f), dest) for a, _, fs in os.walk(dest) for f in fs)
+            self.assertIn(os.path.join("_root", "libvorbisfile.dll"), found)    # as the overlay collects it
+            self.assertFalse(any("FalloutNV" in f for f in found))                # unchanged copies, folder links
+
     def test_flatpak_sandbox_command(self):
         from folm_core import wintool
         cmd = wintool.flatpak_sandbox_cmd("/j/run.sh", ["/pfx", "/j"], ["/game"], "/j/home")
@@ -1293,6 +1321,7 @@ class InstallerKinds(Temp):
         self.assertIn("--sandbox-expose-path-ro=/game", cmd)
         self.assertIn("--sandbox-expose-path=/pfx", cmd)
         self.assertNotIn("--sandbox-expose-path=/game", cmd)
+        self.assertIn("--directory=/j/home", cmd)       # not FOLM's own folder, which the sub-sandbox lacks
         self.assertEqual(cmd[-2:], ["sh", "/j/run.sh"])
 
     def test_exe_choice(self):
