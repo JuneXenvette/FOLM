@@ -98,7 +98,7 @@ Topic: `Share your setup: mod list, load order, .folmlist files, screenshots of 
 
 First message (pin it):
 ```
-Share your setups here! A `.folmlist` file (FOLM → Mod lists → Save) lets others install the same list.
+Share your setups here! A `.folmlist` file (Settings tab → **Save this profile as a mod list…**) lets others install the same list with **Install a mod list…**.
 Please link mods to their Nexus pages; don't upload the mods themselves.
 ```
 
