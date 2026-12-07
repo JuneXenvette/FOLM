@@ -8,7 +8,7 @@ TITLE:
 Modding New Vegas, TTW and Fallout 3 on Linux with FOLM (step by step)
 
 DESCRIPTION:
-From a fresh Steam install to a modded game on Linux: install FOLM, add the essential mods, set up Tale of Two Wastelands, and fix the usual Proton problems. Free and open source.
+Mod Fallout: New Vegas, Tale of Two Wastelands and Fallout 3 on Linux, step by step, with FOLM: a free, open-source mod manager made for Linux. From a fresh Steam install to a modded game: install FOLM, add the essential mods, set up TTW, fix the usual Proton problems, and play New Vegas in NVForever, the open-source engine.
 
 === SECTION: What you need ===
 [list]
