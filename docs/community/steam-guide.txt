@@ -85,6 +85,6 @@ NVForever comes with its own launcher, which has a Mods page. You don't have to 
 [list]
 [*]Nexus (download, bug reports): [url=https://www.nexusmods.com/newvegas/mods/100583]nexusmods.com/newvegas/mods/100583[/url]
 [*]GitHub (source, issues): [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
-[*]Discord: DISCORD-INVITE-LINK
+[*]Discord: https://discord.gg/BtHKXraWfV
 [/list]
 When you ask for help, include your FOLM version, distro, which game, and FOLM's crash report. FOLM is a part-time fan project: thanks for your patience, and for every report!

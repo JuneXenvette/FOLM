@@ -41,6 +41,26 @@ Topic: `What FOLM is, where to get it, how to get help.`
 FOLM is made part-time by a fan of the series, so answers can take a while. Helping each other is very welcome!
 ```
 
+## #downloads (INFO, read-only)
+Topic: `Where to get FOLM. Always the newest version.`
+
+```
+# 📥 Download FOLM
+**AppImage** (easiest: one file, nothing to install)
+• GitHub: <https://github.com/JuneXenvette/FOLM/releases/latest>
+• Nexus: <https://www.nexusmods.com/newvegas/mods/100583?tab=files>
+Make it runnable (right-click → Properties → Permissions → allow executing) and double-click it.
+
+**Flatpak** (sandboxed)
+• Nexus: <https://www.nexusmods.com/newvegas/mods/100583?tab=files>
+Then: `flatpak install --user FOLM-<version>.flatpak` and start FOLM from your app menu.
+
+**First time?** The step-by-step guide: <https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298>
+**Source code:** <https://github.com/JuneXenvette/FOLM>
+
+Only download FOLM from these links. Nobody from the FOLM team will DM you a download.
+```
+
 ## #announcements (first post)
 Topic: `New FOLM versions and news. Get the Update pings role to be pinged.`
 

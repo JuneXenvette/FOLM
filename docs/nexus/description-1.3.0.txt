@@ -92,6 +92,7 @@ FOLM is made part-time by a fan of the series, so new versions come when they're
 [*][b]The memory gauge with the Heap Replacer (NVHR):[/b] warnings that match when the game really runs out.
 [/list]
 Found a bug? Post it in the Bugs tab with FOLM's crash report (FOLM offers one after a crash), or open an issue on GitHub.
+Questions, help, and sharing your setup: [url=https://discord.gg/BtHKXraWfV]FOLM's Discord[/url].
 
 [size=5][b]Shout outs[/b][/size]
 [list]

@@ -42,7 +42,8 @@ The memory work will also come out as a **separate mod**, for players who don't 
 ### Part-time, and open
 
 FOLM is made part-time, by a fan of the series, so new versions come when they're ready. It's open
-source (GPL-3.0): ideas, bug reports and pull requests are welcome.
+source (GPL-3.0): ideas, bug reports and pull requests are welcome. Questions, help and setups:
+[FOLM's Discord](https://discord.gg/BtHKXraWfV).
 
 > I'm a fan of the series, and I hope this helps revive the modding scene for these wonderful games.
 > — the FOLM maintainer

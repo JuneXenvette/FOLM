@@ -31,7 +31,7 @@ The Flatpak running every Windows installer, NVForever's launcher sharing its mo
 [*]Nexus: [url=https://www.nexusmods.com/newvegas/mods/100583]nexusmods.com/newvegas/mods/100583[/url]
 [*]GitHub: [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
 [*]Step-by-step guide: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298]Modding New Vegas on Linux with FOLM[/url]
-[*]Discord: DISCORD-INVITE-LINK
+[*]Discord: https://discord.gg/BtHKXraWfV
 [/list]
 
 Full honesty: I build FOLM with an AI coding assistant (Claude). I decide what it does and test everything on my own game. It's a part-time fan project, so bug reports and ideas are very welcome, here or on Nexus.

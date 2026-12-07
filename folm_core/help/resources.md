@@ -193,6 +193,16 @@ Downloads, the changelog, and where to report problems.
 
 <https://github.com/JuneXenvette/FOLM>
 
+## FOLM's Discord
+Ask questions, share your setup, help other players, and open a ticket for bugs.
+
+<https://discord.gg/BtHKXraWfV>
+
+## Steam guide: modding on Linux with FOLM
+Step by step, from a fresh Steam install to a modded game.
+
+<https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298>
+
 ## What's new (changelog)
 Every change in every FOLM version, newest first.
 
