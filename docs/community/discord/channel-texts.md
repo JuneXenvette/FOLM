@@ -110,9 +110,10 @@ One post per setup: give it a name (e.g. "TTW survival, 180 mods, low-end PC") a
 • the mod list (link mods to their Nexus pages; don't upload the mods themselves)
 • a `.folmlist` file if you like: Settings tab → **Save this profile as a mod list…**; others load it with **Install a mod list…**
 • screenshots welcome
-Questions about a setup go in its post. Something broken? Open a ticket with **Get help** in #help.
+Questions and problems with a setup go in its post, so anyone can help and the next person can search for the answer. Got a problem with your own setup? Make a post for it here, and tag it **Help wanted**.
+For bugs in FOLM itself, use **🐞 Report a bug** in #bug-reports.
 ```
-Tags: `New Vegas` · `TTW` · `Fallout 3` · `NVForever` · `Vanilla+` · `Overhaul` · `Graphics` · `Low-end PC`
+Tags: `New Vegas` · `TTW` · `Fallout 3` · `NVForever` · `Vanilla+` · `Overhaul` · `Graphics` · `Low-end PC` · `Help wanted` · `✅ Solved`
 
 ## #screenshots
 Topic: `Your modded wasteland. Images only, please: talk about them in threads.`
