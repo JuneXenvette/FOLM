@@ -626,8 +626,18 @@ class Manager:
             plugins, _ = loadorder.scan_plugins(self.data_dir) if os.path.isdir(self.data_dir) else ({}, [])
             ini_dir = os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
                                    os.path.basename(game_info(self.game)["ini_dir"]))
+            wine_ctx = None
+            if not legacy.host_mono():                    # no Mono here (FOLM's Flatpak): Wine's own Mono
+                from . import wintool
+                try:
+                    wine, proton = wintool.find_wine(steam_roots(), steam_libraries())
+                    wine_ctx = (os.path.realpath(wine), os.path.realpath(proton) if proton else None,
+                                os.path.join(home(), "prefixes", "installer", "pfx"), os.path.join(home(), "work"))
+                except wintool.ToolError:
+                    pass
             try:
-                plan = legacy.run(root, self.data["game_dir"], dest, list(plugins), ini_dir=ini_dir, log=log)
+                plan = legacy.run(root, self.data["game_dir"], dest, list(plugins), ini_dir=ini_dir, log=log,
+                                  wine_ctx=wine_ctx)
             except legacy.LegacyError as e:
                 shutil.rmtree(dest, ignore_errors=True)
                 raise FolmError(f"old FOMM installer: {e}")

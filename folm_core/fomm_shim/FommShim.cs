@@ -202,9 +202,9 @@ namespace fomm.Scripting
             return null;
         }
         static int ToInt(string s) { int v; return int.TryParse(s, out v) ? v : 0; }
-        public static string GetFalloutIniString(string section, string key) { return IniRead("Fallout.ini", section, key); }
+        public static string GetFalloutIniString(string section, string key) { return IniRead("Fallout.ini", section, key) ?? ""; }   // as FOMM: "" when missing
         public static int GetFalloutIniInt(string section, string key) { return ToInt(GetFalloutIniString(section, key)); }
-        public static string GetPrefsIniString(string section, string key) { return IniRead("FalloutPrefs.ini", section, key); }
+        public static string GetPrefsIniString(string section, string key) { return IniRead("FalloutPrefs.ini", section, key) ?? ""; }
         public static int GetPrefsIniInt(string section, string key) { return ToInt(GetPrefsIniString(section, key)); }
 
         // ---------------------------------------------------------- versions

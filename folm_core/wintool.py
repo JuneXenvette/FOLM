@@ -213,6 +213,14 @@ def _esc(p):
 
 def sandbox_cmd(script, game_dir, upper, work, binds_rw, binds_ro):
     """unshare (user + mount namespace) mounts the game folder copy-on-write, then bubblewrap runs `script`."""
+    bw = bwrap_cmd(script, binds_rw + [game_dir], binds_ro)
+    opts = f"lowerdir={_esc(game_dir)},upperdir={_esc(upper)},workdir={_esc(work)}"
+    mount = 'mount -t overlay overlay -o "$1" "$2" && shift 2 && exec "$@"'
+    return ["unshare", "-rm", "--", "sh", "-c", mount, "sh", opts, game_dir] + bw
+
+
+def bwrap_cmd(script, binds_rw, binds_ro):
+    """bubblewrap running `script` with Wine: no network, no home folder, only the folders given."""
     bw = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session",
           "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
           "--proc", "/proc", "--dev", "/dev", "--dev-bind-try", "/dev/dri", "/dev/dri",
@@ -232,13 +240,10 @@ def sandbox_cmd(script, game_dir, upper, work, binds_rw, binds_ro):
         bw += ["--ro-bind", xauth, "/tmp/.Xauthority", "--setenv", "XAUTHORITY", "/tmp/.Xauthority"]
     for p in binds_ro:
         bw += ["--ro-bind", p, p]
-    for p in binds_rw + [game_dir]:
+    for p in binds_rw:
         bw += ["--bind", p, p]
-    bw += ["--setenv", "HOME", "/tmp", "--setenv", "DISPLAY", os.environ.get("DISPLAY", ":0"),
-           "--setenv", "WINEDEBUG", "-all,err+module", "sh", script]
-    opts = f"lowerdir={_esc(game_dir)},upperdir={_esc(upper)},workdir={_esc(work)}"
-    mount = 'mount -t overlay overlay -o "$1" "$2" && shift 2 && exec "$@"'
-    return ["unshare", "-rm", "--", "sh", "-c", mount, "sh", opts, game_dir] + bw
+    return bw + ["--setenv", "HOME", "/tmp", "--setenv", "DISPLAY", os.environ.get("DISPLAY", ":0"),
+                 "--setenv", "WINEDEBUG", "-all,err+module", "sh", script]
 
 
 def flatpak_sandbox_cmd(script, rw, ro, home):

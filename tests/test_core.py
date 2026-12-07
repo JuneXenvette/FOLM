@@ -1314,6 +1314,19 @@ class InstallerKinds(Temp):
             self.assertIn(os.path.join("_root", "libvorbisfile.dll"), found)    # as the overlay collects it
             self.assertFalse(any("FalloutNV" in f for f in found))                # unchanged copies, folder links
 
+    def test_wine_mono_compiles_fomm_scripts_without_mono(self):
+        # FOLM's Flatpak has no Mono: Proton's wine-mono has mcs.exe, the newest one is used
+        from folm_core import legacy
+        with tempfile.TemporaryDirectory() as t:
+            wine = os.path.join(t, "Proton 10.0", "files", "bin", "wine")
+            os.makedirs(os.path.dirname(wine))
+            open(wine, "w").close()
+            for v in ("9.4.0", "10.4.1"):
+                d = os.path.join(t, "Proton 10.0", "files", "share", "wine", "mono", f"wine-mono-{v}", "lib", "mono", "4.5")
+                os.makedirs(d)
+                open(os.path.join(d, "mcs.exe"), "w").close()
+            self.assertIn(os.sep + "wine-mono-10.4.1" + os.sep, legacy.wine_mono_compiler(wine))
+
     def test_flatpak_sandbox_command(self):
         from folm_core import wintool
         cmd = wintool.flatpak_sandbox_cmd("/j/run.sh", ["/pfx", "/j"], ["/game"], "/j/home")
