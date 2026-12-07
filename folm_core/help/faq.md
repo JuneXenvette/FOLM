@@ -254,6 +254,44 @@ screens) with V-Sync off: the frames land unevenly against the screen and the ga
 Windowed mode is the most reliable under Proton. With *Borderless window* on, FOLM removes the title bar
 so the game fills the screen, and alt-tab stays safe.
 
+# NVForever
+
+## What is the NVForever edition?
+[NVForever](https://github.com/LootJunkieAzza/NVForever) is an open-source rewrite of the New Vegas engine
+that runs natively on Linux. Pick **NVForever** in **Edition** to use it. It has its own mods and profiles,
+because many mods are DLLs made for the original game and NVForever doesn't load DLLs. Your Courier setup
+stays exactly as it is. FOLM greys out mods that can't run there and marks the ones NVForever has built in.
+
+## NVForever has its own launcher with a Mods page. How does that fit with FOLM?
+They work together, on one mod list. Press **▶ Play** and FOLM gets everything ready, then opens
+NVForever's launcher (news, settings, its *Mods* page, and its own *Play* button that starts the game).
+
+What FOLM does before the launcher opens:
+- puts a **link** to each of your profile's mod folders into NVForever's own mods folder
+  (`~/.local/share/nvforever/mods`): nothing is copied, so it costs no space;
+- writes the launcher's mod list (`mod-order.txt`) in FOLM's mod order, with your ticks: a mod that's off in
+  FOLM is unticked on the *Mods* page;
+- writes NVForever's plugin list (`plugins.txt`) in FOLM's load order.
+
+So the *Mods* page shows exactly your FOLM setup. You can start straight away with the launcher's *Play*.
+
+## I changed my mods in NVForever's launcher. Does FOLM undo that?
+No. If you tick, untick or move mods on the launcher's *Mods* page, or change its plugin list, FOLM takes
+those changes into your profile the next time you switch back to FOLM's window (or deploy), and tells you
+what it took. Both always agree, so it doesn't matter where you make a change.
+
+Two things stay with FOLM: installing and removing mods (do those in FOLM, so its checks and its mod
+health see them), and the **profile**: the launcher's changes go into the profile you last deployed.
+
+## Can I install mods with NVForever's launcher instead?
+You can. FOLM sees them, names them, and leaves them alone: they stay the launcher's, keep their place at the
+top of its list, and load in NVForever. FOLM doesn't check them or show them in its mod list. To get FOLM's
+checks for a mod, install it in FOLM instead.
+
+## Tale of Two Wastelands in NVForever starts in New Vegas, not the Vault
+TTW needs its own new-game start set in NVForever: in the launcher's *Mods* page, use *New game start* and
+pick TTW's. FOLM's checks before Play say so when it's missing.
+
 # Crashes and memory
 
 ## The game crashed. What now?

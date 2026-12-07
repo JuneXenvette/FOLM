@@ -31,6 +31,8 @@ To play:
 [*]Pick the NVForever edition in FOLM and install mods as usual
 [*]Press [b]Play[/b]: the first time, FOLM asks for the NVForever folder
 [/list]
+[b]NVForever's launcher and FOLM work on one mod list.[/b] NVForever has its own launcher with a Mods page. Play in FOLM gets everything ready and then opens that launcher: FOLM links your mod folders into NVForever's mods folder (nothing is copied) and writes the launcher's mod list and plugin list in FOLM's order, with your ticks. So the Mods page shows exactly your FOLM setup, and you start the game with the launcher's own Play. Change something on the Mods page (tick, untick, move a mod, change the plugin list) and FOLM takes it into your profile when you switch back. Install and remove mods in FOLM so it can check them; mods installed with the launcher are left to the launcher.
+
 NVForever is young (most of it is "partly" built), so expect gaps.
 
 [size=5][b]What it installs[/b][/size]

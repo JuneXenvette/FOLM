@@ -71,6 +71,16 @@ FOLM takes the other game's mods out while TTW installs, so they can't break its
 === SECTION: NVForever (optional) ===
 [url=https://github.com/LootJunkieAzza/NVForever]NVForever[/url] is an open-source rewrite of the New Vegas engine that runs natively on Linux. In FOLM it's its own edition (pick NVForever in the Edition box, top left) with its own mod list, because it doesn't load DLL mods. Your normal New Vegas setup stays as it is. NVForever is young, so expect gaps.
 
+[h3]NVForever's launcher and its Mods page[/h3]
+NVForever comes with its own launcher, which has a Mods page. You don't have to choose between it and FOLM: they share one mod list.
+[list]
+[*]Press Play in FOLM. FOLM links your mod folders into NVForever's mods folder (nothing is copied), writes the launcher's mod list and plugin list in FOLM's order with your ticks, then opens the launcher.
+[*]The Mods page now shows exactly your FOLM setup. Press the launcher's own Play to start the game.
+[*]Changed something on the Mods page (ticked, unticked or moved a mod)? FOLM takes it into your profile when you switch back to FOLM, and tells you what changed.
+[*]Install and remove mods in FOLM, so it can check them. Mods installed with the launcher work, but they stay the launcher's: FOLM leaves them alone.
+[*]Playing TTW in NVForever: on the launcher's Mods page, set "New game start" to TTW's, or a new game starts in New Vegas.
+[/list]
+
 === SECTION: Help and links ===
 [list]
 [*]Nexus (download, bug reports): [url=https://www.nexusmods.com/newvegas/mods/100583]nexusmods.com/newvegas/mods/100583[/url]
