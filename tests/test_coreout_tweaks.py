@@ -33,7 +33,7 @@ class CoreOutTweaks(unittest.TestCase):
                   ("Tweaks", "bMovementPenalties"): 1, ("Tweaks", "bUseCustomBarterPriceMultipliers"): 1,
                   ("Tweaks", "bModifySkillPointsEarned"): 1,
                   ("Tweaks", "bDistanceBasedQuestMarkerVisibilty"): 1, ("Tweaks", "bBetterFlycam"): 1,
-                  ("Barter Prices", "fBuyMultWeapon"): 4, ("Barter Prices", "fSellMultWeapon"): 0.5,
+                  ("Barter Prices", "fBuyMultWeapon"): 5, ("Barter Prices", "fSellMultWeapon"): 0.5,
                   ("Slower Backpedaling", "iBackSpeedPercentage"): 50,
                   ("Slower Backpedaling", "iLeftStrafeSpeedPercentage"): 75,
                   ("Quest Marker", "fMaxExteriorQuestMarkerDistance"): 0,

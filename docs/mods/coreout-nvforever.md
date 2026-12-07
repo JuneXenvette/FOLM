@@ -38,7 +38,7 @@ Stewie's Tweaks reads) and `NVSE\Plugins\Tweaks\GameSettings\*.ini`. Checked key
 | No enemies on the compass | `bHideEnemyMarkers` | yes |
 | Merchants keep to their buy/sell lists (vendor types) | `bBarterCheckActorBuySellFlags` | yes |
 | Barter prices by kind, on/off | `bUseCustomBarterPriceMultipliers` | yes |
-| The twelve price numbers (buy 4x weapons...) | `fBuyMult*`, `fSellMult*` | **no**: player setting only |
+| The twelve price numbers (buy 5x weapons...) | `fBuyMult*`, `fSellMult*` | **no**: player setting only |
 | Movement penalties + speeds | `bMovementPenalties`, `i*SpeedPercentage` | **no**: player setting only |
 | Quest markers by distance | `bDistanceBasedQuestMarkerVisibilty` | **no** |
 | Skill points rule | `bModifySkillPointsEarned`, `iSkillPointBase`, `fPointsPerInt` | **no** |
