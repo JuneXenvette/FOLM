@@ -63,7 +63,7 @@ No voice channels to start with.
 > FOLM is a free, open-source mod manager for Fallout: New Vegas, TTW and Fallout 3 on Linux.
 >
 > **Download:** Nexus https://www.nexusmods.com/newvegas/mods/100583 · GitHub https://github.com/JuneXenvette/FOLM
-> **Guide:** STEAM-GUIDE-LINK
+> **Guide:** https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298
 >
 > **Got a problem?**
 > 1. Run **Health check** in FOLM, and look in its **FAQ tab**.

@@ -37,7 +37,7 @@ Bugs go in the [b]Bugs tab[/b] (one bug per report, so each can be tracked and c
 [list]
 [*]GitHub (source, issues, releases): [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
 [*]Discord: [url=DISCORD-INVITE-LINK]FOLM Discord[/url]
-[*]Steam guide: [url=STEAM-GUIDE-LINK]Modding New Vegas on Linux with FOLM[/url]
+[*]Steam guide: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298]Modding New Vegas on Linux with FOLM[/url]
 [/list]
 
 FOLM is made part-time by a fan of the series, so new versions come when they're ready. Be kind to each other in here, and thank you for every report: each one makes FOLM better for every Linux player.

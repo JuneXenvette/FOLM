@@ -30,7 +30,7 @@ The Flatpak running every Windows installer, NVForever's launcher sharing its mo
 [list]
 [*]Nexus: [url=https://www.nexusmods.com/newvegas/mods/100583]nexusmods.com/newvegas/mods/100583[/url]
 [*]GitHub: [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
-[*]Step-by-step guide: [url=STEAM-GUIDE-LINK]Modding New Vegas on Linux with FOLM[/url]
+[*]Step-by-step guide: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298]Modding New Vegas on Linux with FOLM[/url]
 [*]Discord: DISCORD-INVITE-LINK
 [/list]
 
