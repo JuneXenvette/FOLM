@@ -63,7 +63,7 @@ say "FOLM $VERSION"
 # The manifest's own build commands for FOLM, with /app pointed at the build folder.
 cd "$ROOT"
 while IFS= read -r cmd; do
-  bash -c "${cmd//\/app/$FILES}"
+  bash -c "${cmd// \/app\// $FILES/}"   # only the /app/ path itself, not the "/app" in share/applications
 done < <(field '"\n".join(c for c in '"$(mod folm)"'["build-commands"] if not c.startswith("python3 -m compileall"))')
 while IFS= read -r pat; do              # the manifest's cleanup list, as flatpak-builder applies it
   for f in $FILES$pat; do rm -rf "$f"; done
