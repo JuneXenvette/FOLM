@@ -70,6 +70,33 @@ Not yet tried: a real installer (TTW, a BSA decompressor, the Anniversary Patche
 Flatpak's Tools tab; a PC without the extension (only unit-tested); an ext4 game drive, where the copy is
 a real copy (the test game was tiny).
 
+## TTW and BOG installed from the Flatpak (2026-12-06, evening)
+
+The real thing, on the user's PC, from the Flatpak built from this tree (`build-local.sh --install`), archives
+read straight off the USB drive (`/media`):
+
+- **Tale of Two Wastelands 3.4**: installed in 36 minutes, 288 files, 18 GB. Checked against the earlier
+  install (AppImage path, 2026-11-16): the same 288 files, every .esm byte-identical, every BSA holding the
+  same files with the same contents (only the packing order inside the archives differs). Four problems found
+  and fixed on the way:
+  1. The installer's sub-sandbox (`flatpak-spawn --sandbox`) started in FOLM's own working folder, which it
+     can't see: `bwrap: Can't chdir`, and the installer never started. Now `--directory=` its own home.
+  2. "BASS Init error" on Install: TTW's installer uses the BASS audio library and needs a sound device even
+     though it plays nothing. The Flatpak had no sound access; it now has `--socket=pulseaudio` (FLATHUB.md).
+  3. "Cannot create file ...\Fallout New Vegas\libvorbisfile.dll. Access denied": TTW writes next to the
+     game's exe, and the Flatpak shows the game read-only. A tool that only reads the game now gets a
+     stand-in folder: the game's top files copied (a few MB), every folder in it a link to the real,
+     read-only one (`wintool.shadow_game`).
+  4. "XD3_INVALID_INPUT" a few files in: Wanderer (Fallout 3) was deployed, so the ESM Patcher's DLC files
+     were in Fallout 3's Data instead of the originals. While TTW installs, FOLM now takes the other game's
+     mods out as well and puts them back after.
+- **BOG Body Replacer 2.0** (an old FOMM C# script installer): the Flatpak has no Mono. Now Wine's own
+  Mono (wine-mono, which Proton ships) compiles the script with its `mcs.exe` and Wine runs the installer,
+  sandboxed like the Windows tools. The mod's own wizard appeared and installed 32 files. Its "Archive
+  Invalidation" page shows red errors (it looks for `Fallout - AI!.bsa`): FOLM uses `bInvalidateOlderFiles`,
+  tick "I have installed Invalidation myself". It first crashed there: the shim returned no value for a
+  missing INI key; it now returns "" as FOMM did.
+
 ## The plan (2026-12-05)
 
 1. **32-bit libraries:** add the runtime's 32-bit extensions to the manifest, the same way Lutris, Bottles
