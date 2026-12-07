@@ -51,6 +51,11 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   options, which FOLM can only edit while Steam is closed, so with Steam always open it waits. The
   Windows edition won't need it.
 
+- **`test_low_memory_save` fails now and then under load** (2026-12-06, seen three times while other work ran);
+  passes on its own. Likely a timing wait in the test; make it wait on the file, not the clock.
+- **xEdit waits while the screen is locked** (2026-12-07). FOLM's Tools tab could say so when a run makes no
+  progress for a minute ("unlock your screen: xEdit waits for the desktop").
+
 ### Smaller design debt
 
 - **Critical shared files:** B42 Quickthrow silently replaced SexoutNG's skeleton.nif (1st and 3rd person); nothing

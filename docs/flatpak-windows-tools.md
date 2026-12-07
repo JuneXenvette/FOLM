@@ -97,6 +97,12 @@ read straight off the USB drive (`/media`):
   tick "I have installed Invalidation myself". It first crashed there: the shim returned no value for a
   missing INI key; it now returns "" as FOMM did.
 
+- **FNVEdit 4.1.5f** (2026-12-07): runs from the Flatpak on the real desktop. Started 11:13 while the screen
+  locked, sat waiting (6 s of CPU in 5 minutes, as on the virtual screens before), and the moment the user
+  unlocked it went on: FalloutNV.esm loaded (465,054 records) in 4 s, the probe script ran, log written, exit 0.
+  So the stall was never the Flatpak: xEdit's start-up waits on a live, unlocked desktop (its timer polls the
+  cursor). Headless runs on Xephyr/Xvfb won't work; run it while the player is at the PC.
+
 ## The plan (2026-12-05)
 
 1. **32-bit libraries:** add the runtime's 32-bit extensions to the manifest, the same way Lutris, Bottles
