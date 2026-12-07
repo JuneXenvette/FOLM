@@ -16,7 +16,9 @@ Topic: `Read before posting.`
 7. **No DMs to the dev or helpers for support.** Open a ticket instead, so nothing gets lost.
 8. Follow [Discord's Terms of Service](https://discord.com/terms).
 
-Breaking a rule gets a warning, then a timeout, then a ban. Helpers and the Maintainer have the final say.
+9. **Harassed, or seen someone break a rule?** Press **Report a member** in #how-to-submit-a-ticket. Only you and the staff see the ticket. Screenshots help; don't argue back.
+
+Breaking a rule gets a warning, then a timeout, then a ban. Harassment can mean an instant ban. Helpers and the Maintainer have the final say.
 ```
 
 ## #start-here
@@ -149,3 +151,7 @@ Topic: `Bot commands go here, to keep the other channels clean.`
 
 ## #ticket-logs (private: Maintainer + Helper)
 Topic: `Ticket transcripts (Ticket Tool).`
+
+## Ticket Tool panels (set up 2026-12-07)
+One message in #how-to-submit-a-ticket with three buttons: **Report a bug** (red), **Get help** (blue),
+**Report a member** (grey). Panel 1 carries the message; panels 2 and 3 are attached to it.
