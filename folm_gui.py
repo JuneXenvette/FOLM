@@ -2063,7 +2063,15 @@ class Main(QMainWindow):
         doing it on every click back into the window froze FOLM ("Wait or Force Close")."""
         super().changeEvent(e)
         if e.type() == e.Type.ActivationChange and self.isActiveWindow() and not self.jobs and not self.loading:
-            if self.m.sync():
+            took = []
+            if self.m.nvf:                     # changes made in NVForever's own launcher (Mods page)
+                try:
+                    took = self.m.nvf_import_launcher()
+                except Exception as ex:        # never let the launcher's files stop the window
+                    took = [f"Couldn't read NVForever's launcher lists: {ex}"]
+                for line in took:
+                    self.say(line)
+            if self.m.sync() or took:
                 self.refresh()
 
     # drag & drop archives onto the window

@@ -2585,8 +2585,13 @@ class Manager:
         """Write NVForever's plugin list in this profile's load order, and link the enabled mod folders into
         NVForever's mods folder (it skips plugins anywhere else). Nothing is copied."""
         from . import nvforever
+        for line in self.nvf_import_launcher():       # the launcher's own changes first, so they aren't lost
+            log(line)
         rows, problems = self.plugin_order()
-        _, clash = nvforever.link_mods(self.mods_dir, self.enabled())
+        names = [m["name"] for m in self.mods() if os.path.isdir(os.path.join(self.mods_dir, m["name"]))]
+        _, clash = nvforever.link_mods(self.mods_dir, names)
+        nvforever.write_mod_order([(m["name"], bool(m.get("enabled", True))) for m in self.mods()
+                                   if m["name"] in names and m["name"] not in clash], names)
         problems = problems + [f"NVForever's mods folder already has a '{n}' that isn't FOLM's, so this mod's "
                                "plugins won't load there; rename one of them" for n in clash]
         off = [f for mod in self.mods() if not mod["enabled"] for f in self.mod_plugins(mod["name"])]
@@ -2599,8 +2604,89 @@ class Manager:
             log(f"  ! {p}")
         with open(self.deploy_state, "w") as fh:
             json.dump(self._fingerprint(), fh, indent=1)
+        self._nvf_mark_written()
         return {"order": [n for n, *_ in rows], "active": active, "problems": problems,
                 "loot": getattr(self, "last_loot_messages", []), "save_warnings": []}
+
+    # ------------------------------------------------------------ NVForever's launcher <-> FOLM
+    _nvf_sync = property(lambda s: os.path.join(s.dir, "launcher-sync.json"))
+
+    def _nvf_files(self):
+        from . import nvforever
+        h = nvforever.home()
+        return {"mod_order": os.path.join(h, nvforever.MOD_ORDER_FILE), "plugins": os.path.join(h, nvforever.PLUGINS_FILE)}
+
+    def _nvf_mark_written(self):
+        """Remember the launcher's two lists as FOLM wrote them, so a later change there is seen as the launcher's."""
+        stamp = {}
+        for k, p in self._nvf_files().items():
+            try:
+                stamp[k] = os.stat(p).st_mtime_ns
+            except OSError:
+                stamp[k] = None
+        with open(self._nvf_sync, "w") as fh:
+            json.dump({"profile": self.active, **stamp}, fh)
+
+    def nvf_import_launcher(self):
+        """Take what was changed in NVForever's launcher (Mods page: folder order and ticks, and its plugin list)
+        since FOLM last wrote those lists into this profile. Returns lines saying what changed; [] if nothing."""
+        from . import nvforever
+        if not self.nvf or not self.ready:
+            return []
+        try:
+            with open(self._nvf_sync) as fh:
+                seen = json.load(fh)
+        except (OSError, ValueError):
+            return []                                 # FOLM hasn't written them yet: nothing of FOLM's to update
+        if seen.get("profile") != self.active:
+            return []                                 # written for another profile: the next deploy rewrites them
+        files, out = self._nvf_files(), []
+        changed = {k for k, p in files.items() if os.path.exists(p) and os.stat(p).st_mtime_ns != seen.get(k)}
+        if "mod_order" in changed:
+            rows = [r for r in nvforever.read_mod_order_file() if not r[2]]
+            byname = {m["name"].lower(): m for m in self.mods()}
+            listed = [byname[n.lower()] for n, _, _ in rows if n.lower() in byname]
+            if listed:
+                flips = []
+                for n, on, _ in rows:
+                    m = byname.get(n.lower())
+                    if m and bool(m.get("enabled", True)) != on:
+                        m["enabled"] = on
+                        flips.append(f"{n} {'on' if on else 'off'}")
+                old = [m["name"] for m in self.mods()]
+                ids = {id(m) for m in listed}
+                rest = iter(listed)
+                self.cur["mods"] = [next(rest) if id(m) in ids else m for m in self.cur["mods"]]
+                moved = old != [m["name"] for m in self.mods()]
+                if flips or moved:
+                    out.append("Took the mod list from NVForever's launcher: "
+                               + ", ".join(flips + (["new order"] if moved else [])) + ".")
+        if "plugins" in changed:
+            try:
+                with open(files["plugins"], encoding="utf-8", errors="replace") as fh:
+                    listed = nvforever.parse(fh.read())
+            except OSError:
+                listed = []
+            known, _ = self._nvf_plugins()
+            lc = {k.lower(): k for k in known}
+            ours = [(lc[n.lower()], a) for n, a in listed if n.lower() in lc]
+            if ours:
+                order = [n for n, _ in ours]
+                off = [n for n, a in ours if not a]
+                was_off = {d.lower() for d in self.cur["disabled_plugins"]}
+                if order != [p for p in self.cur["plugin_order"] if p.lower() in lc] or \
+                        {o.lower() for o in off} != {d for d in was_off if d in lc}:
+                    self.cur["plugin_order"] = order
+                    self.cur["disabled_plugins"] = [d for d in self.cur["disabled_plugins"] if d.lower() not in lc] + off
+                    out.append(f"Took the plugin list from NVForever's launcher ({len(order) - len(off)} active).")
+        extra = nvforever.launcher_only_mods(self.mods_dir)
+        if extra and changed:
+            out.append("Mods installed with NVForever's launcher (FOLM leaves them to it; they load in NVForever): "
+                       + ", ".join(extra))
+        if out:
+            self.save()
+        self._nvf_mark_written()
+        return out
 
     def _nvf_layers(self):
         """The enabled mod folders, lowest priority first (a later folder's file wins), Overwrite last."""
@@ -2669,15 +2755,18 @@ class Manager:
         return sorted(found)
 
     def _nvf_launch(self):
-        from . import nvforever
+        from . import appprefs, nvforever
         launcher = self.nvforever_launcher()
         if not launcher:
             raise FolmError("FOLM doesn't know where NVForever is yet: choose its folder first "
                             "(folm.py nvforever --set-path FOLDER, or ▶ Play in the app asks).")
         layers = self._nvf_layers()
-        extra = [a for layer in layers for a in ("--mod-layer", layer)]
-        nvforever.launch(launcher, extra)
-        return {"launcher": launcher, "layers": layers, "home": nvforever.home(),
+        app = nvforever.launcher_app(launcher) if appprefs.get(home(), "nvforever_open_launcher") else None
+        if app:            # NVForever's own launcher: Play there takes the mod list FOLM just wrote (mod-order.txt)
+            nvforever.launch(app)
+        else:
+            nvforever.launch(launcher, [a for layer in layers for a in ("--mod-layer", layer)])
+        return {"launcher": app or launcher, "layers": layers, "home": nvforever.home(),
                 "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
 
 

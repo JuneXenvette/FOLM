@@ -4,7 +4,25 @@ What changed in each FOLM release. The newest is on top.
 
 ## Next version (not released yet)
 
+### New
+- **NVForever's launcher and FOLM share one mod list.** Deploy links every mod folder of the profile into
+  NVForever's mods folder and writes the launcher's `mod-order.txt` (FOLM's order, on/off ticks; mods
+  installed with the launcher keep their place). Turning mods on or off, moving them or changing the plugin
+  list in the launcher comes back into FOLM's profile when you return to FOLM or deploy.
+- **▶ Play in the NVForever edition opens NVForever's launcher** (news, settings, Mods page, Play), when the
+  release has one; otherwise it starts the game straight away as before.
+- **The Flatpak runs the TTW installer** end to end (tested: TTW 3.4 installed from the Flatpak, same
+  content as an earlier install), and **old FOMM script installers** such as BOG: with no Mono on the PC,
+  Proton's own wine-mono compiles and runs the script, sandboxed.
+
 ### Fixed
+- **Flatpak:** Windows tools started in FOLM's own folder they can't see (they quit at once); no sound device
+  (TTW's installer stopped with "BASS Init error"); tools that write next to the game's exe got a read-only
+  folder (TTW: libvorbisfile.dll); while TTW installs, the other game's deployed mods come out (Wanderer's
+  patched DLC files broke TTW's patching with XD3_INVALID_INPUT). The local Flatpak build had no app-menu
+  entry.
+- **FOMM scripts:** a missing INI key reads as an empty value, as in FOMM (BOG's archive invalidation page
+  crashed on it).
 - **BAIN wizards, tried on a real one** (Wrye Bash's BAIN Wizard Demo, 1,157 lines): "simple" packages
   (files at the top with a `Wizard.txt`, no numbered folders) now run their wizard instead of installing
   every plugin; the wizard's own `Wizard.txt` and `Wizard Images` aren't installed; a commented-out line

@@ -20,6 +20,8 @@ import os
 import subprocess
 
 PLUGINS_FILE = "plugins.txt"
+MOD_ORDER_FILE = "mod-order.txt"         # NVForever's launcher: its Mods page's folder order (MO2's modlist.txt form)
+LAUNCHER_APP = "nvforever-launcher"      # its graphical launcher (news, settings, Mods page, Play), beside the game
 INI_FILE = "NVForever.ini"
 LAUNCHERS = ("nvforever.sh", "nvforever")                   # release script first, then the bare binary
 HEADER = ("; NVForever's plugins, in load order (top loads first). A * in front of a plugin turns it on.\n"
@@ -137,9 +139,11 @@ def write_plugins(rows, nvf_home=None, managed=()):
 def link_mods(mods_dir, enabled, nvf_home=None):
     """NVForever only takes plugins from the game's Data folder and its own mods folder (fnv-install
     `present_plugins`); a plugin in a --mod-layer folder elsewhere is skipped, and so are its archives. So
-    each enabled FOLM mod gets a link of the same name in NVForever's mods folder (NVForever follows links).
-    Links to FOLM mods that are off are taken away. Anything else there (NVForever's own mods, a real folder
-    with the same name) is never touched. Returns (linked names, names skipped because something else is there)."""
+    each FOLM mod gets a link of the same name in NVForever's mods folder (NVForever follows links). `enabled`
+    is the names to link: every mod of the profile, so the launcher's Mods page can show (and tick) the ones
+    that are off; whether a mod is on is mod-order.txt's business. Links to other FOLM mods are taken away.
+    Anything else there (NVForever's own mods, a real folder with the same name) is never touched. Returns
+    (linked names, names skipped because something else is there)."""
     nvf_mods = os.path.join(nvf_home or home(), "mods")
     os.makedirs(nvf_mods, exist_ok=True)
     root = os.path.realpath(mods_dir)
@@ -158,6 +162,107 @@ def link_mods(mods_dir, enabled, nvf_home=None):
         os.symlink(os.path.join(root, n), p)
         linked.append(n)
     return linked, skipped
+
+
+# ------------------------------------------------------------ the launcher's mod list (mod-order.txt)
+def ours_in_mods(mods_dir, nvf_home=None):
+    """Names in NVForever's mods folder that are links to FOLM's mods folder."""
+    nvf_mods = os.path.join(nvf_home or home(), "mods")
+    root = os.path.realpath(mods_dir)
+    try:
+        names = os.listdir(nvf_mods)
+    except OSError:
+        return set()
+    return {n for n in names if os.path.islink(os.path.join(nvf_mods, n))
+            and os.path.dirname(os.path.realpath(os.path.join(nvf_mods, n))) == root}
+
+
+def launcher_only_mods(mods_dir, nvf_home=None):
+    """Mod folders in NVForever's mods folder that FOLM didn't put there (installed with the launcher)."""
+    nvf_mods = os.path.join(nvf_home or home(), "mods")
+    ours = ours_in_mods(mods_dir, nvf_home)
+    try:
+        names = os.listdir(nvf_mods)
+    except OSError:
+        return []
+    return sorted(n for n in names if n not in ours and not n.startswith(".")
+                  and os.path.isdir(os.path.join(nvf_mods, n)))
+
+
+def read_mod_order(text):
+    """[(name, on, separator)], lowest priority first, from the launcher's mod-order.txt: MO2's form ("+Name"
+    on, "-Name" off, "-Name_separator", the winning mod on top), or the launcher's earlier form (top = lowest,
+    "*Name" on, "% Name" a separator, ";" comments). As fnv-install's `mod_order::read_mod_order` (v0.9.1)."""
+    lines = [l.strip().lstrip("\ufeff") for l in text.splitlines()]
+    lines = [l for l in lines if l and not l.startswith("#")]
+    old = any(l.startswith(";") or not l.lstrip("=").lstrip().startswith(("+", "-", "%")) for l in lines)
+    rows = []
+    for l in lines:
+        if l.startswith(";"):
+            continue
+        if l.startswith("%"):
+            if l[1:].strip():
+                rows.append((l[1:].strip(), False, True))
+            continue
+        l = l[1:].lstrip() if l.startswith("=") else l           # "=" marks a locked mod
+        if old:
+            on = l.startswith("*")
+            name = l[1:].strip() if on else l
+            if name:
+                rows.append((name, on, False))
+        elif l[0] in "+-":
+            name = l[1:]
+            if name.endswith("_separator"):
+                rows.append((name[:-len("_separator")], False, True))
+            elif name:
+                rows.append((name, l[0] == "+", False))
+    return rows if old else rows[::-1]
+
+
+def mod_order_text(rows):
+    """rows [(name, on, separator)], lowest priority first, in MO2's form as the launcher writes it: the
+    winning mod first, CRLF line ends, no header."""
+    out = []
+    for name, on, sep in reversed(rows):
+        if "/" in name or "\\" in name or not name:
+            continue
+        out.append(f"-{name}_separator" if sep else ("+" if on else "-") + name)
+    return "".join(l + "\r\n" for l in out)
+
+
+def read_mod_order_file(nvf_home=None):
+    try:
+        with open(os.path.join(nvf_home or home(), MOD_ORDER_FILE), encoding="utf-8", errors="replace") as fh:
+            return read_mod_order(fh.read())
+    except OSError:
+        return []
+
+
+def write_mod_order(folm_rows, ours, nvf_home=None):
+    """The launcher's mod-order.txt from FOLM's mods [(name, on)] (FOLM's order: a later mod wins). Rows FOLM
+    doesn't own (mods installed with the launcher, its separators) are kept, in their order, above FOLM's:
+    they were put on top in the launcher. `ours`: every name FOLM links. Returns the file's path."""
+    nvf_home = nvf_home or home()
+    ours_lc = {n.lower() for n in ours}
+    keep = [r for r in read_mod_order_file(nvf_home) if r[2] or r[0].lower() not in ours_lc]
+    rows = [(n, on, False) for n, on in folm_rows] + keep
+    path = os.path.join(nvf_home, MOD_ORDER_FILE)
+    os.makedirs(nvf_home, exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8", newline="") as fh:
+        fh.write(mod_order_text(rows))
+    os.replace(path + ".tmp", path)
+    return path
+
+
+def launcher_app(launcher):
+    """NVForever's graphical launcher beside the game's own launcher script, or None."""
+    if not launcher:
+        return None
+    for name in (LAUNCHER_APP, LAUNCHER_APP + ".sh"):
+        p = os.path.join(os.path.dirname(os.path.abspath(launcher)), name)
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    return None
 
 
 def ensure_game_path(game_dir, nvf_home=None):

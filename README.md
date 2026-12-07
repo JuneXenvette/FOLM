@@ -450,9 +450,16 @@ To play: 1) get a release from [NVForever's releases](https://github.com/LootJun
 2) pick the NVForever edition and install mods as usual; 3) press **▶ Play**: the first time, FOLM asks for
 the folder you unpacked NVForever in.
 
-Its mods never go into the game folder. **▶ Play** writes NVForever's plugin list
-(`~/.local/share/nvforever/plugins.txt`) in FOLM's load order and starts NVForever with every enabled mod
-folder as a `--mod-layer` (lower mods win, as everywhere in FOLM). The first time, FOLM asks where your
+Its mods never go into the game folder. Deploy (and **▶ Play**) links FOLM's mod folders into NVForever's
+own `~/.local/share/nvforever/mods`, writes its plugin list (`plugins.txt`) in FOLM's load order and its
+launcher's mod list (`mod-order.txt`: FOLM's order, ticks for on and off; mods you installed with the
+launcher keep their place above FOLM's). **▶ Play** then opens NVForever's launcher, so its news, settings
+and Mods page are there before you start; with no launcher in the release folder, FOLM starts the game with
+every enabled mod folder as a `--mod-layer` (lower mods win, as everywhere in FOLM).
+
+**Changes in the launcher come back to FOLM.** Turn a mod off or move it on the launcher's Mods page, or
+change its plugin list, and FOLM takes those changes into the profile the next time you switch back to FOLM
+or deploy. Mods installed with the launcher stay the launcher's: FOLM names them and leaves them alone. The first time, FOLM asks where your
 NVForever build is (or `folm.py nvforever --set-path DIR`). NVForever never writes into the game folder, and
 FOLM never changes an `NVForever.ini` that exists. NVForever also reads the game's `Data` folder, so if the
 Courier edition's mods are deployed there, Play says to undeploy them first.

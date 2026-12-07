@@ -2030,6 +2030,68 @@ class NVForever(Temp):
         self.assertEqual([os.path.basename(x) for x in layers], [n for n in self.m.enabled()])   # lowest first
         self.assertFalse(any(p[1] for p in self.m.preflight() if "isn't written" in p[1]))
 
+    def test_launcher_mod_order_forms(self):
+        from folm_core import nvforever
+        mo2 = "+Top\r\n-Mid_separator\r\n-Off\r\n+Bottom\r\n"
+        rows = nvforever.read_mod_order(mo2)
+        self.assertEqual(rows, [("Bottom", True, False), ("Off", False, False), ("Mid", False, True), ("Top", True, False)])
+        self.assertEqual(nvforever.mod_order_text(rows), mo2)                # round trip, winner on top
+        old = "; comment\n% Group\n*Low\nHigh\n"
+        self.assertEqual(nvforever.read_mod_order(old), [("Group", False, True), ("Low", True, False), ("High", False, False)])
+
+    def test_deploy_writes_the_launchers_mod_list(self):
+        from folm_core import nvforever
+        h = os.environ["NVFOREVER_HOME"]
+        self.write("nvf-home/mods/Their Mod/their.esp", _tes4("FalloutNV.esm"))
+        self.write("nvf-home/mod-order.txt", "+Their Mod\r\n-Theirs_separator\r\n")
+        self.m.set_enabled("Camera", False)
+        self.m.deploy()
+        rows = nvforever.read_mod_order_file(h)
+        names = [m["name"] for m in self.m.mods()]
+        self.assertEqual([r[0] for r in rows[:len(names)]], names)        # FOLM's order, lowest first
+        self.assertIn(("Camera", False, False), rows)                     # off mods are listed, unticked
+        self.assertTrue(os.path.islink(os.path.join(h, "mods", "Camera")))
+        self.assertEqual(rows[len(names):], [("Theirs", False, True), ("Their Mod", True, False)])   # kept, on top
+        self.assertEqual(self.m.nvf_import_launcher(), [])                # nothing changed since FOLM wrote it
+
+    def test_changes_in_the_launcher_come_back(self):
+        from folm_core import nvforever
+        h = os.environ["NVFOREVER_HOME"]
+        self.m.deploy()
+        rows = nvforever.read_mod_order_file(h)
+        rows = [r for r in rows if r[0] != "Quest"] + [("Quest", True, False)]    # Quest moved to the top
+        rows = [(n, False if n == "NVHR" else on, s) for n, on, s in rows]       # NVHR unticked
+        p = os.path.join(h, "mod-order.txt")
+        with open(p, "w", newline="") as fh:
+            fh.write(nvforever.mod_order_text(rows))
+        os.utime(p, ns=(time.time_ns(), time.time_ns() + 5_000_000))
+        pl = os.path.join(h, "plugins.txt")
+        with open(pl, "w") as fh:
+            fh.write("*FalloutNV.esm\n*DeadMoney.esm\n*Off.esp\nQuest.esp\n")
+        os.utime(pl, ns=(time.time_ns(), time.time_ns() + 5_000_000))
+        said = self.m.nvf_import_launcher()
+        self.assertTrue(any("mod list" in s for s in said), said)
+        self.assertTrue(any("plugin list" in s for s in said), said)
+        self.assertEqual(self.m.mods()[-1]["name"], "Quest")
+        self.assertFalse(self.m.mod("NVHR")["enabled"])
+        self.assertIn("Quest.esp", self.m.cur["disabled_plugins"])
+        self.assertNotIn("Off.esp", self.m.cur["disabled_plugins"])
+        self.assertEqual(self.m.nvf_import_launcher(), [])                # taken once
+
+    def test_play_opens_the_launcher(self):
+        app = self.write("NVForever-0.9/nvforever-launcher",
+                         f"#!/bin/sh\nprintf '%s\\n' app \"$@\" > '{self.tmp}/launched'\n")
+        os.chmod(app, 0o755)
+        self.m.set_nvforever_launcher(os.path.dirname(self.sh))
+        self.m.deploy()
+        self.m.play_watched()
+        out = os.path.join(self.tmp, "launched")
+        for _ in range(50):
+            if os.path.exists(out) and open(out).read():
+                break
+            time.sleep(0.05)
+        self.assertEqual(open(out).read().split(), ["app"])               # the launcher, no --mod-layer
+
 
 class SteamLayouts(Temp):
     """Steam installed different ways: FOLM finds the game and starts it with each (distro check, 2026-12-04)."""
