@@ -31,13 +31,13 @@ Jury Rigging	rework	challenge	tied to "Fixin' Things" (30 repairs NV, 50 TTW)	no
 Tribal Wisdom	rework	challenge	hunt one of every creature kind; checklist like quest objectives	no
 Moonlighting (was Bounty Hunter)	rework	challenge	complete 25 bounties; NPCs drop fingers (evil) / ears (good), caps+karma+25 XP each; see bounties.md	no
 Scoundrel	chain	challenge	3 ranks at 10/25/50 haggles; each +5 Barter and +5% haggle roll; 4th step (100 haggles) gives Master Trader	no
-Master Trader	rework	challenge	step 4/4 of Scoundrel (100 haggles): 10% off at every vendor, +10% more with best-reputation faction	no
+Master Trader	rework	challenge	step 4/4 of Scoundrel (100 haggles): 10% off at every vendor, +10% more with best-reputation faction; chain done: +1 skill point every level-up (4+ steps rule, user 2026-12-07)	no
 Seasoned (perk-pick chain)	rework	challenge	level-up perk picks 11 / 22 / 33: each step gives 2 perk-point books (one extra perk each), 6 in all; name TBD	no
 Black Cat	chain	challenge	crit chain 1/5: 25 critical hits	no
 Finesse	chain	challenge	crit chain 2/5: 75 critical hits (crit chance as if +5 Luck)	no
 Better Criticals	chain	challenge	crit chain 3/5: 150 critical hits (+50% crit damage)	no
 Grim Reaper's Sprint	chain	challenge	crit chain 4/5: 300 critical hits (draft)	no
-Silent Assassin	chain	challenge	crit chain 5/5: 100 sneak-attack criticals (+100% sneak crit damage)	no
+Silent Assassin	chain	challenge	crit chain 5/5: 100 sneak-attack criticals (+100% sneak crit damage); chain done: +1 skill point every level-up (4+ steps rule, user 2026-12-07)	no
 Mysterious Stranger	cut	-	-	built
 Miss Fortune	cut	-	-	built
 Friendly Help	cut	-	-	built
@@ -46,10 +46,10 @@ Almost Perfect	cut	-	-	built
 No Weakness	cut	-	-	built
 Puppies!	cut	-	cut unless it gets a new job (companions are essential)	built
 Barter Town	rework	challenge	+5% haggle roll; vendors carry 10% more caps (was 10% off per rank)	no
-Camel of the Wastes	rework	challenge	10 ranks, last at 1000 drinks; +2% hydration per rank; Vault 13 canteen counts; +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
-Tough Guy	rework	challenge	5 ranks; r1-4 limbs ~1.5% tougher each; r5 crippled limbs return to 1 point outside combat; +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
+Camel of the Wastes	rework	challenge	10 ranks, last at 1000 drinks; +2% hydration per rank; Vault 13 canteen counts; maxed: +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
+Tough Guy	rework	challenge	5 ranks; r1-4 limbs ~1.5% tougher each; r5 crippled limbs return to 1 point outside combat; maxed: +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
 Day Tripper	rework	challenge	chems last longer AND addiction comes easier; numbers TBD	no
-Free Radical	rework	challenge	5 ranks, +5% RadAway effect each (25% at r5); +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
+Free Radical	rework	challenge	5 ranks, +5% RadAway effect each (25% at r5); maxed: +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
 DNAvenger	rework	challenge	+20% / +40% / +60% vs cazadores (was 10/20/30)	no
 Nuke it From Orbit	keep	challenge	-	no
 Beautiful Beatdown	keep	challenge	-	no
