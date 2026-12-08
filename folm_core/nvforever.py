@@ -17,6 +17,7 @@ Facts above are from NVForever's README and its source (crates/fnv-install: plug
 
 import json
 import os
+import re
 import subprocess
 
 PLUGINS_FILE = "plugins.txt"
@@ -86,7 +87,22 @@ def find_launcher(saved=None):
         p = launcher_in(folder)
         if p:
             return p
+        try:                               # a release unpacked inside its own folder: ~/Games/NVForever/NVForever-v0.9.1-…
+            subs = sorted((n for n in os.listdir(folder) if n.lower().startswith("nvforever")),
+                          key=_version_key, reverse=True)
+        except OSError:
+            continue
+        for n in subs:                     # newest version first
+            p = launcher_in(os.path.join(folder, n))
+            if p:
+                return p
     return None
+
+
+def _version_key(name):
+    """'NVForever-v0.10.2-x86_64…' sorts above 'NVForever-v0.9.1-…' (numbers compared as numbers)."""
+    m = re.search(r"(\d+(?:\.\d+)+)", name)
+    return tuple(int(x) for x in m.group(1).split(".")) if m else ()
 
 
 # ------------------------------------------------------------ the plugin list

@@ -160,5 +160,20 @@ class Folders(unittest.TestCase):
             self.m.change_game_dir(self.game)
 
 
+class FindNVForever(unittest.TestCase):
+    def test_release_unpacked_inside_its_own_folder_newest_first(self):
+        """~/Games/NVForever/NVForever-v0.9.1-…/nvforever.sh, two folders deep (the usual way to unpack it)."""
+        tmp = tempfile.mkdtemp(prefix="folm-nvf-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        with mock.patch.dict(os.environ, {"HOME": tmp}):
+            for v in ("0.9.1", "0.10.2"):
+                d = os.path.join(tmp, "Games", "NVForever", f"NVForever-v{v}-x86_64-unknown-linux-gnu")
+                os.makedirs(d)
+                p = os.path.join(d, "nvforever.sh")
+                open(p, "w").close()
+                os.chmod(p, 0o755)
+            self.assertIn("v0.10.2", nvforever.find_launcher())
+
+
 if __name__ == "__main__":
     unittest.main()
