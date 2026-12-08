@@ -27,7 +27,7 @@ installed mods, so a test profile costs no extra space. All profiles share the g
 the **Saves** tab shows which saves fit the profile you've picked.
 
 ## How do I make, rename or delete a profile?
-Use the **Profiles** menu in the toolbar. **New profile…** starts one empty or as a copy of the one
+Use the **⚙ Profiles** button in the toolbar, next to the Profile list. **New profile…** starts one empty or as a copy of the one
 you're using. **Rename** changes its name. **Delete a profile…** removes only its
 list of mods: the mods stay installed, its saves stay where they are, and files it caught become the
 mod "Caught files from …". The Default profile keeps its name. Switch between profiles with the **Profile** list next to the menu.
@@ -262,6 +262,13 @@ that runs natively on Linux. Pick **NVForever** in **Edition** to use it. It has
 because many mods are DLLs made for the original game and NVForever doesn't load DLLs. Your Courier setup
 stays exactly as it is. FOLM greys out mods that can't run there and marks the ones NVForever has built in.
 
+## Where does FOLM look for NVForever?
+In the folders people usually unpack it into: `~/Games`, `~/Applications`, `~/.local/opt`, your home folder and
+`~/Downloads`. Any folder there whose name starts with "NVForever" counts, and so does a release folder inside it,
+e.g. `~/Games/NVForever/NVForever-v0.9.1-…`. With several versions, FOLM picks the newest. If it finds none,
+**▶ Play** asks you once. To use another place or version, go to **Settings → Folders → Change NVForever
+folder…**; you can pick either the outer folder or the release folder.
+
 ## NVForever has its own launcher with a Mods page. How does that fit with FOLM?
 They work together, on one mod list. Press **▶ Play** and FOLM gets everything ready, then opens
 NVForever's launcher (news, settings, its *Mods* page, and its own *Play* button that starts the game).
@@ -354,5 +361,21 @@ turn the newest mod off and try again. If it crashes, read the crash report FOLM
 stay installed in FOLM; deploy again whenever you like.
 
 ## Where does FOLM keep its files?
-In `~/Games/FOLM`: your mods, profiles, downloads list, backups and crash reports. The game folder only
-holds links to your mods while they're deployed.
+In `~/Games/FOLM` unless you moved it: your mods, profiles, downloads list, tools, backups and crash reports.
+**Settings → Folders** shows where it is. The game folder only holds links to your mods while they're deployed.
+
+## How do I move FOLM to another drive?
+**Settings → Folders → Move FOLM's folder…** and pick the new place. FOLM takes every edition's mods out
+of the game first, moves everything, and remembers the new place (the AppImage and the Flatpak both use it).
+On the same drive it's instant. On another drive FOLM checks there's room, copies everything, then asks
+whether to delete the old copy. Press **▶ Play** afterwards to put your mods back in the game.
+
+Keep it on the same drive as the game if you can: on another drive FOLM has to copy mod files into the game
+instead of linking them, which uses more space. If the drive isn't plugged in when FOLM starts, FOLM says so
+and waits for it instead of starting empty. From a terminal: `--cli folders move /new/place`.
+
+## FOLM found the wrong game folder, or I moved the game
+**Settings → Folders → Change game folder…** and pick the game's folder (the one with `FalloutNV.exe` or
+`Fallout3.exe`). FOLM takes your mods out of the old folder first; your mods and profiles stay. If you moved
+the game to another Steam library, start it once from Steam afterwards so Proton sets it up there, then press
+**▶ Play** in FOLM. From a terminal: `--cli folders game /path/to/the/game`.

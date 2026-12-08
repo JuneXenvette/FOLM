@@ -67,9 +67,11 @@ def is_folm_folder(folder):
 
 
 def target_for(picked):
-    """Where FOLM's folder goes when the player picks `picked`: the folder itself when it's empty or is a
-    FOLM folder, else a new "FOLM" folder inside it."""
+    """Where FOLM's folder goes when the player picks `picked`: the folder itself when it doesn't exist yet,
+    is empty or is a FOLM folder, else a new "FOLM" folder inside it."""
     picked = os.path.abspath(os.path.expanduser(picked))
+    if not os.path.exists(picked):                  # a new folder: becomes FOLM's folder itself
+        return picked
     if is_folm_folder(picked):
         return picked
     if os.path.isdir(picked) and not os.listdir(picked):

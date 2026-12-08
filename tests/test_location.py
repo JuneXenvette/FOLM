@@ -115,6 +115,8 @@ class Folders(unittest.TestCase):
         os.makedirs(os.path.join(busy, "other"))
         self.assertEqual(location.target_for(busy), os.path.join(busy, "FOLM"))
         self.assertEqual(location.target_for(self.old), self.old)         # a FOLM folder: use it as is
+        new = os.path.join(self.tmp, "not", "yet")
+        self.assertEqual(location.target_for(new), new)                   # not there yet: becomes it
 
     def test_missing_drive_is_reported_not_recreated(self):
         location.remember(os.path.join(self.tmp, "unplugged", "FOLM"))
@@ -133,6 +135,19 @@ class Folders(unittest.TestCase):
         self.assertEqual(nvforever.retarget_links(old_root, new_root, nvf_home=nvf), 1)
         self.assertEqual(os.readlink(os.path.join(nvf, "mods", "M")), os.path.join(new_root, "M"))
         self.assertTrue(os.path.isdir(os.path.join(nvf, "mods", "Launcher Mod")))   # the launcher's own: untouched
+
+    def test_cli_folders_move_and_show(self):
+        import subprocess
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        new = os.path.join(self.tmp, "cli", "FOLM")
+        run = lambda *args: subprocess.run([sys.executable, os.path.join(root, "folm.py"), "--edition", "wanderer",
+                                            "folders", *args], capture_output=True, text=True, env=os.environ)
+        r = run("move", new)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(home(), new)
+        r = run()
+        self.assertIn(f"FOLM's folder:  {new}  (moved", r.stdout)
+        self.assertIn(self.game, r.stdout)
 
     # ---------------------------------------------------------------- the game folder
     def test_change_game_folder_takes_mods_out_and_finds_the_new_prefix(self):

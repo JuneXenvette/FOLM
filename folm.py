@@ -508,6 +508,34 @@ def cmd_nvforever(a, m):
     print("Play:  folm.py --edition nvforever play")
 
 
+def cmd_folders(a, m):
+    from folm_core import location
+    from folm_core.manager import home, move_home
+    if a.action == "show":
+        gd = m.data.get("game_dir") if m.ready else None
+        print(f"  Game folder ({m.edition}):  {gd or '(not set up yet)'}")
+        print(f"  FOLM's folder:  {home()}" + ("  (moved; default ~/Games/FOLM)" if location.chosen() else ""))
+        nvf = m.nvforever_launcher()
+        print(f"  NVForever:  {os.path.dirname(nvf) if nvf else '(not found)'}")
+        return
+    if not a.path:
+        raise FolmError(f"give a folder: folders {a.action} /some/folder")
+    if a.action == "game":
+        m.change_game_dir(a.path, log=print)
+    elif a.action == "nvforever":
+        print(f"NVForever: {m.set_nvforever_launcher(a.path)}")
+    elif a.action == "move":
+        new = location.target_for(a.path)
+        if location.is_folm_folder(new) and os.path.realpath(new) != os.path.realpath(home()):
+            location.remember(new)
+            print(f"{new} already holds a FOLM setup: using it from now on (nothing was moved).")
+            return
+        r = move_home(new, log=print)
+        print(f"FOLM's folder is now {r['new']}. Run `play` (or deploy) to put your mods back in the game.")
+        if r["copied"]:
+            print(f"The old copy is still at {r['old']}: delete it yourself once you've checked the new one.")
+
+
 def cmd_settings(a, m):
     m.need()
     for key, (default, label) in m.SETTINGS.items():
@@ -629,6 +657,11 @@ def main(argv=None):
     g.add_argument("--not-needed", metavar="REQUIREMENT", help="MOD doesn't need this here: stop naming it")
     g.add_argument("--needed", metavar="REQUIREMENT", help="check this requirement of MOD again")
     sub.add_parser("updates", help="check for a newer FOLM and newer files for your Nexus mods")
+    s = sub.add_parser("folders", help="where the game, FOLM's own folder and NVForever are; change them")
+    s.add_argument("action", nargs="?", default="show", choices=["show", "game", "move", "nvforever"],
+                   help="show (default); game FOLDER: use the game in another folder (this --edition); "
+                        "move FOLDER: move FOLM's folder there; nvforever FOLDER: where NVForever is unpacked")
+    s.add_argument("path", nargs="?")
     sub.add_parser("settings")
     s = sub.add_parser("set"); s.add_argument("key"); s.add_argument("value")
     s = sub.add_parser("geck"); s.add_argument("--edit", metavar="MOD")
@@ -669,7 +702,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

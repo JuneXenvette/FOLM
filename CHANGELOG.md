@@ -18,7 +18,8 @@ What changed in each FOLM release. The newest is on top.
   the wrong one; mods and profiles stay, the mods come out of the old folder first) and **Move FOLM's
   folder…** (mods, profiles, downloads and tools to a bigger drive: instant on the same drive, a copy with a
   free-space check on another, then FOLM offers to delete the old copy). NVForever's links follow the move. If
-  the moved folder's drive isn't plugged in, FOLM says so at start instead of starting empty.
+  the moved folder's drive isn't plugged in, FOLM says so at start instead of starting empty. From a terminal:
+  `folders` shows all three; `folders game|move|nvforever FOLDER` changes one. New FAQ entries explain each.
 - **⚙ Profiles** (new, rename, delete) next to the Profile box is now a proper button like Deploy and Play;
   it was easy to miss.
 
