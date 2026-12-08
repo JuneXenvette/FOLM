@@ -101,6 +101,15 @@ Examples to fill in together (the user has ideas):
 | Gunslinger, Chemist | Not discussed yet (plan: keep). |
 | Bounty Hunter | Becomes **Moonlighting** (user, 2026-11-29): with Lawbringer and Contract Killer, one perk that makes NPCs drop fingers (evil) and ears (good); turn in for caps + karma + 25 XP each. Bounty givers at Cottonwood Cove and Camp Golf, named targets with their own finger/ear as proof. Earned by completing **25 bounties**. Plan: `bounties.md`. |
 
+**Challenge perks with 4+ ranks give +1 skill point every level-up (user, 2026-12-07):** "to help grind out the
+challenges and make it even more worth it to get out and do other things in the game". From the moment you have the
+perk (rank 1). Today that's Tough Guy (5 ranks), Camel of the Wastes (10) and Free Radical (5); any later challenge
+perk with 4+ ranks gets it too. Built as a record, no script: one perk entry on rank 1, entry point **Adjust Gained
+Skill Points** (10), Add Value 1. That's the entry point the level-up menu runs when it counts your points (fnv_decomp
+levelupmenu.cpp: GetLevelUpSkillPoints, then the perks' entry point 10; Educated works the same way). Open: +1 per
+perk (as built) or +1 per rank; and whether the chains count (Scoundrel + Master Trader is 4 steps, the crit chain
+5, but each step is its own perk).
+
 **Perk-pick challenge chain (user, 2026-12-05):** picking a perk at level-up counts toward a challenge in three
 steps: **11, 22 and 33 picks** (33 is every level-up pick to level 100). Each step gives **two perk-point books**
 (each read = one extra perk pick), so **six extra perks** in a whole game. Name and book look: to decide. In
