@@ -193,7 +193,7 @@ def retarget_links(old_root, new_root, nvf_home=None):
     """After FOLM's folder moved: links in NVForever's mods folder that pointed into FOLM's old mods folder
     point into the new one (else they'd dangle and block the new links). Returns how many."""
     nvf_mods = os.path.join(nvf_home or home(), "mods")
-    old_root = os.path.abspath(old_root)
+    roots = {os.path.abspath(old_root), os.path.realpath(old_root)}   # FOLM links with real paths
     n = 0
     try:
         names = os.listdir(nvf_mods)
@@ -204,7 +204,7 @@ def retarget_links(old_root, new_root, nvf_home=None):
         if not os.path.islink(p):
             continue
         t = os.readlink(p)
-        if os.path.dirname(os.path.abspath(t)) == old_root:
+        if os.path.dirname(os.path.abspath(os.path.join(nvf_mods, t))) in roots:
             os.remove(p)
             os.symlink(os.path.join(new_root, os.path.basename(t)), p)
             n += 1
@@ -291,7 +291,12 @@ def write_mod_order(folm_rows, ours, nvf_home=None):
     they were put on top in the launcher. `ours`: every name FOLM links. Returns the file's path."""
     nvf_home = nvf_home or home()
     ours_lc = {n.lower() for n in ours}
-    keep = [r for r in read_mod_order_file(nvf_home) if r[2] or r[0].lower() not in ours_lc]
+    nvf_mods = os.path.join(nvf_home, "mods")
+    there = {n.lower() for n in os.listdir(nvf_mods)} if os.path.isdir(nvf_mods) else set()
+    # a launcher row stays if its folder is there and isn't FOLM's (a row for a FOLM mod that was unlinked,
+    # renamed or removed would otherwise stay on top for good)
+    keep = [r for r in read_mod_order_file(nvf_home)
+            if r[2] or (r[0].lower() not in ours_lc and r[0].lower() in there)]
     rows = [(n, on, False) for n, on in folm_rows] + keep
     path = os.path.join(nvf_home, MOD_ORDER_FILE)
     os.makedirs(nvf_home, exist_ok=True)

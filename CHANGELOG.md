@@ -24,6 +24,21 @@ What changed in each FOLM release. The newest is on top.
   it was easy to miss.
 
 ### Fixed
+- **NVForever: files in Overwrite never loaded.** Files FOLM caught or a tool made (xEdit, LOD) now reach NVForever too,
+  after every mod, whether Play opens NVForever's launcher or starts the game.
+- **NVForever: changing the plugin order in its launcher lost turned-off mods' places.** Their plugins now keep their
+  spot for when the mod is turned back on.
+- **NVForever's mod list kept rows for mods that were gone,** at the top, after a profile switch, a rename or a
+  removal; and a mod installed with NVForever's launcher that shared a FOLM mod's name lost its row.
+- **NVForever's mods stopped loading after moving FOLM's folder** when the path went through a linked folder.
+- **Switching to another FOLM folder left the mods in the game,** where the other folder's next deploy took them for
+  game files. They now come out first.
+- **Moving FOLM's folder to another drive could run out of space** because linked copies became full copies. They
+  stay linked now.
+- **Conflicts missed the game's own files** when the game's Data folder is a link to another drive.
+- **A stale Overwrite copy could pass for your own edit after a mod update,** because archives keep their own file
+  dates. FOLM now also looks at when the update was installed.
+- **Old FOMM installers without 32-bit support** now say what's missing instead of an empty compile error.
 - **The FNV BSA Decompressor said "8GB is required" on a disk with plenty of room.** Windows tools saw the
   game through drive Z:, whose root is the sandbox's own small in-memory folder, so free-space checks failed.
   Each game folder now gets its own drive (G:, H:, ...), and the tool measures the real disk.

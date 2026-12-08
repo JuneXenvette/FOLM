@@ -13,7 +13,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from folm_core import location, nvforever  # noqa: E402
-from folm_core.manager import FolmError, Manager, home, move_home  # noqa: E402
+from folm_core.manager import FolmError, Manager, home, move_home, use_home  # noqa: E402
 
 QUIET = lambda *a: None  # noqa: E731
 
@@ -88,6 +88,32 @@ class Folders(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(new, "wanderer", "mods", "A", "a.esp")))
         self.assertEqual(home(), new)
 
+    def test_copy_to_another_drive_keeps_hard_links(self):
+        """size_of counts a hard-linked file once, so the copy must keep it one file (not one per link)."""
+        a = os.path.join(self.old, "work", "snap1", "big.bin")
+        os.makedirs(os.path.dirname(a))
+        with open(a, "wb") as fh:
+            fh.write(b"x" * 1000)
+        b = os.path.join(self.old, "work", "snap2", "big.bin")
+        os.makedirs(os.path.dirname(b))
+        os.link(a, b)
+        new = os.path.join(self.tmp, "usb2", "FOLM")
+        with mock.patch.object(location, "same_drive", return_value=False):
+            move_home(new, log=QUIET)
+        self.assertTrue(os.path.samefile(os.path.join(new, "work", "snap1", "big.bin"),
+                                         os.path.join(new, "work", "snap2", "big.bin")))
+
+    def test_using_another_folm_folder_takes_mods_out_first(self):
+        """The other folder has no record of this one's deployed files: they must leave the game first."""
+        self.m.install(self.zip("A.zip", {"Data/a.esp": "x"}), "A")
+        self.m.deploy(log=QUIET)
+        in_game = os.path.join(self.game, "Data", "a.esp")
+        other = os.path.join(self.tmp, "other", "FOLM")
+        os.makedirs(os.path.join(other, "wanderer"))
+        use_home(other, log=QUIET)
+        self.assertFalse(os.path.exists(in_game))
+        self.assertEqual(home(), other)
+
     def test_not_enough_space_changes_nothing(self):
         new = os.path.join(self.tmp, "small", "FOLM")
         Usage = type("U", (), {"free": 0})
@@ -135,6 +161,19 @@ class Folders(unittest.TestCase):
         self.assertEqual(nvforever.retarget_links(old_root, new_root, nvf_home=nvf), 1)
         self.assertEqual(os.readlink(os.path.join(nvf, "mods", "M")), os.path.join(new_root, "M"))
         self.assertTrue(os.path.isdir(os.path.join(nvf, "mods", "Launcher Mod")))   # the launcher's own: untouched
+
+    def test_nvforever_links_follow_the_move_through_a_linked_path(self):
+        """FOLM links with real paths; a FOLM folder reached through a symlink must still be recognised."""
+        nvf = os.path.join(self.tmp, "nvf")
+        real = os.path.join(self.tmp, "real-games")
+        os.makedirs(os.path.join(real, "FOLM", "nvforever", "mods", "M"))
+        os.symlink(real, os.path.join(self.tmp, "games-link"))
+        via_link = os.path.join(self.tmp, "games-link", "FOLM", "nvforever", "mods")
+        os.makedirs(os.path.join(nvf, "mods"))
+        os.symlink(os.path.join(real, "FOLM", "nvforever", "mods", "M"), os.path.join(nvf, "mods", "M"))
+        new_root = os.path.join(self.tmp, "new", "nvforever", "mods")
+        self.assertEqual(nvforever.retarget_links(via_link, new_root, nvf_home=nvf), 1)
+        self.assertEqual(os.readlink(os.path.join(nvf, "mods", "M")), os.path.join(new_root, "M"))
 
     def test_cli_folders_move_and_show(self):
         import subprocess

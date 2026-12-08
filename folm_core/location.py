@@ -168,9 +168,17 @@ def move(old, new, log=print):
         if os.path.isdir(new):
             os.rmdir(new)
         done = [0]
+        first = {}                                  # (dev, inode) -> first copy: hard links stay hard links
 
         def copy(src, dst):
-            shutil.copy2(src, dst)
+            st = os.lstat(src)
+            key = (st.st_dev, st.st_ino)
+            if st.st_nlink > 1 and key in first:
+                os.link(first[key], dst)
+            else:
+                shutil.copy2(src, dst)
+                if st.st_nlink > 1:
+                    first[key] = dst
             done[0] += 1
             if done[0] % 2000 == 0:
                 log(f"  {done[0]} files copied…")

@@ -516,7 +516,7 @@ def cmd_nvforever(a, m):
 
 def cmd_folders(a, m):
     from folm_core import location
-    from folm_core.manager import home, move_home
+    from folm_core.manager import home, move_home, use_home
     if a.action == "show":
         gd = m.data.get("game_dir") if m.ready else None
         print(f"  Game folder ({m.edition}):  {gd or '(not set up yet)'}")
@@ -533,8 +533,9 @@ def cmd_folders(a, m):
     elif a.action == "move":
         new = location.target_for(a.path)
         if location.is_folm_folder(new) and os.path.realpath(new) != os.path.realpath(home()):
-            location.remember(new)
-            print(f"{new} already holds a FOLM setup: using it from now on (nothing was moved).")
+            use_home(new, log=print)
+            print(f"{new} already holds a FOLM setup: using it from now on (nothing was moved). "
+                  "Run `play` (or deploy) to put its mods in the game.")
             return
         r = move_home(new, log=print)
         print(f"FOLM's folder is now {r['new']}. Run `play` (or deploy) to put your mods back in the game.")

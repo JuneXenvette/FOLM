@@ -2097,6 +2097,48 @@ class NVForever(Temp):
         self.assertEqual(open(out).read().split(), ["app"])               # the launcher, no --mod-layer
 
 
+    def test_overwrite_reaches_nvforever_last(self):
+        """Overwrite (caught and tool-made files) wins over every mod in NVForever too: linked, and last."""
+        from folm_core import nvforever
+        h = os.environ["NVFOREVER_HOME"]
+        self.write(os.path.join("home/nvforever/mods", self.m.overwrite_name, "Made.esp"), _tes4("FalloutNV.esm"))
+        self.m.deploy()
+        self.assertTrue(os.path.islink(os.path.join(h, "mods", self.m.overwrite_name)))
+        rows = [r for r in nvforever.read_mod_order_file(h) if not r[2]]
+        self.assertEqual(rows[len(self.m.mods())], (self.m.overwrite_name, True, False))
+        self.assertEqual(self.m._nvf_layers()[-1], self.m.overwrite_dir)    # the --mod-layer way too
+
+    def test_launcher_plugin_list_keeps_turned_off_mods_places(self):
+        """NVForever's plugin list only has what it can load: a turned-off mod's plugin keeps its place."""
+        h = os.environ["NVFOREVER_HOME"]
+        self.m.set_enabled("Off Mod", False)
+        self.m.cur["plugin_order"] = ["FalloutNV.esm", "DeadMoney.esm", "Off.esp", "Quest.esp"]
+        self.m.save()
+        self.m.deploy()
+        before = list(self.m.cur["plugin_order"])
+        self.assertIn("Off.esp", before)
+        pl = os.path.join(h, "plugins.txt")
+        with open(pl, "w") as fh:
+            fh.write("*FalloutNV.esm\n*Quest.esp\n*DeadMoney.esm\n")              # reordered in the launcher
+        os.utime(pl, ns=(time.time_ns(), time.time_ns() + 5_000_000))
+        self.assertTrue(self.m.nvf_import_launcher())
+        order = self.m.cur["plugin_order"]
+        self.assertLess(order.index("Quest.esp"), order.index("DeadMoney.esm"))  # the launcher's order is taken
+        self.assertEqual(self.m.cur["plugin_order"].index("Off.esp"), before.index("Off.esp"))
+
+    def test_launcher_rows_for_gone_or_clashing_mods(self):
+        """A launcher row for a folder that's gone is dropped (an unlinked FOLM mod's row would stay on top
+        for good); the launcher's own folder with a FOLM mod's name keeps its row."""
+        from folm_core import nvforever
+        h = os.environ["NVFOREVER_HOME"]
+        self.write("nvf-home/mods/Quest/own.esp", _tes4("FalloutNV.esm"))      # the launcher's own "Quest"
+        self.write("nvf-home/mod-order.txt", "+Quest\r\n+Gone\r\n")
+        self.m.deploy()
+        names = [r[0] for r in nvforever.read_mod_order_file(h)]
+        self.assertEqual(names.count("Quest"), 1)                               # the launcher's row stays
+        self.assertNotIn("Gone", names)
+
+
 class SteamLayouts(Temp):
     """Steam installed different ways: FOLM finds the game and starts it with each (distro check, 2026-12-04)."""
 

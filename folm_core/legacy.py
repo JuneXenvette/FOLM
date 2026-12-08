@@ -111,6 +111,10 @@ def _run_with_wine(script, module_root, game_dir, staging, active_plugins, ini_d
     if not mcs:
         raise LegacyError("Mono is needed for old FOMM installers (packages: mono-complete), or a Wine/Proton "
                           "with wine-mono")
+    try:
+        wine = wintool.wine_for(wine, mcs)            # mcs.exe and the installer are 32-bit: say so up front
+    except wintool.ToolError as e:
+        raise LegacyError(f"Old FOMM installers need Wine's Mono, and {e}") from e
     wintool.ready_prefix(wine, prefix, log)
     os.makedirs(work_parent, exist_ok=True)
     work = tempfile.mkdtemp(prefix="fomm-", dir=work_parent)

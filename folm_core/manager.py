@@ -51,6 +51,26 @@ def home():
     return location.home()
 
 
+def _undeploy_all(log):
+    """Take every edition's mods out of its game (deployed files are links into FOLM's folder)."""
+    for ed in EDITIONS:
+        m = Manager(ed)
+        if m.ready and m.deployed:
+            if not m.nvf and wineprefix_busy(m):
+                raise FolmError("The game (or another Wine program) is still running. Close it, then try again.")
+            log(f"Taking {ed}'s mods out of the game first…")
+            m.undeploy(log)
+
+
+def use_home(new, log=print):
+    """Use another folder that already holds a FOLM setup. This folder's mods come out of the game first:
+    the other folder has no record of them, so its next deploy would take them for game files."""
+    from . import location
+    _undeploy_all(log)
+    location.remember(new)
+    return {"new": new}
+
+
 def move_home(new, log=print):
     """Move FOLM's folder (every edition's mods, profiles, downloads, tools) to `new` and use it from now on.
     Every edition's mods come out of its game first (deployed files are links into FOLM's folder), and
@@ -62,13 +82,7 @@ def move_home(new, log=print):
     why = location.check_move(old, new)
     if why:
         raise FolmError(why)
-    for ed in EDITIONS:
-        m = Manager(ed)
-        if m.ready and m.deployed:
-            if not m.nvf and wineprefix_busy(m):
-                raise FolmError("The game (or another Wine program) is still running. Close it, then try again.")
-            log(f"Taking {ed}'s mods out of the game first…")
-            m.undeploy(log)
+    _undeploy_all(log)
     try:
         r = location.move(old, new, log=log)
     except location.MoveError as e:
@@ -2655,9 +2669,12 @@ class Manager:
             log(line)
         rows, problems = self.plugin_order()
         names = [m["name"] for m in self.mods() if os.path.isdir(os.path.join(self.mods_dir, m["name"]))]
+        if os.path.isdir(self.overwrite_dir):          # Overwrite (caught and tool-made files) wins over every mod
+            names.append(self.overwrite_name)
         _, clash = nvforever.link_mods(self.mods_dir, names)
-        nvforever.write_mod_order([(m["name"], bool(m.get("enabled", True))) for m in self.mods()
-                                   if m["name"] in names and m["name"] not in clash], names)
+        on = {m["name"]: bool(m.get("enabled", True)) for m in self.mods()}
+        nvforever.write_mod_order([(n, on.get(n, True)) for n in names if n not in clash],
+                                  [n for n in names if n not in clash])
         problems = problems + [f"NVForever's mods folder already has a '{n}' that isn't FOLM's, so this mod's "
                                "plugins won't load there; rename one of them" for n in clash]
         off = [f for mod in self.mods() if not mod["enabled"] for f in self.mod_plugins(mod["name"])]
@@ -2742,7 +2759,9 @@ class Manager:
                 was_off = {d.lower() for d in self.cur["disabled_plugins"]}
                 if order != [p for p in self.cur["plugin_order"] if p.lower() in lc] or \
                         {o.lower() for o in off} != {d for d in was_off if d in lc}:
-                    self.cur["plugin_order"] = order
+                    new = iter(order)                 # the launcher's order, in the places those plugins had;
+                    merged = [next(new, None) if p.lower() in lc else p for p in self.cur["plugin_order"]]
+                    self.cur["plugin_order"] = [p for p in merged if p] + list(new)  # turned-off mods' keep theirs
                     self.cur["disabled_plugins"] = [d for d in self.cur["disabled_plugins"] if d.lower() not in lc] + off
                     out.append(f"Took the plugin list from NVForever's launcher ({len(order) - len(off)} active).")
         extra = nvforever.launcher_only_mods(self.mods_dir)
@@ -2756,7 +2775,8 @@ class Manager:
 
     def _nvf_layers(self):
         """The enabled mod folders, lowest priority first (a later folder's file wins), Overwrite last."""
-        return [os.path.join(self.mods_dir, n) for n in self.enabled() if os.path.isdir(os.path.join(self.mods_dir, n))]
+        out = [os.path.join(self.mods_dir, n) for n in self.enabled() if os.path.isdir(os.path.join(self.mods_dir, n))]
+        return out + ([self.overwrite_dir] if os.path.isdir(self.overwrite_dir) else [])
 
     def _nvf_preflight(self):
         from . import nvforever

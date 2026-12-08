@@ -1032,11 +1032,12 @@ class Main(QMainWindow):
         new = location.target_for(d)
         if location.is_folm_folder(new) and os.path.realpath(new) != os.path.realpath(old):
             if QMessageBox.question(self, APP_NAME, f"{new} already holds a FOLM setup.\n\nUse that one from "
-                                    "now on? Nothing is moved or deleted; the current folder stays as it is."
+                                    "now on? Nothing is moved or deleted; the current folder stays as it is. "
+                                    "Your mods come out of the game first; press Play afterwards."
                                     ) != QMessageBox.Yes:
                 return
-            location.remember(new)
-            self.reopen_home()
+            from folm_core.manager import use_home
+            self.run(use_home, new, then=lambda _r: self.reopen_home())
             return
         why = location.check_move(old, new)
         if why:

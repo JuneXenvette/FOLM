@@ -275,6 +275,12 @@ def overwrite_shadows(mods_dir, enabled_mods, overwrite_dir):
         for rel, r in mod_files(d):
             if (r, rel.lower()) in ow:
                 beats[(r, rel.lower())] = (mod, os.path.join(d, ROOT_DIR, rel) if r else os.path.join(d, rel))
+    landed = {}                                         # when each mod's files were put in place: 7z keeps the
+    for mod in enabled_mods:                            # archive's dates, so a fresh update can look years old
+        try:
+            landed[mod] = os.stat(os.path.join(mods_dir, mod)).st_ctime
+        except OSError:
+            landed[mod] = 0
     out = []
     for key, (mod, theirs) in sorted(beats.items()):
         rel = ow[key]
@@ -283,7 +289,7 @@ def overwrite_shadows(mods_dir, enabled_mods, overwrite_dir):
         if _same_bytes(mine, theirs):
             kind = "same"
         else:
-            kind = "older" if os.path.getmtime(mine) < os.path.getmtime(theirs) else "newer"
+            kind = "older" if os.path.getmtime(mine) < max(os.path.getmtime(theirs), landed[mod]) else "newer"
         out.append({"path": path, "mod": mod, "kind": kind})
     return out
 
@@ -378,7 +384,7 @@ def conflicts(game_dir, data_dir, mods_dir, enabled_mods, baseline=None):
         base_ci = {b.lower() for b in baseline}
     else:
         base_ci = {b.lower() for b in walk_rel(game_dir)}
-        if data_prefix.startswith("../"):                 # a Data folder outside the game folder
+        if data_prefix.startswith("../") or os.path.islink(data_dir):   # outside, or a link os.walk won't enter
             base_ci |= {(data_prefix + b).lower() for b in walk_rel(data_dir)}
     for mod in enabled_mods:
         mdir = os.path.join(mods_dir, mod)
