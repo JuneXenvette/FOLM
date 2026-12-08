@@ -3,6 +3,11 @@
 A mod about **what your courier does for a living**, and how the Mojave (and the Capital Wasteland, with TTW) reacts
 to it. Core mod: any setup, Nexus. Adult professions live in the separate GrimOut add-on (LoversLab, FOLM-personal).
 
+
+## Status
+
+- **2026-12-07: merged into CoreOut 1.1-test** (user: CoreOut, Home Sweet Home and Professions become one mod). `tools/make_coreout.py` builds it in: same handlers and aux maps (saves carry over), its pages join CoreOut's menu. This builder stays as the source of those parts; its own zip is no longer released.
+
 ## The rule everything follows
 
 - **You start neutral, and stay neutral for most of the game.** Factions hire whoever gets the job done. A Legion

@@ -6,6 +6,7 @@ the Cheat Terminal: an MCM Extender page plus `.gek` handlers, no plugin, no GEC
 
 ## Status
 
+- **2026-12-07: merged into CoreOut 1.1-test** (user: CoreOut, Home Sweet Home and Professions become one mod). `tools/make_coreout.py` builds it in: same handlers and aux maps (saves carry over), its pages join CoreOut's menu. This builder stays as the source of those parts; its own zip is no longer released.
 - **0.1-test (2026-11-24): built, installed in the Personal profile, not yet run in game.** The
   first run shows whether every handler compiles (`HSH-compile.txt` in the game folder) and whether
   the menu events below fire.

@@ -113,9 +113,13 @@ scripts under CoreOut's folder, its record and settings kept (players who had HS
 - **Break-ins are off by default and only ever on by the player's choice.** No preset turns them on, Grim
   included. Road weariness stays a switch too (off by default).
 - Still no plugin needed for the home part.
-- To do when building it: move HSH's .gek files and MCM page into make_coreout.py, carry over the saved
-  values from the "HSH" map and HSH's aux variables, retire the separate HSH mod in Personal, and fix HSH's
-  compile report the same way as CoreOut's.
+- **Done 2026-12-07 (CoreOut 1.1-test), with Professions too** (user: "merged into one"). make_coreout.py takes
+  HSH's and Professions' handlers from their builders (`MERGED`, `merged_files()`): they keep their folders
+  (`HSH\`, `PROF\`), aux maps and start/load scripts, so saves carry over with nothing to convert. Their pages
+  join CoreOut's menu (Home, Home: Record, Home: Hardcore, Standing, Factions, Renown, Perks, Professions); no
+  MCM JSON of their own. Compile checks still write HSH-compile.txt and Professions-compile.txt (CoreOut's TTW
+  skip isn't needed there). Test: tests/test_coreout_merged.py. The Cheat Terminal stays separate (user's
+  debug tool, never released).
 
 ## Status (2026-11-28): built and installed in Personal, waiting on one full test session
 
