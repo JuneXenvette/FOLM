@@ -169,6 +169,9 @@ def _quiet(*a):
 
 WIZARD_FILES = ("wizard.txt", "wizard images")       # a BAIN wizard's own files: not installed
 
+UNPACK = "folm-unpack-"                 # temporary folders for installs, in the edition folder
+
+
 class Manager:
     """One edition's setup: game paths, named profiles, staged mods."""
 
@@ -191,6 +194,25 @@ class Manager:
             old = os.path.join(self.mods_dir, OVERWRITE)  # early shared Overwrite -> Default's
             if os.path.isdir(old) and not os.path.exists(os.path.join(self.mods_dir, f"{OVERWRITE} [Default]")):
                 os.rename(old, os.path.join(self.mods_dir, f"{OVERWRITE} [Default]"))
+        self._clear_old_unpacks()
+
+    def _clear_old_unpacks(self, age=86400):
+        """Remove unpack folders a stopped install left behind (a day old or more, so another FOLM's
+        install in progress is never touched). Older FOLMs named them tmpXXXXXXXX."""
+        try:
+            names = os.listdir(self.dir)
+        except OSError:
+            return
+        for f in names:
+            p = os.path.join(self.dir, f)
+            if not (f.startswith(UNPACK) or re.fullmatch(r"tmp[a-z0-9_]{8}", f)) or not os.path.isdir(p) \
+                    or os.path.islink(p):
+                continue
+            try:
+                if time.time() - os.stat(p).st_mtime >= age:
+                    shutil.rmtree(p, ignore_errors=True)
+            except OSError:
+                pass
 
     # ------------------------------------------------------------ state
     def _load(self):
@@ -586,7 +608,7 @@ class Manager:
         if r["type"] == "fomod-csharp":
             return self._install_legacy(archive, name, r, log)
         if r["type"] == "nested":
-            with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+            with tempfile.TemporaryDirectory(dir=self.dir, prefix=UNPACK) as tmp:
                 try:
                     archive_mod.extract(archive, tmp)
                 except archive_mod.ArchiveError as e:
@@ -613,7 +635,7 @@ class Manager:
         dest = os.path.join(self.mods_dir, name)
         if os.path.exists(dest):
             raise FolmError(f"A mod called {name!r} is already staged.")
-        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+        with tempfile.TemporaryDirectory(dir=self.dir, prefix=UNPACK) as tmp:
             try:
                 archive_mod.extract(archive, tmp)
             except archive_mod.ArchiveError as e:
@@ -658,7 +680,7 @@ class Manager:
         dest = os.path.join(self.mods_dir, name)
         if os.path.exists(dest):
             raise FolmError(f"A mod called {name!r} is already staged.")
-        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+        with tempfile.TemporaryDirectory(dir=self.dir, prefix=UNPACK) as tmp:
             try:
                 archive_mod.extract(archive, tmp)
             except archive_mod.ArchiveError as e:
@@ -690,7 +712,7 @@ class Manager:
         dest = os.path.join(self.mods_dir, name)
         if os.path.exists(dest):
             raise FolmError(f"A mod called {name!r} is already staged.")
-        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+        with tempfile.TemporaryDirectory(dir=self.dir, prefix=UNPACK) as tmp:
             try:
                 archive_mod.extract(archive, tmp)
             except archive_mod.ArchiveError as e:
@@ -738,7 +760,7 @@ class Manager:
         if os.path.exists(dest):
             raise FolmError(f"A mod called {name!r} is already staged.")
         opts = r["options"]
-        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+        with tempfile.TemporaryDirectory(dir=self.dir, prefix=UNPACK) as tmp:
             try:
                 archive_mod.extract(archive, tmp)
             except archive_mod.ArchiveError as e:
@@ -1007,7 +1029,7 @@ class Manager:
         r = detect.detect(archive)
         if r["type"] != "fomod-xml":
             raise FolmError("not an XML FOMOD")
-        tmp = tempfile.TemporaryDirectory(dir=self.dir)
+        tmp = tempfile.TemporaryDirectory(dir=self.dir, prefix=UNPACK)
         try:
             archive_mod.extract(archive, tmp.name)
         except archive_mod.ArchiveError as e:

@@ -24,6 +24,9 @@ What changed in each FOLM release. The newest is on top.
   it was easy to miss.
 
 ### Fixed
+- **The low-memory save could miss a quick save.** If the game saved before FOLM's watcher first looked, FOLM
+  never noticed and gave up after ten minutes.
+- **Stopped installs no longer leave temporary folders behind.** FOLM clears day-old ones when it starts.
 - **NVForever: files in Overwrite never loaded.** Files FOLM caught or a tool made (xEdit, LOD) now reach NVForever too,
   after every mod, whether Play opens NVForever's launcher or starts the game.
 - **NVForever: changing the plugin order in its launcher lost turned-off mods' places.** Their plugins now keep their

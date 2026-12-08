@@ -122,6 +122,7 @@ class Saver:
         self._stop = threading.Event()
 
     def start(self):
+        self._before = {f: os.stat(os.path.join(self.save_dir, f)).st_mtime for f in self._files()}
         req = os.path.join(_ci(self.data_dir, "FOLM", create=True), "save-now.txt")
         with open(req, "w") as fh:
             fh.write("FOLM: the game's memory is nearly full. Save now.\n")
@@ -134,7 +135,7 @@ class Saver:
             return []
 
     def _run(self):
-        before = {f: os.stat(os.path.join(self.save_dir, f)).st_mtime for f in self._files()}
+        before = self._before                          # taken before the request: a fast save isn't missed
         t0 = time.time()
         try:
             while not self._stop.is_set():

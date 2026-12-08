@@ -51,8 +51,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   options, which FOLM can only edit while Steam is closed, so with Steam always open it waits. The
   Windows edition won't need it.
 
-- **`test_low_memory_save` fails now and then under load** (2026-12-06, seen three times while other work ran);
-  passes on its own. Likely a timing wait in the test; make it wait on the file, not the clock.
 - **xEdit waits while the screen is locked** (2026-12-07). FOLM's Tools tab could say so when a run makes no
   progress for a minute ("unlock your screen: xEdit waits for the desktop").
 
@@ -76,8 +74,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - **Mod list from a profile loses "plugins off" when a mod's folder is gone (2026-12-07):** `from_profile` reads
   each mod's plugins from its folder, so a profile whose files were deleted saves no `plugins_off` (Lucky 38's
   Curtains/Open Strip came back on in the fresh CoreOut). Fall back to the profile's `disabled_plugins` names.
-- **A stopped install leaves a `tmp*` folder in the edition folder (2026-12-07):** `TemporaryDirectory(dir=...)`
-  only cleans up on a normal exit. Give them a `folm-unpack-` prefix and remove old ones when FOLM starts.
 - **Patches that depend on the load order:** FOLM Merge Fix (and the other FOLM personal patches) must be rebuilt
   after plugins change. Let FOLM register builder scripts and rerun them after deploy (then deploy again).
 
@@ -147,6 +143,12 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
      bringing it back.
 
 ## Paid off
+
+- **`test_low_memory_save` failed now and then under load (paid off 2026-12-08).** Not the test: the low-memory
+  save watcher noted the existing saves only once its thread ran, so a game that saved first was missed. It now
+  notes them before asking for the save.
+- **Stopped installs left `tmp*` folders (paid off 2026-12-08).** Unpack folders are named `folm-unpack-…`;
+  FOLM removes ones (and the old `tmpXXXXXXXX` ones) that are a day old when it starts.
 
 - **Stale copies in Overwrite beat newer builds.** Catch took a deployed file whose MOD copy had been
   rebuilt (a new file in the mod's folder) for a tool's edit and moved the old build into Overwrite, which
