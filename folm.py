@@ -73,7 +73,13 @@ def terminal_chooser(step, group):
         if p["description"]:
             print("       " + p["description"].splitlines()[0][:110])
     while True:
-        raw = input(f"  choose (e.g. 1 or 1,3; Enter = {','.join(str(d + 1) for d in default) or 'none'}): ").strip()
+        try:
+            raw = input(f"  choose (e.g. 1 or 1,3; Enter = {','.join(str(d + 1) for d in default) or 'none'}): ")
+        except EOFError:                             # no keyboard (a script, a pipe): say so instead of a traceback
+            print()
+            raise FolmError(f"{group['name']}: no answer given (nothing to type into). Run it in a terminal, "
+                            "or add --auto to take the installer's default choices.")
+        raw = raw.strip()
         if not raw:
             return default
         try:

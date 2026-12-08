@@ -206,3 +206,9 @@ Items -> Fallout 3 / New Vegas / Mods (then which mod) -> branch -> category -> 
   page rescans every loaded form, and broken outfits from mods that aren't installed (missing meshes/textures)
   show up like any other. Stopgap 2026-11-30: Source = "Sexout" (plugins starting with "Sexout"), no longer in
   "Other mods". List of broken Sexout outfits: ~/FOLM-personal/sexout-broken-outfits-2026-11-30.txt.
+
+- **Teleport: favorites and A-Z (user, 2026-12-07).** The teleport list is huge and messy. Sort it alphabetically,
+  and add a **Favorites** tab at the top of the teleport section: "Add this place to favorites" / remove, kept per
+  save. The Cheat Terminal is the user's own debug tool: it stays a separate mod and is not released.
+- **QoL spots from screenshots (user, 2026-12-07).** The user will show screenshots of where QoL is needed, so the
+  interface is cleaner and misclicks don't land in the wrong place (one spot so far; user shows it later).

@@ -69,6 +69,15 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   in CoreBase any more (2026-12-06). Same limit as above: whether a mod's copy should win is the player's call,
   and big texture packs do it on purpose thousands of times. A related check that IS always right, "this mod
   loses every file it has, so it does nothing", would name 3 merged-on-purpose mods on CoreBase every time.
+- **4GB patch after a Steam verify (2026-12-07):** FOLM detects the missing patch (pre-Play error) but can't
+  re-apply it; the player has to find and run the Linux patcher (Nexus 62552, `FalloutNVPatcher`) by hand.
+  `docs/windows-installers.md` says FOLM "also handles the Linux version", which isn't true yet. Either a
+  "Re-run the 4GB patcher" fix (point it at the download, check its sha256, run it in the game folder) or fix the doc.
+- **Mod list from a profile loses "plugins off" when a mod's folder is gone (2026-12-07):** `from_profile` reads
+  each mod's plugins from its folder, so a profile whose files were deleted saves no `plugins_off` (Lucky 38's
+  Curtains/Open Strip came back on in the fresh CoreOut). Fall back to the profile's `disabled_plugins` names.
+- **A stopped install leaves a `tmp*` folder in the edition folder (2026-12-07):** `TemporaryDirectory(dir=...)`
+  only cleans up on a normal exit. Give them a `folm-unpack-` prefix and remove old ones when FOLM starts.
 - **Patches that depend on the load order:** FOLM Merge Fix (and the other FOLM personal patches) must be rebuilt
   after plugins change. Let FOLM register builder scripts and rerun them after deploy (then deploy again).
 
