@@ -128,6 +128,31 @@ def win_path(p):
     return "Z:" + p.replace("/", "\\") + ("\\" if os.path.isdir(p) else "")
 
 
+GAME_DRIVES = "ghijklmn"
+
+
+def game_drives(dosdev, paths):
+    """Give each game folder its own drive letter (G:, H:, ...) and return {path: "G:\\"}. Tools check free
+    space on the drive's root: through Z: that's the sandbox's own root, a small in-memory folder (3.9 GB in
+    the Flatpak), so the FNV BSA Decompressor refused to run ("8GB is required") on a disk with room to spare.
+    A drive of its own measures the disk the game folder is on."""
+    for letter in GAME_DRIVES:                       # a previous run's letters may point elsewhere
+        link = os.path.join(dosdev, letter + ":")
+        if os.path.islink(link):
+            os.remove(link)
+    out, letters = {}, iter(GAME_DRIVES)
+    for path in paths:
+        if path in out:
+            continue
+        letter = next(letters, None)
+        if letter is None:                           # more games than letters: the old way still works
+            out[path] = win_path(path)
+            continue
+        os.symlink(path, os.path.join(dosdev, letter + ":"))
+        out[path] = letter.upper() + ":\\"
+    return out
+
+
 def seed_prefix(seed, prefix):
     """Copy Proton's ready-made prefix like Proton does: its relative links into Proton's DLLs become
     absolute (the sandbox mounts Proton at the same path), and the C: and Z: drives are added."""
@@ -363,12 +388,13 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
     if os.path.lexists(o_drive):
         os.remove(o_drive)
     os.symlink(output, o_drive)
+    drives = game_drives(dosdev, (registry or {}).values())
 
     wineserver = os.path.join(os.path.dirname(wine), "wineserver")
     lines = ["#!/bin/sh", f"export WINEPREFIX={shlex.quote(prefix)}", f"cd {shlex.quote(run_dir)}"]
     for key, path in (registry or {}).items():
         lines.append(f"{shlex.quote(wine)} reg add {shlex.quote(key)} /v 'Installed Path' /d "
-                     f"{shlex.quote(win_path(path))} /f /reg:32 >/dev/null 2>&1")
+                     f"{shlex.quote(drives[path])} /f /reg:32 >/dev/null 2>&1")
     lines.append(" ".join(shlex.quote(x) for x in [wine, exe, *args]))
     lines.append("rc=$?")
     if os.path.exists(wineserver):

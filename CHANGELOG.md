@@ -24,6 +24,12 @@ What changed in each FOLM release. The newest is on top.
   it was easy to miss.
 
 ### Fixed
+- **The FNV BSA Decompressor said "8GB is required" on a disk with plenty of room.** Windows tools saw the
+  game through drive Z:, whose root is the sandbox's own small in-memory folder, so free-space checks failed.
+  Each game folder now gets its own drive (G:, H:, ...), and the tool measures the real disk.
+- **The 4GB patch after a Steam verify:** FOLM can't re-apply it, and now says so: the pre-Play error and the
+  FAQ give the steps to run the Linux patcher by hand.
+- **Command line:** a question with nothing to type into (a script) is now a clear message, not a crash.
 - **Flatpak:** Windows tools started in FOLM's own folder they can't see (they quit at once); no sound device
   (TTW's installer stopped with "BASS Init error"); tools that write next to the game's exe got a read-only
   folder (TTW: libvorbisfile.dll); while TTW installs, the other game's deployed mods come out (Wanderer's
