@@ -991,6 +991,24 @@ class Main(QMainWindow):
         self.game_dir_btn.setEnabled(bool(gd))
         self.home_label.setText(f"<b>FOLM's folder</b> (mods, profiles, downloads, tools): "
                                 f"{html.escape(self.m_home())}")
+        try:
+            nvf = self.m.nvforever_launcher()
+        except Exception:
+            nvf = None
+        self.nvf_label.setText("<b>NVForever</b>: " + (html.escape(os.path.dirname(nvf)) if nvf else
+                               "<i>not found</i> (only needed for the NVForever edition)"))
+
+    def change_nvforever_folder(self):
+        cur = self.m.nvforever_launcher()
+        d = QFileDialog.getExistingDirectory(self, "Where is NVForever? (the folder you unpacked it in)",
+                                             os.path.dirname(os.path.dirname(cur)) if cur else os.path.expanduser("~"))
+        if not d:
+            return
+        try:
+            self.say(f"NVForever: {self.m.set_nvforever_launcher(d)}")
+        except FolmError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+        self.refresh_folders()
 
     def change_game_folder(self):
         g = EDITION_LABELS[self.m.edition]
@@ -1231,6 +1249,15 @@ class Main(QMainWindow):
         b.clicked.connect(self.move_folm_folder)
         fg.addWidget(self.home_label, 1, 0)
         fg.addWidget(b, 1, 1)
+        self.nvf_label = QLabel()
+        self.nvf_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.nvf_label.setWordWrap(True)
+        b = QPushButton("Change NVForever folder…")
+        b.setToolTip("Where you unpacked NVForever. FOLM finds it in ~/Games and similar folders by itself; "
+                     "use this if it's somewhere else, or to switch to another NVForever version.")
+        b.clicked.connect(self.change_nvforever_folder)
+        fg.addWidget(self.nvf_label, 2, 0)
+        fg.addWidget(b, 2, 1)
         fg.setColumnStretch(0, 1)
         v.addWidget(folders)
         app = QGroupBox("FOLM")

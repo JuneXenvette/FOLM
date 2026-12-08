@@ -2577,9 +2577,10 @@ class Manager:
 
     def set_nvforever_launcher(self, path):
         from . import appprefs, nvforever
-        found = nvforever.launcher_in(os.path.abspath(os.path.expanduser(path)))
+        found = nvforever.launcher_under(os.path.abspath(os.path.expanduser(path)))
         if not found:
-            raise FolmError(f"No NVForever launcher (nvforever.sh or nvforever) in {path!r}.")
+            raise FolmError(f"No NVForever release in {path}: FOLM looks for its nvforever.sh (or the nvforever "
+                            "program) in that folder, or in a NVForever-… folder inside it.")
         appprefs.set(home(), "nvforever_launcher", found)
         return found
 

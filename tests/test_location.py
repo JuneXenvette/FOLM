@@ -2,7 +2,6 @@
 
 Run from the project folder:  .venv/bin/python -m unittest tests.test_location
 """
-import json
 import os
 import shutil
 import sys
@@ -173,6 +172,9 @@ class FindNVForever(unittest.TestCase):
                 open(p, "w").close()
                 os.chmod(p, 0o755)
             self.assertIn("v0.10.2", nvforever.find_launcher())
+            # picking the outer folder in Settings works too
+            self.assertIn("v0.10.2", nvforever.launcher_under(os.path.join(tmp, "Games", "NVForever")))
+            self.assertIsNone(nvforever.launcher_under(os.path.join(tmp, "Games")))
 
 
 if __name__ == "__main__":

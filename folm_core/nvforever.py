@@ -78,24 +78,33 @@ def launcher_in(folder):
     return None
 
 
+def launcher_under(folder):
+    """The launcher in `folder`, or in a release folder inside it (~/Games/NVForever/NVForever-v0.9.1-…),
+    the newest version first. None if there's none."""
+    p = launcher_in(folder)
+    if p or not folder or not os.path.isdir(folder):
+        return p
+    try:
+        subs = sorted((n for n in os.listdir(folder) if n.lower().startswith("nvforever")),
+                      key=_version_key, reverse=True)
+    except OSError:
+        return None
+    for n in subs:
+        p = launcher_in(os.path.join(folder, n))
+        if p:
+            return p
+    return None
+
+
 def find_launcher(saved=None):
     """The saved launcher if it's still there, else one found in the usual folders, else None."""
     p = launcher_in(saved)
     if p:
         return p
     for folder in candidates():
-        p = launcher_in(folder)
+        p = launcher_under(folder)
         if p:
             return p
-        try:                               # a release unpacked inside its own folder: ~/Games/NVForever/NVForever-v0.9.1-…
-            subs = sorted((n for n in os.listdir(folder) if n.lower().startswith("nvforever")),
-                          key=_version_key, reverse=True)
-        except OSError:
-            continue
-        for n in subs:                     # newest version first
-            p = launcher_in(os.path.join(folder, n))
-            if p:
-                return p
     return None
 
 

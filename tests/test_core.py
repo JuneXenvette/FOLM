@@ -1789,6 +1789,10 @@ class NVForever(Temp):
         os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
         os.environ["FOLM_OFFLINE"] = "1"
         os.environ["NVFOREVER_HOME"] = os.path.join(self.tmp, "nvf-home")
+        from folm_core import nvforever
+        no_search = mock.patch.object(nvforever, "candidates", return_value=[])   # never this PC's NVForever
+        no_search.start()
+        self.addCleanup(no_search.stop)
         from folm_core.manager import Manager
         self.game = os.path.join(self.tmp, "game")
         self.write("game/Data/FalloutNV.esm", _tes4(master=True))
