@@ -50,6 +50,8 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   time: 120 ms; GameMode (the account isn't in the gamemode group); then the game's own audio settings. It only reaches the game through Steam's launch
   options, which FOLM can only edit while Steam is closed, so with Steam always open it waits. The
   Windows edition won't need it.
+  Update 2026-12-08: YouTube crackled on the same PC too, so at least part of it is the PC's sound setup (or load),
+  not the game. Check that side first before trying a bigger game value.
 
 - **xEdit waits while the screen is locked** (2026-12-07). FOLM's Tools tab could say so when a run makes no
   progress for a minute ("unlock your screen: xEdit waits for the desktop").
