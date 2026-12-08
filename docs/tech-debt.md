@@ -117,6 +117,11 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   order": deploy keeps the saved order exactly, new plugins are slotted in by LOOT's rules and listed, and the lock
   can be refreshed on purpose. Snapshot so far: ~/FOLM-personal/modlists/Personal 2026-11-28 plugins.txt.
 
+- **Universal skeleton (user idea, 2026-12-07).** FOLM spots mods that ship a skeleton (meshes/characters/_male/
+  skeleton.nif) or list one as required (NVCS, Sexout's), and builds one skeleton that has every bone all of them
+  need, so every body and animation mod finds its bones. The merger exists (tools/merge_skeleton.py, used for the
+  FOLM Skeleton = SexoutNG + NVCS); this generalizes it to N skeletons, with a FOLM-made mod that wins last. The
+  popular ones are few: NVCS (the standard most body/animation mods target), Sexout's, and a few older ones.
 - **FOLM Patch (idea, 2026-11-27).** New tools 2026-11-27: the NIF block reader/writer and skeleton merger live outside FOLM, with the FOLM Skeleton
   (~/FOLM-personal/skeleton; the skeleton and FOLM Camera are separate projects). Candidates for FOLM proper: a generic per-part conflict patch (FOLM-personal/patches/make_conflict_patch.py, make_merge_fix.py) as a FOLM feature ("FOLM Patch"), with record schemas for NPC_/ARMO/CREA/WEAP next.
 
