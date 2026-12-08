@@ -81,6 +81,15 @@ Lets New Vegas use 4 GB of memory instead of 2, and starts xNVSE with the game. 
 crash early and xNVSE's plugins don't load. Verifying the game's files in Steam undoes it; FOLM checks
 before every ▶ Play.
 
+FOLM can't apply it for you. On Linux, do it by hand:
+
+1. Download **FNV4GB for Proton** from the link below (the Linux version: one file, `FalloutNVPatcher`).
+2. Put `FalloutNVPatcher` in the game folder (next to `FalloutNV.exe`).
+3. Open a terminal in that folder and run `./FalloutNVPatcher`. It keeps the original as `FalloutNV_backup.exe`.
+4. Delete `FalloutNVPatcher` from the game folder.
+
+Do it again after every "Verify integrity of game files" in Steam.
+
 <https://www.nexusmods.com/newvegas/mods/62552>
 
 ## JIP LN NVSE Plugin

@@ -47,6 +47,28 @@ merge race `SPLO` lists, so other race mods keep their abilities.
 What stays player-only (scripts): weapon lock-outs (NPCs keep their loadouts, or they'd end up unarmed), reading,
 XP, pace, and base caps (an ability can only push a stat down, which is how caps work for NPCs).
 
+### Add-on: NPC Changes (user, 2026-12-07; after the 1.4.0 release)
+
+The race edits move out of CoreOut.esp into their own plugin, released as **"Add-on: NPC Changes"**. Its page says
+what it does and why it's separate: it makes NPCs play by CoreOut's rules (the abilities above), and it's the part
+that touches the game's race records, which race mods also change. Players who use a race mod, or who want NPCs left
+alone, skip it; everyone else installs it. With FOLM the Conflict Patch merges the race lists either way; with
+other managers, skipping it is the clean way to avoid the clash.
+
+- The abilities (SPEL, MGEF) stay in CoreOut.esp; the add-on only puts them on the 21 race records (`SPLO`) and
+  has CoreOut.esp as a master. Senses.gek gives creatures `COSensesAbility` only when the add-on is loaded.
+- Builder: `make_coreout_esp.py` writes both plugins; tests check CoreOut.esp has no RACE records and the add-on
+  has nothing else.
+- **All in One:** every add-on we make (NPC Changes first) is also shipped together with CoreOut in one "All in One"
+  download, for players who want everything. CoreOut + HSH + Professions are one mod already; the Cheat Terminal
+  is never part of it (the user's debug tool). GrimOut gets the same merged CoreOut.
+- **Leveled lists (asked 2026-12-07):** CoreOut.esp has none today (checked the 2026-12-07 build: it overrides 21
+  races, 117 challenge/achievement scripts, 4 vendor/loot containers, 8 perks, 6 water spells, 3 challenges, one
+  message, one news topic). The planned "Mixed loot" pass would add them. Plan: add those entries **by script at
+  load** (NVSE `AddItemToLeveledList`, the way CFWR adds its weapons) instead of overriding LVLI records, so there's
+  nothing to conflict with TTW or other list mods, and no list patch to keep up to date. Its TTW part (TTW-only
+  items) runs only when TTW is loaded, so the same file works for both versions (plain NV and All in One).
+
 ## The stats
 
 | Stat | Core (everyone) | Grim (everyone) |

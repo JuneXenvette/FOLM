@@ -13,7 +13,7 @@ Examples that the community guides tell everyone to run:
 | Ultimate Edition ESM Fixes Remastered | New Vegas | Builds fixed copies of the game's ESM files |
 | Fallout 3 Anniversary Patcher | Fallout 3 | Patches Fallout3.exe so FOSE works (removes Games for Windows Live) |
 | Unofficial Fallout 3 ESM Patcher | Fallout 3 | Patches the game's ESM files with fixes |
-| FNV 4GB Patcher (Windows version) | New Vegas | Lets the game use 4 GB of memory (FOLM also handles the Linux version) |
+| FNV 4GB Patcher (Windows version) | New Vegas | Lets the game use 4 GB of memory. The Linux version ("FNV4GB for Proton") is run by hand in the game folder; FOLM checks the result before Play |
 
 ## What happens when you install one
 

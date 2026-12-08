@@ -13,6 +13,7 @@ Checked against every command CoreOut's scripts use (matched to the plugin that 
 | **Tale of Two Wastelands** (+ TTW NVSE) | required (user, 2026-11-28): CoreOut.esp has TTW and its masters as masters, so the game won't load it without TTW. Covers both starts (Doc Mitchell's and Vault 101) |
 | **Second Wind** (early release) | required for stability (user, 2026-11-28): a TTW load order this size needs it. Second Wind has to be published first, so its Nexus page exists to link to |
 | **Classic Fallout Weapons Remastered** (1.2, Nexus 73805) | required (user, 2026-12-05): its startup scripts add the classic Fallout weapons to the world's leveled lists (enemies, containers, vendors; switches in its config/CFWR Config.ini), which CoreOut's enemy loadouts count on. Works with TTW (its own TTW integration) and plain NV. Needs the four small pre-order packs (Classic, Mercenary, Tribal, Caravan) that come with the game. Checked on NVForever: scripts all clear, its kNVSE animation folders are built in there |
+| **EVE** (1.19, Nexus 42666) + **EVE Lite TTW** (Nexus 89410, TTW only) | part of CoreOut's loadout (user, 2026-12-07): plain NV uses EVE 1.19; TTW adds EVE Lite TTW, whose `EVE FNV - ALL DLC.esp` replaces EVE's with a TTW-safe one (it has TTW as a master, so never on plain NV). Mods that ship old copies of EVE textures (Colossus T49) must lose to EVE |
 | xNVSE (6.4+) | script functions, user-defined functions, events |
 | JIP LN NVSE | aux variables, menu and key events, use-item events, teammates, terminal locks, effect editing |
 | ShowOff xNVSE | the MCM's string maps (AuxStringMap) |
@@ -45,7 +46,7 @@ Sign (animated), Distributed Necklaces and Chains, Afterglow - Neon Illumination
 **Companions:** Vulpes Inculta Companion, NVWillow (+ TTW patch), 188 Veronica Update.
 
 **Weapons and animation:** EVE + EVE Lite TTW, NVAO Guns (+ hotfixes),
-Enhanced Animations - 3rd Person Movement, Animated Cigarettes, Wearable Cigarette.
+Enhanced Animations - 3rd Person Movement, Animated Cigarettes.
 
 **Bodies, hair and outfits:** Type 3 / Breeze, Roberts, BOG Body Replacer, NV Compatibility Skeleton, Inked Type 3,
 Simple Hairs, Megaton Hairs, Acies YunDao Hair Pack, Hair Patcher Two, Mojave Delight (Type 3 and Coolhair), T3

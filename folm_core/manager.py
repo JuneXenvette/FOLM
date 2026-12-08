@@ -1884,7 +1884,12 @@ class Manager:
                 out.append((r["severity"], requires.describe(r)))
         if self._exe_is_4gb() is False and dep.exists_ci(self.data_dir, "NVSE/Plugins") is not None:
             out.append(("error", f"{game_info(self.game)['exe']} isn't 4GB-patched any more (verifying files in "
-                                 "Steam undoes it). Re-run the 4GB patcher, or xNVSE and its plugins won't load."))
+                                 "Steam undoes it), so xNVSE and its plugins won't load. FOLM can't patch it for "
+                                 "you; do it by hand: download \"FNV4GB for Proton\" "
+                                 "(https://www.nexusmods.com/newvegas/mods/62552), put FalloutNVPatcher in the "
+                                 f"game folder ({self.data['game_dir']}), run it there from a terminal "
+                                 "(./FalloutNVPatcher), then delete it. Steam's verify undoes it again, so repeat "
+                                 "this after every verify."))
         plugins_dir = dep.exists_ci(self.data_dir, "NVSE/Plugins")
         if plugins_dir and any(f.lower().endswith(".dll") for f in os.listdir(plugins_dir)) \
                 and not dep.exists_ci(self.data["game_dir"], "nvse_steam_loader.dll"):
