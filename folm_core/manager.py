@@ -2548,6 +2548,10 @@ class Manager:
         if plugin.lower() in ("falloutnv.esm", "fallout3.esm"):
             raise FolmError(f"{plugin} is the game's main file: it should never be cleaned.")
         log(f"Cleaning {plugin} with xEdit (Quick Auto Clean). Its window closes by itself when it's done.")
+        from . import tools
+        info = next((t for t in self.tools_status() if t["id"] == "xedit"), None)
+        if runner is None and info and info.get("exe"):
+            tools.skip_developer_message(self.plugins_txt, self.game, info.get("version"))
         return self.run_tool("xedit", log=log, runner=runner,
                              extra_args=["-QAC", "-autoexit", "-autoload", plugin])
 

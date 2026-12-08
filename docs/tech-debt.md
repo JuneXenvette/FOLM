@@ -51,8 +51,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   options, which FOLM can only edit while Steam is closed, so with Steam always open it waits. The
   Windows edition won't need it.
 
-- **xEdit waits while the screen is locked** (2026-12-07). FOLM's Tools tab could say so when a run makes no
-  progress for a minute ("unlock your screen: xEdit waits for the desktop").
 
 ### Smaller design debt
 
@@ -144,6 +142,10 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ## Paid off
 
+- **xEdit runs stalled with nobody at the PC (paid off 2026-12-08).** Not the locked screen: xEdit's
+  "message from the developer" window waits for a click. Before a Quick Auto Clean FOLM marks it shown today
+  in xEdit's own settings file beside plugins.txt (`tools.skip_developer_message`); xEdit opened by hand
+  still shows it.
 - **`test_low_memory_save` failed now and then under load (paid off 2026-12-08).** Not the test: the low-memory
   save watcher noted the existing saves only once its thread ran, so a game that saved first was missed. It now
   notes them before asking for the save.

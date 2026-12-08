@@ -1,4 +1,5 @@
-"""Leftovers of stopped work: install unpack folders, and a save the game writes faster than FOLM looks.
+"""Leftovers and stalls: install unpack folders, a save the game writes faster than FOLM looks, and
+xEdit's developer message stalling an automatic clean.
 
 Run from the project folder:  .venv/bin/python -m unittest tests.test_leftovers
 """
@@ -13,7 +14,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from folm_core import lowmemsave  # noqa: E402
+import datetime  # noqa: E402
+
+from folm_core import lowmemsave, tools  # noqa: E402
 from folm_core.manager import UNPACK, Manager  # noqa: E402
 
 
@@ -56,6 +59,29 @@ class Leftovers(unittest.TestCase):
         go.set()
         self.assertTrue(done.wait(30))
         self.assertTrue(sv.result and sv.result.startswith(lowmemsave.NAME + "_"), sv.problem)
+
+    def test_xedit_developer_message_marked_shown_for_auto_clean(self):
+        """xEdit's "message from the developer" waits for a click and stalls a Quick Auto Clean. Marking it
+        shown today (in the settings file beside plugins.txt, whatever its case) keeps every other setting."""
+        self.assertEqual(tools.xedit_version_number("4.1.5f"), 4010506)
+        self.assertEqual(tools.xedit_version_number("4.1.5"), 4010500)
+        self.assertIsNone(tools.xedit_version_number("beta 128"))
+        folder = os.path.join(self.tmp, "FalloutNV")
+        os.makedirs(folder)
+        open(os.path.join(folder, "plugins.txt"), "w").close()
+        with open(os.path.join(folder, "Plugins.fnvviewsettings"), "w", newline="\r\n") as fh:
+            fh.write("[FNV LOD Options]\nObjectsLOD=1\n\n[DeveloperMessage]\nLastShownOn=46000\nVersion=4010505\n")
+        path = tools.skip_developer_message(os.path.join(folder, "plugins.txt"), "courier", "4.1.5f",
+                                            today=datetime.date(2026, 12, 8))
+        self.assertEqual(os.path.basename(path), "Plugins.fnvviewsettings")
+        text = open(path, newline="").read()
+        self.assertIn("ObjectsLOD=1\r\n", text)
+        self.assertIn("[DeveloperMessage]\r\nLastShownOn=46364\r\nVersion=4010506\r\n", text)
+        self.assertEqual(os.listdir(folder).count("Plugins.fnvviewsettings"), 1)
+        fo3 = os.path.join(self.tmp, "Fallout3")
+        os.makedirs(fo3)
+        made = tools.skip_developer_message(os.path.join(fo3, "plugins.txt"), "wanderer", "4.1.5f")
+        self.assertEqual(os.path.basename(made), "plugins.fo3viewsettings")
 
 
 if __name__ == "__main__":

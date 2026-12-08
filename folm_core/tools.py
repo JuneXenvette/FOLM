@@ -79,6 +79,49 @@ def args_for(tool_id, edition, data_dir, output_dir=None):
     return []
 
 
+def xedit_version_number(version):
+    """'4.1.5f' -> 4010506, the form xEdit keeps its own version in (a.bb.cc + the letter's place)."""
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)([a-z]?)", version or "", re.I)
+    if not m:
+        return None
+    a, b, c, letter = m.groups()
+    return int(a) * 1000000 + int(b) * 10000 + int(c) * 100 + (ord(letter.lower()) - 96 if letter else 0)
+
+
+def skip_developer_message(plugins_txt, edition, version, today=None):
+    """xEdit opens a "message from the developer" window now and then and waits for a click, which stalls
+    a run that's meant to close by itself (Quick Auto Clean), and the user may not be at the PC. xEdit
+    keeps when it last showed it in <plugins file>.<game>viewsettings, next to plugins.txt: mark it as
+    shown today. Only for automatic runs; xEdit opened by hand shows it as usual."""
+    import configparser
+    import datetime
+    num = xedit_version_number(version)
+    if not num:
+        return None
+    folder = os.path.dirname(plugins_txt)
+    want = os.path.splitext(os.path.basename(plugins_txt))[0] + "." + GAME_ARG[edition][1:] + "viewsettings"
+    try:
+        path = next((os.path.join(folder, f) for f in os.listdir(folder) if f.lower() == want.lower()),
+                    os.path.join(folder, want))
+    except OSError:
+        return None
+    ini = configparser.RawConfigParser()
+    ini.optionxform = str                                   # keep xEdit's own key spelling
+    try:
+        ini.read(path, encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError):
+        return None                                         # not a file we understand: leave it alone
+    day = ((today or datetime.date.today()) - datetime.date(1899, 12, 30)).days   # Delphi's day count
+    if not ini.has_section("DeveloperMessage"):
+        ini.add_section("DeveloperMessage")
+    ini.set("DeveloperMessage", "LastShownOn", str(day))
+    ini.set("DeveloperMessage", "Version", str(num))
+    with open(path + ".tmp", "w", encoding="utf-8", newline="\r\n") as fh:
+        ini.write(fh, space_around_delimiters=False)
+    os.replace(path + ".tmp", path)
+    return path
+
+
 def is_tool_clutter(rel):
     """xEdit's own backups/cache saved inside Data: kept with the tool, not made part of a mod."""
     head = rel.replace("\\", "/").split("/")

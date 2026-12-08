@@ -24,6 +24,8 @@ What changed in each FOLM release. The newest is on top.
   it was easy to miss.
 
 ### Fixed
+- **Cleaning a plugin no longer hangs on xEdit's developer message.** That window waits for a click, so
+  a clean that should close by itself sat there until someone came back to the PC.
 - **The low-memory save could miss a quick save.** If the game saved before FOLM's watcher first looked, FOLM
   never noticed and gave up after ten minutes.
 - **Stopped installs no longer leave temporary folders behind.** FOLM clears day-old ones when it starts.
