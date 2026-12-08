@@ -455,13 +455,19 @@ MCM Extender. If something doesn't work, send Professions-compile.txt and nvse.l
 """
 
 
-def main():
-    out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/professions")
+def udfs():
+    """Every handler, by file name (CoreOut's builder takes these too: Professions is part of CoreOut)."""
     udf = dict(UDF)
     udf["Rules.gek"] = rules_gek()
     udf["Standing.gek"] = standing_gek()
     udf["Renown.gek"] = renown_gek()
     udf["Boons.gek"] = boons_gek()
+    return udf
+
+
+def main():
+    out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/professions")
+    udf = udfs()
     files = {f"NVSE/plugins/Scripts/{SCRIPT}": SCRIPT_TEXT, f"NVSE/plugins/Scripts/{LOAD}": LOAD_TEXT,
              "MCM/Professions.json": json.dumps(menu_json(), indent=1), f"{NAME} README.txt": README}
     for fn, text in udf.items():

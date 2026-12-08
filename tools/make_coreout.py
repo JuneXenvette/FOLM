@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build "CoreOut": a brutal, immersive wasteland for Fallout: New Vegas and TTW. Hardcore mode is always on, and the
-game is far harder than vanilla Very Hard. No adult content (GrimOut is the adult add-on on top of it).
+game is far harder than vanilla Very Hard. No adult content. Home (was Home Sweet Home) and Professions are part of it since 1.1.
 Requires Classic Fallout Weapons Remastered (Nexus 73805): its weapons fill the enemies' leveled lists.
 
 Presets, picked at the start of the game (the Hardcore prompt becomes "Core / Grim"), or in the MCM:
@@ -60,6 +60,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cheat_holotape as old  # noqa: E402  (check(): block balance + 512-char brackets)
 import make_coreout_esp as esp  # noqa: E402  (CoreOut.esp's own form ids)
 from make_coreout_esp import ID as ESP_ID  # noqa: E402  (CoreOut.esp's own form ids)
+import make_home_sweet_home as hsh  # noqa: E402  (part of CoreOut since 1.1: see MERGED)
+import make_professions as prof  # noqa: E402  (part of CoreOut since 1.1: see MERGED)
 
 
 def esp_form(name):
@@ -68,7 +70,7 @@ def esp_form(name):
     return f'GetFormFromMod "CoreOut.esp" "{ESP_ID[name] & 0xFFFFFF:06X}"'
 
 
-VERSION = "1.0-test"
+VERSION = "1.1-test"
 MAP = "CoreOut"
 DIFFS = ["VE", "E", "N", "H", "VH"]
 VANILLA_TO = [0.5, 0.75, 1.0, 1.5, 2.0]     # damage you take, per difficulty
@@ -1877,6 +1879,9 @@ def menu():
             head("(Stewie Tweaks: Esc > Tweaks > Barter Prices)."),
         ],
     }
+    for title, opts in merged_pages():
+        assert title not in pages, title
+        pages[title] = opts
     subs = {"0": {"listTitle": "", "pageTitle": "", "columns": 1, "enable": 1, "active": 1,
                   "options": {"1": head(f"CoreOut {VERSION}"),
                               "2": head("Hardcore, and far beyond Very Hard. Pick a page on the left."),
@@ -2266,6 +2271,61 @@ endif
 """
 
 
+# ---- Home Sweet Home and Professions: part of CoreOut since 1.1 (user, 2026-12-07: "merged into one") ----
+# Each keeps its own handler folder (HSH\, PROF\), its own aux maps and its own start/load scripts, so saves from
+# their separate test builds carry over and nothing in their handlers changes. What changes: their pages join
+# CoreOut's menu (no MCM/HSH.json or MCM/Professions.json of their own), and one README covers all three.
+MERGED = [  # (page title in CoreOut's menu, builder, the page's title in that builder)
+    ("Home", hsh, "Home"), ("Home: Record", hsh, "Record"), ("Home: Hardcore", hsh, "Hardcore"),
+    ("Standing", prof, "Standing"), ("Factions", prof, "Factions"), ("Renown", prof, "Renown"),
+    ("Perks", prof, "Perks"), ("Professions", prof, "Settings"),
+]
+
+
+def merged_pages():
+    for title, mod, page in MERGED:
+        yield title, mod.pages()[page]
+
+
+def merged_files():
+    """Home Sweet Home's and Professions' scripts, at the paths their own builds use."""
+    files = {f"NVSE/plugins/Scripts/{hsh.SCRIPT}": hsh.SCRIPT_TEXT,
+             f"NVSE/plugins/Scripts/{prof.SCRIPT}": prof.SCRIPT_TEXT,
+             f"NVSE/plugins/Scripts/{prof.LOAD}": prof.LOAD_TEXT}
+    for fn, text in hsh.udfs().items():
+        files[f"NVSE/user_defined_functions/HSH/{fn}"] = text
+    for fn, text in prof.udfs().items():
+        files[f"NVSE/user_defined_functions/PROF/{fn}"] = text
+    return files
+
+
+MERGED_README = """
+
+Home (was Home Sweet Home)
+--------------------------
+Pause menu > Mod Config > CoreOut > Home. Stand inside any place (a vanilla home, a hotel room, a home from
+another mod) and make it your home. Coming back after a day or more away gives a quiet note. A night at home (4+
+hours of sleep or wait there) mends crippled limbs and rests you fully. Home: Record keeps your days on the road,
+longest time away, homecomings and nights at home. Home: Hardcore has two switches, both off until you turn them
+on: road weariness (-30 carry weight after N days away, until you get home) and break-ins (away 10+ days: a chance
+someone took a third of the caps and ammo in your home's containers; 20% at 10 days, +5% a week, at most 60%).
+
+Professions
+-----------
+How the wasteland sees you. Factions drop you when you're too good or too evil for them (NCR, Brotherhood,
+Goodsprings, Primm, Novac at Very Evil; the Followers at Evil; the Legion, Powder Gangers and Great Khans at Very
+Good; Freeside, the Strip, the White Glove Society and the Boomers don't care), once your karma has stayed past
+their limit for the grace period. Standing: Monster, Hardened, Drifter, Decent or Hero, plus Wildcard (NCR and the
+Legion both like you) and Outcast (3+ factions hate you). Renown: what you're known for, from your Pip-Boy's own
+stats (Mercenary, Scavenger, Trader, Doctor, Thief, Gambler, Mechanic), with XP at each rank. Perks earned, not
+picked: Haggler, Hired Gun, Light Fingers, Tinker, Trusted Face, Lone Wolf; they go if you lose the rank.
+
+Before removing CoreOut: go home or switch road weariness off (Home: Hardcore), and switch "No perks" on
+(Professions page), so the carry weight and skill bonuses come back off.
+Compile checks: CoreOut-compile.txt, HSH-compile.txt and Professions-compile.txt in the game folder.
+"""
+
+
 def nv_only():
     """New Vegas-only build (--nv-only): TTWPerks.gek names a TTW global, so without TTW it can't compile;
     leave it and its call out."""
@@ -2282,8 +2342,9 @@ def main():
         nv_only()
     out = os.path.expanduser(args[0] if args else "~/FOLM-uploads/build/coreout")
     files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
-             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__ + nvf_notes(),
+             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__ + MERGED_README + nvf_notes(),
              "NVSE/plugins/Tweaks/INIs/CoreOut.ini": stewie_ini()}
+    files.update(merged_files())
     UDF["Mags.gek"] = mags_gek()
     UDF["Mail.gek"] = mail_gek()
     UDF["Package.gek"] = package_gek()
