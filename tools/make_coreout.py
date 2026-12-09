@@ -1031,7 +1031,7 @@ def start_gek():
     return "\n".join(out)
 
 
-UDF["Special3.gek"] = """; Every S.P.E.C.I.A.L. starts at 3 (special-sections.md part 0; built 2026-12-09). The Vit-o-Matic and the
+UDF["Special3.gek"] = """; Grim: every S.P.E.C.I.A.L. starts at 3 (special-sections.md part 0; built 2026-12-09, Grim only). The Vit-o-Matic and the
 ; "You're SPECIAL!" book hand out points up to a fixed total (fnv_decomp: SPECIALBookMenu compares the sum of all
 ; seven with its budget), so a lower base there would only mean more free points. Instead, once the start prompt
 ; has been answered (character creation done), every stat drops by 2: 5 each + 5 free points becomes 3 each + 5
@@ -1064,6 +1064,10 @@ Begin Function {}
         return
     endif
     player.AuxVarSetFlt "COSp3" 1
+    ; Grim only (user, 2026-12-09): Core keeps the game's own 5s
+    if eval (player.AuxVarGetFlt "COPreset") != 2
+        return
+    endif
     if eval (player.GetLevel) > 5
         return
     endif
@@ -1102,7 +1106,7 @@ Begin Function {}
         let iStat := 1
     endif
     player.SetAV Luck iStat
-    MessageBoxEx "CoreOut: the wasteland is no cake walk. Every S.P.E.C.I.A.L. stat is 2 lower than you set it (they start at 3)."
+    MessageBoxEx "CoreOut Grim: the wasteland is no cake walk. Every S.P.E.C.I.A.L. stat is 2 lower than you set it (they start at 3)."
 End
 """
 

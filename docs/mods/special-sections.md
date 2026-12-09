@@ -537,7 +537,7 @@ gives anyone awake within 150 units Perception +10: at 150 units the close actor
 - **Open:** `fActorLuckSkillMult` and `fWortcraftChanceLuckDenom` still to trace.
 
 ## 0. Character creation (user, 2026-11-30)
-- **Every S.P.E.C.I.A.L. starts at 3** instead of 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.
+- **Grim preset only (user, 2026-12-09): every S.P.E.C.I.A.L. starts at 3** instead of 5; Core keeps 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.
   **The 5 free points stay** (user): 3 x 7 + 5 = **26** (vanilla 40). **Built 2026-12-09** (`Special3.gek`): the
   menu's budget is a fixed total, so CoreOut lowers every stat by 2 after the start prompt instead of editing the player record.
 - Knock-on effects to check: Intelligence 3 can't read books or perk books (gate is 4 or lower); starting skills
