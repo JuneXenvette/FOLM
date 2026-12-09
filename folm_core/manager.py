@@ -1623,7 +1623,13 @@ class Manager:
                 ini.restore_keys(e["path"], e["section"], e["previous"])
             for f in st.get("files", []):
                 if f.get("backup") and os.path.exists(f["backup"]):
-                    shutil.move(f["backup"], f["path"])
+                    if os.path.isdir(os.path.dirname(f["path"])):
+                        shutil.move(f["backup"], f["path"])
+                    else:
+                        # its folder went with a purge (NVTF.ini lives in a mod's NVSE/Plugins): the backup is the
+                        # mod's own file moved aside, and the mod still has it, so the next deploy brings it back.
+                        # Moving it into a missing folder crashed every deploy after that (2026-12-09).
+                        os.remove(f["backup"])
                 elif os.path.exists(f["path"]):
                     os.remove(f["path"])
             if st.get("dll_overrides"):

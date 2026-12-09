@@ -2661,3 +2661,37 @@ class LookToolsHelp(Temp):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettingsUndoAfterPurge(Temp):
+    """2026-12-09: FOLM's NVTF.ini backup pointed into Data/NVSE/Plugins after a purge had removed that folder;
+    moving it back crashed every deploy, which left the game folder purged."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        from folm_core.manager import Manager
+        self.game = os.path.join(self.tmp, "game")
+        os.makedirs(os.path.join(self.game, "Data"))
+        self.m = Manager("wanderer")
+        self.m.init(game_dir=self.game, prefix=os.path.join(self.tmp, "pfx"))
+
+    def tearDown(self):
+        os.environ.pop("FOLM_HOME", None)
+        os.environ.pop("FOLM_OFFLINE", None)
+        super().tearDown()
+
+    def test_backup_into_missing_folder(self):
+        import json
+        bak = os.path.join(self.m.dir, "backups", "NVTF.ini.folm-backup")
+        os.makedirs(os.path.dirname(bak), exist_ok=True)
+        with open(bak, "w") as fh:
+            fh.write("[DirectX]\n")
+        gone = os.path.join(self.game, "Data", "NVSE", "Plugins", "NVTF.ini")
+        with open(self.m.ini_state, "w") as fh:
+            json.dump({"ini": [], "files": [{"path": gone, "backup": bak}]}, fh)
+        self.m._game_settings(apply=False)                 # used to raise FileNotFoundError
+        self.assertFalse(os.path.exists(bak))
+        self.assertFalse(os.path.exists(gone))
+        self.assertFalse(os.path.exists(self.m.ini_state))
