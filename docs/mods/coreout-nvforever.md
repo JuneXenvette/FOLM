@@ -174,7 +174,7 @@ Totals: 147 works, 36 needs, 39 unknown, 6 off in the Courier profile (not moved
 | 19 | Vegas Shaders 1.1.0 | **needs** | the original renderer's shaders (DLL) |
 | 20 | Vegas Shaders DXVK Build | **needs** | game-folder d3d9.dll for the original renderer |
 | 21 | Shader Loader 1.4 | **needs** | the original renderer's shaders (DLL) |
-| 22 | Climate Control NVSE | **needs** | DLL only (NVForever has its own weather) |
+| 22 | Climate Control NVSE | **needs** | not needed: its script function (GetOutgoingWeather) is built into NVForever; the DLL is all the mod has |
 | 23 | MoonlightNVSE | works | NVForever's own version reads MoonlightNVSE.ini |
 | 24 | Engine Optimizations | **needs** | engine patch (DLL) |
 | 25 | NVSE Extender (NX) 20 | **needs** | built in (DLL only) |
