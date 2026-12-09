@@ -31,7 +31,7 @@ Wasteland Fever (worse at day 2 and 4, deadly from day 10; chance by Endurance);
 Boil Dirty Water at a campfire (Survival 25) for safe water.
 
 Also: Hardcore needs follow the clock (thirst peaks at midday, about three bottles of water a day; sleep builds
-faster at night; hunger slows with Survival; half speed in Dead Money), pace (80% "Trek" by default), a Numpad 0 free camera (Shift: freeze the world), and death
+faster at night; hunger slows with Survival; half speed in Dead Money), pace (75% "Trek" by default), a Numpad 0 free camera (Shift: freeze the world), and death
 is sudden: no slow motion, no death camera, just a black screen and "You have died. Reload your save." CoreOut's own
 Stewie's Tweaks file, NVSE/plugins/Tweaks/INIs/CoreOut.ini, carries no fast travel, slower backpedaling, harsher
 prices, half skill points and the XP rate (Stewie's Tweaks reads it over its main INI; NVForever reads it too).
@@ -80,8 +80,8 @@ VANILLA_BY = [2.0, 1.5, 1.0, 0.75, 0.5]     # damage you deal
 LETHAL = [("Core: 2x both ways", 2.0), ("Grim: 3x both ways", 3.0),
           ("Hard: 1.5x both ways", 1.5), ("Vanilla (difficulty decides)", None)]
 # walking/running pace: the player's base SpeedMult (100 = vanilla); index 0 is the default
-PACE = [("Trek: 80% (a long walk across the wasteland)", 80),   # 85 until 2026-12-09: "way too fast"
-        ("Slog: 75%", 75), ("Normal: 100%", 100)]
+PACE = [("Trek: 75% (a long walk across the wasteland)", 75),   # user 2026-12-09: 85 "way too fast", then 75
+        ("Slog: 70%", 70), ("Normal: 100%", 100)]
 
 
 def gmst_lines(indent):
@@ -999,6 +999,9 @@ def start_gek():
             "        endif",
             "        return",
             "    endif",
+            '    if eval (player.AuxVarGetFlt "COSp3") == 0',
+            '        Call (CompileScript "CoreOut\\Special3.gek")',
+            "    endif",
             "    if eval (IsHardcore) == 0",
             "        SetHardcore 1",
             "        ; TTW's own Hardcore setup, which its prompt runs only on Yes (TTWHardcoreFunctionScript)",
@@ -1010,6 +1013,58 @@ def start_gek():
             "    endif",
             "End", ""]
     return "\n".join(out)
+
+
+UDF["Special3.gek"] = """; Every S.P.E.C.I.A.L. starts at 3 (special-sections.md part 0; built 2026-12-09). The Vit-o-Matic and the
+; "You're SPECIAL!" book hand out points up to a fixed total (fnv_decomp: SPECIALBookMenu compares the sum of all
+; seven with its budget), so a lower base there would only mean more free points. Instead, once the start prompt
+; has been answered (character creation done), every stat drops by 2: 5 each + 5 free points becomes 3 each + 5
+; (26, vanilla 40). Once per save (aux COSp3). A save already past level 5 is left alone.
+int iStat
+
+Begin Function {}
+    player.AuxVarSetFlt "COSp3" 1
+    if eval (player.GetLevel) > 5
+        return
+    endif
+    let iStat := (player.GetBaseAV Strength) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Strength iStat
+    let iStat := (player.GetBaseAV Perception) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Perception iStat
+    let iStat := (player.GetBaseAV Endurance) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Endurance iStat
+    let iStat := (player.GetBaseAV Charisma) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Charisma iStat
+    let iStat := (player.GetBaseAV Intelligence) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Intelligence iStat
+    let iStat := (player.GetBaseAV Agility) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Agility iStat
+    let iStat := (player.GetBaseAV Luck) - 2
+    if iStat < 1
+        let iStat := 1
+    endif
+    player.SetAV Luck iStat
+    MessageBoxEx "CoreOut: the wasteland is no cake walk. Every S.P.E.C.I.A.L. stat is 2 lower than you set it (they start at 3)."
+End
+"""
 
 
 UDF["Preset.gek"] = """; Apply the preset (1.0): lethality and weapon requirements follow it. Core: 2x, Strength locks. Grim: 3x,
@@ -1418,7 +1473,7 @@ float fBase
 
 Begin Function {{}}
     let iP := player.AuxVarGetFlt "GOPace"
-    let fWant := 80
+    let fWant := 75
 {pace_lines("    ")}
     ; 1.13: women a touch faster, men a touch slower (unless sex differences are off)
     if eval (AuxStringMapGetFlt "CoreOut" "nosex") != 1
@@ -1448,7 +1503,7 @@ Begin Function {{}}
         return
     endif
     ; ours if it's the value this script set last (aux COPcv), or a vanilla / pre-Agility CoreOut value
-    if eval fBase == (player.AuxVarGetFlt "COPcv") || fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72 || fBase == 80 || fBase == 83 || fBase == 77
+    if eval fBase == (player.AuxVarGetFlt "COPcv") || fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72 || fBase == 80 || fBase == 83 || fBase == 77 || fBase == 70 || fBase == 67 || fBase == 73
         player.SetAV SpeedMult fWant
         player.AuxVarSetFlt "COPcv" fWant
         ; speed is only recalculated when the inventory changes

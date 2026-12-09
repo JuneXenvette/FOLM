@@ -30,13 +30,17 @@ Core otherwise. The MCM can change it.
 
 ## Test 2026-12-09: changed now, and to do (user)
 
-**Changed after the test:** quest XP 2.3x (was 1.75x; everything else stays 0.5x), Trek pace 80% (was 85%), and in the
+**Changed after the test:** quest XP 2.3x (was 1.75x; everything else stays 0.5x), Trek pace 75% (was 85%; Slog 70%), and in the
 personal Enhanced Movement INI sprint bonus +85 (was +80, so sprint itself is as fast as before and the gap to the jog is
 bigger) and sprint water cost 1.35 a second (was 1). JAM's loot menu takes with F (Take) and opens with R.
 
+**S.P.E.C.I.A.L. at 3, built the same day (Special3.gek):** the Vit-o-Matic hands out points up to a fixed total
+(fnv_decomp: SPECIALBookMenu compares the sum of all seven with its budget), so a lower base would only mean more free
+points. Once the start prompt is answered, every stat drops by 2 (minimum 1): 3 each + 5 points. Once per save; saves
+past level 5 are left alone.
+
 **For the Starts package (Friday 2026-12-11, `perk-stages.md`):**
 - The Core/Grim prompt comes up **before you wake up on Doc Mitchell's bed**, not after character creation.
-- **S.P.E.C.I.A.L. starts at 3** (decided in `special-sections.md`) isn't built yet: the test character started at 5s.
 - **Quest perks:** Daddy's Boy/Girl rank 2 from finishing Ringo's or Joe Cobb's side, and a perk for leaving
   Goodsprings. The first ranks of **Swift Learner** come from early quests like these. Today perks come from
   level-ups, challenges and books only.

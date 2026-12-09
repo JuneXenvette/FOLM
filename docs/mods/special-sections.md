@@ -538,8 +538,8 @@ gives anyone awake within 150 units Perception +10: at 150 units the close actor
 
 ## 0. Character creation (user, 2026-11-30)
 - **Every S.P.E.C.I.A.L. starts at 3** instead of 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.
-  **The 5 free points stay** (user): 3 x 7 + 5 = **26** (vanilla 40). How: the player's base stats (player record or a script at the
-  vault book / the Vit-o-Matic), to research; TTW edits the player record, so check it first.
+  **The 5 free points stay** (user): 3 x 7 + 5 = **26** (vanilla 40). **Built 2026-12-09** (`Special3.gek`): the
+  menu's budget is a fixed total, so CoreOut lowers every stat by 2 after the start prompt instead of editing the player record.
 - Knock-on effects to check: Intelligence 3 can't read books or perk books (gate is 4 or lower); starting skills
   drop (2 + 2 x 3 = 8 instead of 12); Strength requirements bite harder; carry weight (150 + 10 x Strength) and health
   (Endurance) drop.
