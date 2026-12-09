@@ -1,7 +1,7 @@
 # Professions (design, 2026-11-27)
 
 A mod about **what your courier does for a living**, and how the Mojave (and the Capital Wasteland, with TTW) reacts
-to it. Core mod: any setup, Nexus. Adult professions live in the separate GrimOut add-on (LoversLab, FOLM-personal).
+to it. Core mod: any setup, Nexus.
 
 
 ## Status
@@ -47,14 +47,6 @@ to it. Core mod: any setup, Nexus. Adult professions live in the separate GrimOu
 | **Gambler / Hustler** | card games, casino scams, debt collection | the Strip casinos, Chairmen, Omertas, Gomorrah | comps, credit lines, casino bans if you win too much | scripts |
 | **Mechanic / Tinkerer** | repair jobs, robot fixes, weapon mods | Gun Runners, Van Graffs, Boomers, Rivet City, Brotherhood | custom work orders, better repair prices | scripts |
 
-## GrimOut add-on professions (adult, LoversLab)
-
-| Profession | Jobs | Who hires | Notes |
-|---|---|---|---|
-| **Whore** | clients, private parties, information gathering | Gomorrah, the Atomic Wrangler, Freeside, Soliciting's clients | uses Sexout Soliciting; ties into Life Path perks |
-| **Slaver** | captures and sales | Legion, Powder Gangers, Fiends, Paradise Falls (TTW) | uses Subjugation; NCR and towns hunt you |
-| **Enslaved (forced)** | not chosen: the capture system's jobs, forced quests | your captor | Vulpes collar, Powder Ganger camp |
-
 ## Existing factions and how they fit
 
 | Faction | Hires for | Kicks you out when |
@@ -69,7 +61,7 @@ to it. Core mod: any setup, Nexus. Adult professions live in the separate GrimOu
 | **Kings / Omertas / Chairmen / White Glove** | Thief, Gambler, Mercenary | you cross them, or break their rules |
 | **Crimson Caravan / Gun Runners / Van Graffs** | Trader, Scavenger, Mechanic | you rob caravans, or undercut them too hard |
 | **Powder Gangers** | Mercenary, Slaver (and the betrayal storyline) | Very Good, or you side with the NCR prison guards |
-| **Fiends** | chem runs, Slaver | Good, or you kill Fiends (then Kidnapped by Fiends knows your name) |
+| **Fiends** | chem runs, Slaver | Good, or you kill Fiends |
 | **Jacobstown / Nightkin** | Doctor, Mercenary (protection) | you hunt super mutants |
 | **TTW: Regulators / Talon Company** | Bounty Hunter | Regulators drop Evil, Talon drops Good |
 | **TTW: Paradise Falls** | Slaver | you free slaves |
@@ -81,7 +73,6 @@ to it. Core mod: any setup, Nexus. Adult professions live in the separate GrimOu
   off for everyone inside), outside it's open season.
 - **A mercenary company:** contracts board, rank by renown, rivals from other companies.
 - **A doctors' network:** clinics across the Mojave, a "doctor's protection" pact that raiders don't always respect.
-- **A slavers' ring** (GrimOut): links Legion, Powder Gangers, Fiends and Paradise Falls into one trade.
 
 ## Status
 
@@ -161,8 +152,7 @@ Professions don't carry their own copies of perks: their ranks hand out perks fr
 - **Names:** Thief -> **Swiper** (fits the Mojave Swipers); Mechanic / Jury-Rigger -> **Handy Man / Handy Woman**.
 - **Scavenger:** Rat's Nose dropped (it was Scrounger + Fortune Finder). Fortune Finder (3-rank caps challenge) and
   Scrounger stay challenges.
-- **New lines of work** (user): Tech, Energy, Courier (with the light-armor perks), Paladin (power armor), and on
-  the GrimOut side, sex work. Draft mapping below.
+- **New lines of work** (user): Tech, Energy, Courier (with the light-armor perks), Paladin (power armor). Draft mapping below.
 
 | Profession | Perks its ranks can give (draft) |
 |---|---|
@@ -178,7 +168,6 @@ Professions don't carry their own copies of perks: their ranks hand out perks fr
 | **Energy** (new) | Laser Commander, Plasma Spaz, Supercharged -> Meltdown, Vigilant Recycler, High Voltage, Stay Frosty |
 | **Courier** (new) | Travel Light, Light Touch, Long Haul, Strong Back |
 | **Paladin** (new) | power armor perks: Power Armor Training and new ones (none in the current list: to design) |
-| **Sex work** (GrimOut) | Insatiable, Working Girl, Passed Around Party, Horndog |
 
 ### Fallout names (user, 2026-11-29)
 
@@ -196,8 +185,6 @@ Professions don't carry their own copies of perks: their ranks hand out perks fr
 | Energy | **Wattz Specialist** | |
 | Courier | **Courier** | no "Courier Six" rank: everyone already knows you're Six |
 | Paladin | **Brotherhood ranks that follow your Brotherhood reputation** (Initiate, Knight, Paladin, ...). Lose their trust and you end up an **Outcast**: in the Mojave chapter if you're careless, and in the Capital Wasteland after Broken Steel the Brotherhood can throw you out if they come to hate you (which makes the Capital start matter more). | |
-| Sex work (GrimOut) | **Porn Star** / **Gigolo** (draft) | Fallout 2's titles |
-| Slaver (GrimOut) | **Slaver** (draft) | |
 
 ### Ranks and their bonuses (draft, 2026-11-29)
 
@@ -219,8 +206,6 @@ perks the work unlocks (table above); the top rank adds one signature trait, mos
 | Wattz Specialist | **Technician**: Energy Weapons +5 | **Recycler**: more drained cells back | **Overcharge**: +10% energy damage, **no extra wear** (user: these are meant to be good perks) |
 | Courier | **Runner**: +5% speed in light armor | **Express Rider**: +15 carry weight | (user) **Dead Drop: one stash reachable only through the Mojave Express dropboxes** (below) |
 | Paladin | follows Brotherhood rank: **Initiate** (Power Armor Training) | **Knight**: power armor costs less AP and speed | (user) **Paladin: every power armor you wear degrades slower and gets bonus DT**; lose Brotherhood trust and you're an Outcast |
-| Porn Star / Gigolo (GrimOut) | **Amateur**: +1 Charisma in scenes | **Regular**: clients pay 25% more | (user) **+150% pay**, but **more likely to be enslaved when captured** |
-| Slaver (GrimOut) | Catcher | Handler | Slave Master: a lot of work, designed later with Subjugation |
 
 **Thieves' Circle, to rethink** (user): "Fence" and stolen goods would mean a lot of scripts for stolen-item
 tracking. Keep it lore-friendly and in Loxley's direction (rob the rich, help the poor) instead. To redo.
@@ -260,4 +245,4 @@ The Courier's top rank: **one stash only the player can use, reached through the
 4. With the matching decompilation (`fnv_decomp`, CC0) the engine's own job, faction and reputation code can be read
    directly, instead of guessed at.
 
-Related: GrimOut (Life Path perks, capture system), Home Sweet Home, the harsh economy.
+Related: Home Sweet Home, the harsh economy.

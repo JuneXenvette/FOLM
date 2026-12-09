@@ -202,10 +202,10 @@ Items -> Fallout 3 / New Vegas / Mods (then which mod) -> branch -> category -> 
   listing mods, then that mod's items by category), plus a sort by name, so a mod's items are two clicks away.
 
 - **Friday 2026-12-04: Cheat Terminal rework (user, 2026-11-30).** Separate content fully (base games, DLC, each
-  mod family; Sexout on its own until GrimOut and CoreOut are split) and rethink how it loads items: today every
+  mod family) and rethink how it loads items: today every
   page rescans every loaded form, and broken outfits from mods that aren't installed (missing meshes/textures)
-  show up like any other. Stopgap 2026-11-30: Source = "Sexout" (plugins starting with "Sexout"), no longer in
-  "Other mods". List of broken Sexout outfits: ~/FOLM-personal/sexout-broken-outfits-2026-11-30.txt.
+  show up like any other. Stopgap 2026-11-30: one mod family can get its own Source
+  (`make_cheat_terminal.py --family PREFIX`), so its items no longer fill "Other mods".
 
 - **Teleport: favorites and A-Z (user, 2026-12-07).** The teleport list is huge and messy. Sort it alphabetically,
   and add a **Favorites** tab at the top of the teleport section: "Add this place to favorites" / remove, kept per

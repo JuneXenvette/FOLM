@@ -16,7 +16,7 @@ Barter Town...). By category: `~/FOLM-personal/perks-by-category-2026-11-28.md`.
 | Fallout 3 + its DLC (Broken Steel, Point Lookout, Zeta) | 28 | — |
 | New Vegas DLC (Lonesome Road, Dead Money, Honest Hearts, Old World Blues, Gun Runners') | 31 | 6 |
 | B42 Bash | 11 | — |
-| Sexout plugins | 15 | — |
+| Other personal plugins | 15 | — |
 | Others (Fatigue, Quick Throw, RCSS) | 3 | 1 |
 
 With CoreOut's rules (one perk every three levels, level cap 100: 33 level-up picks in a whole game; decided
@@ -230,7 +230,6 @@ against everything. DNAvenger: +10% / +20% / +30% against cazadores. Xenophobe: 
 | Grenadier, Focused Nerves, Four Leaf Clover, Opportunist, Pessimist | Cut. |
 | Gun Guru | Keep as is (guns +25% damage and crit chance, energy weapons -25%). |
 | Already marked cut | Robobuddy, Naturalist, Terminator, Sonar, Escape Artist, Moody, Slippery Bastard, Sixth Sense, FEV Reject, Vampirism, What Rads?. |
-| New (GrimOut) | Submissive, Dominant, Frigid (`~/FOLM-personal/grimout/adult-perks.md`). |
 
 **Survival, food & radiation (user, 2026-11-29):**
 | Perk | Decision |
@@ -243,7 +242,7 @@ against everything. DNAvenger: +10% / +20% / +30% against cazadores. Xenophobe: 
 | Rad Tolerance (3), Rad Absorption, Radiosynthesis | **Radiation challenge chain**, counted **over the whole game, not at once**: survive minor -> advanced -> critical rad sickness; 5,000 rads absorbed in total; 10,000 in total. |
 | Ghoulification | **"Die" of radiation poisoning**: instead of dying, you turn into a ghoul (once). |
 | Nuclear Anomaly | Cut (confirmed). |
-| Mile in Their Shoes | Challenge: drink 10 Nightstalker Squeezin's, **or (GrimOut) a scene with a nightstalker**. |
+| Mile in Their Shoes | Challenge: drink 10 Nightstalker Squeezin's. |
 | Them's Good Eatin' | **Trainer: a prospector or a hunter.** |
 | Deep Sleep, Irradiated Beauty | Challenges: sleep in 25 different beds; sleep while irradiated 20 times (confirmed). |
 | Tunnel Runner | Challenge: **distance sneaked in light armor** (a script adds up the distance while you sneak). |
@@ -289,7 +288,7 @@ against everything. DNAvenger: +10% / +20% / +30% against cazadores. Xenophobe: 
 | Piercing Bash | Ignore 25% of DT (was 50%). |
 | Executor | Cut. |
 | Ferocious Loyalty | Keep the effect; **a challenge involving a companion** (confirmed: a companion goes down and gets back up 25 times). |
-| Animal Friend (2) | Keep. **GrimOut: rank 2 also lets you start a scene with a friendly animal.** |
+| Animal Friend (2) | Keep. |
 | Inspirational | **Halved**: companions get +10 DT, +25% DR, +250 HP while you wear no armor. |
 | Loyal Companion | Cut (companion pathing into the DLC areas would be a mess). |
 | Beast of Burden | **+35 carry weight per companion** (was 75). |
@@ -427,9 +426,8 @@ Rare books that teach one perk when read, outright, like a challenge.
 ## Decisions for you
 
 1. **Target size**: about 100 perks and 25 traits? Or tighter?
-2. **Sexout perks**: in this rework, or left to GrimOut?
-3. Go through the cut candidates one by one, or let me draft the whole keep/cut/merge list for you to correct?
-4. Which perks come from which source: level-up, challenge, or book (after the categories are trimmed).
+2. Go through the cut candidates one by one, or let me draft the whole keep/cut/merge list for you to correct?
+3. Which perks come from which source: level-up, challenge, or book (after the categories are trimmed).
 
 ## Done along the way
 

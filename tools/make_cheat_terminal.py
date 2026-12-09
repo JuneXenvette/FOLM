@@ -19,7 +19,9 @@ How it fits together (no GECK):
 Templates: tools/cheat_terminal/*.gek, plus the shared ones taken from tools/cheat_holotape/
 (SHARED). Requires: xNVSE, JIP LN, JohnnyGuitar, ShowOff, UIO, MCM + MCM Extender 1.6.
 
-usage: tools/make_cheat_terminal.py [OUT_DIR]   (default ~/FOLM-uploads/build/cheat-terminal)
+usage: tools/make_cheat_terminal.py [OUT_DIR] [--family PREFIX]   (default ~/FOLM-uploads/build/cheat-terminal)
+  --family PREFIX: add a fifth item source for every plugin whose name starts with PREFIX, so a big mod family's
+  items don't fill "Other mods". Off by default.
 """
 import json
 import os
@@ -33,6 +35,7 @@ import make_cheat_holotape as old  # noqa: E402  (tables: SrcOf, GetStat, SetSta
 
 VERSION = "0.7-test"
 NAME = "RobCo Cheat Terminal"
+FAMILY = None  # --family PREFIX (see the usage above)
 TEMPLATES = os.path.join(HERE, "cheat_terminal")
 SHARED = ["CatWeap", "CatArmo", "CatAid", "CatMisc", "IsMoney", "PrepIng", "Repair", "PerkMenu",
           "LevelTo", "KarmaSet"]
@@ -112,9 +115,9 @@ def pages():
     c = {n: call(n) for n in ["Items", "Char", "Perks", "Rep", "Quests", "World", "Tele", "Comp"]}
     p = {}
     p["Items"] = [
-        choice("Source", ["Everything", "Fallout 3", "New Vegas", "Other mods", "Sexout"], "src", c["Items"],
-               "Which game's items to list. 'Other mods' is everything not from the base games, DLC or Sexout; "
-               "'Sexout' is every plugin whose name starts with Sexout (a stopgap until GrimOut and CoreOut are split)."),
+        choice("Source", ["Everything", "Fallout 3", "New Vegas", "Other mods"] + ([FAMILY] if FAMILY else []), "src",
+               c["Items"], "Which game's items to list. 'Other mods' is everything not from the base games or DLC"
+               + (f"; '{FAMILY}' is every plugin whose name starts with {FAMILY}." if FAMILY else ".")),
         choice("Section", SECTIONS, "sec", c["Items"]),
         choice("Category", [live(f"cn{j}") for j in range(13)], "cat", c["Items"]),
         choice("Quantity", [f"x{q}" for q in QTYS], "qty", c["Items"],
@@ -248,13 +251,15 @@ def udfs():
     gen = old.generated()
     for name in ["SrcOf.gek", "GetStat.gek", "SetStat.gek", "StatName.gek"]:
         out[name] = gen[name]
-    # Sexout gets its own source (4th group) so its many outfits don't fill "Other mods" (user, 2026-11-30).
-    # New cache key: saves made with 0.7 cached Sexout files as "Mods".
+    # --family: one mod family gets its own source (4th group) so its items don't fill "Other mods" (user, 2026-11-30).
+    # New cache key: saves made with 0.7 cached those plugins as "Mods".
     src = out["SrcOf.gek"].replace('"*FCG"', '"*FCS"')
-    src = src.replace("0 Fallout 3, 1 New Vegas, 2 Mods", "0 Fallout 3, 1 New Vegas, 2 Mods, 3 Sexout")
     anchor = "    endif\n    player.AuxVarSetFlt (sKey) f\n"
     assert src.count(anchor) == 1 and src.count('"*FCS"') == 1, "SrcOf layout changed"
-    src = src.replace(anchor, '    elseif eval (sv_Find "Sexout" sN) == 0\n        let f := 4\n' + anchor)
+    if FAMILY:
+        assert re.fullmatch(r"[\w .'-]+", FAMILY), "--family: letters, digits, spaces, . ' - only"
+        src = src.replace("0 Fallout 3, 1 New Vegas, 2 Mods", f"0 Fallout 3, 1 New Vegas, 2 Mods, 3 {FAMILY}")
+        src = src.replace(anchor, f'    elseif eval (sv_Find "{FAMILY}" sN) == 0\n        let f := 4\n' + anchor)
     out["SrcOf.gek"] = src
     out["CatName.gek"] = cat_name()
     for fn, text in out.items():
@@ -284,7 +289,13 @@ the game couldn't compile) and nvse.log.
 
 
 def main():
-    out = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/FOLM-uploads/build/cheat-terminal")
+    global FAMILY
+    args = sys.argv[1:]
+    if "--family" in args:
+        i = args.index("--family")
+        FAMILY = args[i + 1]
+        del args[i:i + 2]
+    out = os.path.expanduser(args[0] if args else "~/FOLM-uploads/build/cheat-terminal")
     files = {f"NVSE/plugins/Scripts/{SCRIPT}": SCRIPT_TEXT,
              "MCM/FOLMCheat.json": json.dumps(menu_json(), indent=1),
              f"{NAME} README.txt": README}

@@ -1,6 +1,6 @@
 # Recipes, the built-in patcher and bug reports
 
-Two FOLM features that grow out of the work on the Personal profile (TTW + Sexout + GrimOut, 2026-11):
+Two FOLM features that grow out of the work on the Personal profile (2026-11):
 
 1. **Recipes:** one file that rebuilds a whole setup on another PC: every mod, every hand-made fix, our own
    mods, and the patches built for that load order. It extends today's modlists (`folm_core/modlist.py`).
@@ -32,7 +32,7 @@ A recipe is a modlist with more kinds of steps, run in order. Version 1 files st
 
 ```yaml
 folm_list: 2
-name: Personal (TTW + Sexout + GrimOut)
+name: Personal (TTW + CoreOut)
 edition: courier
 about: My full setup as of 2026-11-27.
 needs:                       # checked before anything installs
@@ -98,8 +98,8 @@ the first recipe by hand once. After that the journal keeps it current.
 ### Size and sharing
 
 - **Personal recipes** can point at the player's USB backups (`source: usb:...`).
-- **Shared recipes** (CoreOut, GrimOut on LoversLab) carry only names and pages, plus our own mods.
-  Sexout and other LoversLab files are linked, never bundled.
+- **Shared recipes** (CoreOut) carry only names and pages, plus our own mods.
+  Other authors' files are linked, never bundled.
 
 ---
 
@@ -209,7 +209,7 @@ session, with findings) and the GitHub bug-report form (`.github/ISSUE_TEMPLATE/
    email, Nexus/Steam ids, and any key or token that turns up in a log. Then show the player the file list
    and let them remove anything.
 4. **Hand it over, never send it:** open the right page for the mod (GitHub issues for FOLM / Second Wind /
-   FOLM Camera, the Nexus or LoversLab bug tab for releases) with the title filled in and the steps
+   FOLM Camera, the Nexus bug tab for releases) with the title filled in and the steps
    copied, and the player attaches the zip. FOLM doesn't upload anything itself, and nothing personal goes
    into the page's URL.
 

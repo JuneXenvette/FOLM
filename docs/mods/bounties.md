@@ -8,8 +8,6 @@ Regulators/Talon idea.
 - **Three-Card Bounty** (NV): kill Violet, Cook-Cook and Driver Nephi for the NCR. The only real bounty quest.
 - **Lawbringer / Contract Killer** (Fallout 3 via TTW): repeatable turn-ins, not quests. Fingers from evil NPCs to
   the Regulators, ears from good NPCs to Talon Company, for caps.
-- **Subjugation** (mod): there are buyers. Gunnar and the Manhunters (Camp McCarran, "Baggage Processing")
-  buy captives for the NCR side; M. Scribonius Libo Drusus ("Office of Slavery") buys for the Legion.
 - **The Living Desert**: hit squads come after the player. Not a bounty you take.
 
 ## The plan
@@ -28,8 +26,6 @@ Regulators/Talon idea.
   scripts, no location edits). **Proof of the kill is the target's own finger or ear**, a named trophy item
   ("Violet's finger"), so the bounty and Moonlighting use the same mechanic.
 - Three-Card Bounty fits in as the first NCR bounty.
-- Captives: where Subjugation is installed, a bounty can also be "bring them in alive" (sold to the Manhunters or
-  the Legion buyer). Optional; only with Subjugation.
 
 ## To decide
 - Payment per finger/ear and per named bounty; the karma amounts.

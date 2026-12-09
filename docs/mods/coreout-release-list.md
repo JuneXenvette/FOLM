@@ -1,7 +1,7 @@
 # CoreOut: mod list for the Nexus page (draft, 2026-11-28)
 
 **Post only when CoreOut is finished** (user, 2026-11-28). Built from the Personal load order. Before posting,
-check each mod's current version and page, and leave out anything adult: that's GrimOut's list (LoversLab).
+check each mod's current version and page, and leave out anything adult.
 
 ## Requirements
 
@@ -21,9 +21,9 @@ Checked against every command CoreOut's scripts use (matched to the plugin that 
 | The Mod Configuration Menu (MCM) + MCM Extensions (with UI Organizer) | the CoreOut settings pages (JSON menus) |
 | lStewieAl's Tweaks | barter prices, slower backpedaling, the XP rate, skill points, one perk point per level, Better Flycam. CoreOut's page has to say which Stewie settings to set (we can't ship Stewie's INI) |
 
-**Release order:** Second Wind (early release) first, then CoreOut, then GrimOut (LoversLab).
+**Release order:** Second Wind (early release) first, then CoreOut, then GrimOut.
 
-## Tested with (Personal, non-adult)
+## Tested with
 
 **Frameworks and engine:** TTW NVSE, JohnnyGuitar NVSE, kNVSE, hNVSE, KCNVSE, NVSE Extender (NX), SUP NVSE, NVTF,
 NVHR, OneTweak, Engine Optimizations, Crash Logger, Improved Console, FNV Mod Limit Fix, ActorCause Save Bloat Fix,
@@ -69,6 +69,6 @@ Physically Based LOD, Nuclear Core, Nuclear Trees, Wasted LOD - Cliffs of DC, Ru
 
 - Our personal patches (Conflict Patch, Merge Fix, the TTW patches): they hold other authors' records and are built
   on each player's PC. Later they become the CoreOut Patch, built by FOLM (`master-patches.md`).
-- Anything adult (GrimOut's list).
-- Mods I wasn't sure are non-adult: Mercenary Wanderer, Kristina's Closet, Fatigue Overhaul, Delilah. Check each one's
+- Anything adult.
+- Mods I wasn't sure about: Mercenary Wanderer, Kristina's Closet, Fatigue Overhaul, Delilah. Check each one's
   source page before posting.

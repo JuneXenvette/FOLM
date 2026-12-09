@@ -156,7 +156,7 @@ class Plugins(Temp):
 
     def test_override_only_plugin_adds_no_forms(self):
         """A merge/conflict patch only overrides its masters' records (and cells' placed objects): nothing in a
-        save points at it, so the "used by your saves" guard lets it go (Subjugation - Merge Fix, 2026-11-27)."""
+        save points at it, so the "used by your saves" guard lets it go (a Merge Fix, 2026-11-27)."""
         from folm_core import esp
         hdr = Record(b"TES4", 0, 0, 0, 15, 0, build_subrecords([
             Subrecord(b"HEDR", struct.pack("<fII", 1.34, 2, 0x800)),

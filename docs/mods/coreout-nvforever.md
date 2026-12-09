@@ -1,9 +1,7 @@
 # CoreOut on NVForever: the path forward (2026-12-05)
 
-**Decision (user, 2026-12-05):** GrimOut is no longer "CoreOut + Sexout". The Sexout layer becomes its own
-project, **GrimOut: Sexout Overhaul**. CoreOut (immersive, hard, no Sexout) should also run in
-[NVForever](https://github.com/LootJunkieAzza/NVForever), the open-source engine. Nothing in this plan
-needs Sexout.
+**Decision (user, 2026-12-05):** CoreOut (immersive, hard) should also run in
+[NVForever](https://github.com/LootJunkieAzza/NVForever), the open-source engine.
 
 Everything below was measured against NVForever v0.9.1, from its release's `fnvtool` and its source
 (`main`, 2026-12-03), and against the CoreBase profile (CoreOut's load order, 117 active plugins, 223 mod
@@ -122,7 +120,3 @@ if and when anything is sent.
 ### Step 5: the four unknown functions
 Check `e`, `arHotkeys`, `GenericCheckForm` by reading those scripts (likely false alarms). JAM's
 `ySIGetTagTrait` only affects its tag display; fine to live with.
-
-## GrimOut: Sexout Overhaul
-Separate project, original engine first. Not part of this plan. Sexout's heavy NX/scripting has not been
-checked against NVForever; `--check-scripts` can do that later on the Sexout set.

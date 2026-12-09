@@ -326,7 +326,7 @@ list, so they follow it when branches merge.
   - The 1.5x night, the midday hours and the hour ranges are first guesses: tune after playing.
 - d. **Implants:** Doc Usanagi keeps one per Endurance point (3 at the start). Nothing to build.
 ## 4. Charisma  — status: decided 2026-11-30 (companion bonuses: later)
-- **Body:** general charm, one value everywhere; GrimOut reads it for the adult side. Companion bonuses (later; no limit).
+- **Body:** general charm, one value everywhere. Companion bonuses (later; no limit).
 - **Skills:** Barter (haggle; Charisma +/-1% per point from 5), Speech.
 - **Haggle (decided):** once a day per vendor; -5% / -3% / +5% / +10%; break-even at Barter 100.
 - **Perks:** Scoundrel -> Master Trader, Barter Town, Black Widow, Lady Killer, Confirmed Bachelor,

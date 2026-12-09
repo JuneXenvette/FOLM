@@ -22,7 +22,7 @@ below are input for the [Second Wind roadmap](memory-project/second-wind-roadmap
   list was already freed. Usual cause: a script changes the player's or the vendor's inventory while the barter
   menu is open (equip/unequip, AddItem/RemoveItem in MenuMode). Suspects to check, in order: Readius' MenuMode
   block (equips BIDEpipReadius and re-reads armor in menus), CoreOut's equip/aid handlers (WeapEquip on
-  OnActorEquip), Sexout/NX scripts that run in menus. Reproduce: same save, trade the same items with Chet.
+  OnActorEquip), NX scripts that run in menus. Reproduce: same save, trade the same items with Chet.
   Report: ~/Games/FOLM/courier/sessions/20261203-114836/report.txt.
 
 - **Crash 2026-12-02 23:00 after ~2 h (Personal profile, Mojave): address space ran out.** Empty crash-logger call
@@ -59,6 +59,3 @@ below are input for the [Second Wind roadmap](memory-project/second-wind-roadmap
   "F) Take") was drawn at screen 0,0 with its title cut off, not next to the crosshair. User is checking whether
   it keeps happening or only right after a load. Screenshot sent in the Vesktop side session.
 
-- **Done 2026-11-30:** ~~LUST meter overlapping the XP bar~~. User: keep it off in every game, no replacement
-  needed (Spunk's start-up messages are enough). Sexout Spunk's SpunkLustHud.xml now has <visible>&false;</visible>;
-  original in ~/FOLM-personal/removed-from-mods/SpunkLustHud.before-hidden.xml.

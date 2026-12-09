@@ -7,8 +7,7 @@ on**, and CoreOut is far beyond vanilla Very Hard. It has two presets:
 - **Grim:** even harsher on top of that: 3× lethality, hard skill barriers, Perception as accuracy, the reading
   lock-out at low Intelligence, and the caps.
 
-**GrimOut** becomes the adult add-on: Sex Assault settings, safe autosave around scenes, and the capture system
-later. It sits on top of CoreOut and uses the Grim preset.
+**GrimOut** is CoreOut's harsher version (2026-12-07): it sits on top of CoreOut and uses the Grim preset.
 
 ## The start of the game: Core or Grim instead of Casual or Hardcore
 
@@ -80,7 +79,7 @@ other managers, skipping it is the clean way to avoid the clash.
 | **Charisma** | companions: 1 below Charisma 4, the full roster from 7 (player) | same |
 | **Intelligence** | reading: can't read at 4 or lower, 9 doubles, 10 doubles + longer + 1 (player) | same, plus hard terminals need Intelligence 6 / 8 (player) |
 | **Agility** | — | low Agility: sneaking in heavy armor nearly impossible (everyone, via condition) |
-| **Luck** | — | the capture system's odds (later) |
+| **Luck** | — | — |
 | **Skills** | vanilla requirements | **barriers**: weapon skill is a hard lock; Explosives 25 for grenades and mines; Medicine 50 for doctor's bags and super stimpaks; Science 50 to repair energy weapons |
 | **Lethality** | 2× damage both ways, at every difficulty | 3× both ways |
 | **XP** | quests 1.75×, other XP 0.5×, half skill points, 3 perks every 3 levels | the same |
@@ -130,7 +129,7 @@ scripts under CoreOut's folder, its record and settings kept (players who had HS
   `COPreset` / `CONoSex`, three abilities on 21 human races (sex differences for NPCs; Strength to melee/unarmed
   damage for everyone; Grim Perception accuracy for NPCs), and three "reduce" effects vanilla lacks.
   The player's sex differences stay scripted (base values), so the sex ability skips the player.
-- GrimOut 2.0 (personal) keeps the adult parts and switches an automatic preset to Grim.
+- GrimOut switches an automatic preset to Grim.
 - Conflict Patch: race `SPLO` merges as a list, also when the winning race has none.
 
 Not built yet from the table above: Endurance (survival needs), Charisma (companion bonuses, later), Agility (sneaking in
@@ -228,18 +227,16 @@ scavengers pick through it -> a few days after that a small raider camp settles 
   **Decided (user):** the takeover comes **a week after the quest**. Westside's merchants and every NPC a quest
   needs stay alive (essential) and wear **slave gear**: they now work for the Fiends.
 - **Primm** (user): after it gets a new sheriff, the town slowly reopens (more people, a trader at Vikki and
-  Vance). **Check first:** one of the Sexout plugins in the personal collection already does something similar
-  for Primm, and for Goodsprings when you side with the Powder Gangers. Read what it changes before building, so
-  CoreOut doesn't double it or clash with it in the personal setup (CoreOut itself must not need Sexout).
+  Vance). **Check first:** a mod in the personal collection already does something similar for Primm, and
+  for Goodsprings when you side with the Powder Gangers. Read what it changes before building, so CoreOut doesn't
+  double it or clash with it in the personal setup (CoreOut itself must not need it).
 
-### Sexout overlap (checked 2026-11-29, personal load order)
+### Overlap with the personal setup (checked 2026-11-29)
 
-| Town | Sexout plugin | What it touches | For our plan |
-|---|---|---|---|
-| Primm, Goodsprings | **Sexout Tryout** (SexoutTryout.esm) | The pro-Powder-Ganger questline: "Powder Ganger Quest", "Run Goodsprings Run" (VMS16b), "Have It Your Way" and "... And The Horse You Rode In On" in Primm, Vikki and Vance winnings, "Let's Go To Prison!"; 31 Primm NPCs, Powder Ganger factions | Primm reopening and pro-Ganger Goodsprings: with Tryout loaded, let its questline decide Primm's state; CoreOut's version only runs without it |
-| Nipton, Novac | **Sexout Breeder** | Nipton town hall, hotel, houses; Novac motel, diner, fire station, NCR tent; a Powder Ganger camp | Breeder's Deathclaw Promontory line turns Nipton into a deathclaw nest over time (Deathclaw Breeders, Dragon Disciples, nurses; a "Nipton week" timer). **Suggest: Nipton's stages CoreOut-only**, like Westside |
-| Westside | **Kidnapped by Fiends** | A Westside liquor store cell, Westside quests | **Decided (user): the Westside takeover is CoreOut-only**: it runs only when Kidnapped by Fiends isn't loaded |
-| Novac, Primm, Sloan, Goodsprings | **Sexout Soliciting** | Dialogue and NPCs (jobs) in those towns | NPCs, not town state: should sit fine next to our changes |
+The town-by-town table is in FOLM-personal. What it means for CoreOut: the **Westside takeover is CoreOut-only**
+(decided, user) and **Nipton's stages** are suggested CoreOut-only too: each runs only when no other mod changes
+that town. Primm's reopening and pro-Ganger Goodsprings step aside when another mod's questline already decides
+those towns.
 - **Loot: one shared pool** (user, 2026-11-29): the loot tables are spread **evenly across Fallout 3, New Vegas and
   the DLCs**: the same kinds of items can turn up on either side. One rule-based pass over the ~4,500 leveled item
   lists (FalloutNV 2,738, TTW 1,759). Faction gear still crosses only through merchants (decided above).

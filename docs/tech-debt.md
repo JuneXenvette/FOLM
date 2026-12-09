@@ -54,7 +54,7 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ### Smaller design debt
 
-- **Critical shared files:** B42 Quickthrow silently replaced SexoutNG's skeleton.nif (1st and 3rd person); nothing
+- **Critical shared files:** B42 Quickthrow silently replaced another mod's skeleton.nif (1st and 3rd person); nothing
   warned. Looked into 2026-12-06: on CoreBase the skeletons are right now (FOLM Skeleton wins over NVCS and
   B42), and every skeleton or body file that changes hands there is on purpose (the merged builds). A rule
   that's always right isn't possible from file names alone: which skeleton or body should win is a choice.
@@ -178,7 +178,7 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - **Second Wind's "game exited" line never appeared with NVTF's fast exit.** The xNVSE plugin logs the
   quit when xNVSE announces it (menu, `qqq`), before NVTF ends the process, and `crash.plugin_log` reads
   it. Sessions 2026-12-01 to 12-03 that quit from the menu all say "no crash detected". (before 1.3.0)
-- **The "used by your saves" guard refused override-only patches** (Subjugation - Merge Fix needed
+- **The "used by your saves" guard refused override-only patches** (a mod's Merge Fix needed
   `--force`). `esp.adds_forms` reads record headers only; a plugin whose every record belongs to a master
   is left out of `saves_needing`, in the app and the CLI. On the test setup 56 of 178 plugins are
   override-only (the FOLM patches, TTW patches, LOD plugins), checked in 0.1 s. (2026-12-06)
