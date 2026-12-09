@@ -967,6 +967,17 @@ def start_gek():
            "        return",
            "    endif",
            '    if eval (player.AuxVarGetFlt "COPreset") == 0',
+           "        ; NV start (user, 2026-12-09): ask before the name screen. The game asks at Doc Mitchell's door by",
+           "        ; activating this object (VCG01CasualHardcoreMessageREF); we activate it as soon as you wake up in",
+           "        ; the same room, once per save (aux COAsk). Its own script reads the answer and sets bModeSet.",
+           '        let rAct := GetFormFromMod "FalloutNV.esm" "11F293"',
+           '        if eval (IsFormValid rAct) && (player.GetLevel) == 1 && (player.AuxVarGetFlt "COAsk") == 0',
+           '            if eval (GetRefVariable "bModeSet" rAct) == 0 && (rAct.GetInSameCell player)',
+           '                player.AuxVarSetFlt "COAsk" 1',
+           "                rAct.Activate player 1",
+           "                return",
+           "            endif",
+           "        endif",
            "        let iSet := 0"]
     for mod, fid in PROMPTS:
         out += [f'        let rAct := GetFormFromMod "{mod}" "{fid}"',
@@ -984,6 +995,11 @@ def start_gek():
             '                MessageEx "CoreOut: Core. Hardcore is always on."',
             "            endif",
             '            player.AuxVarSetFlt "COPauto" 0',
+            "            ; answered early: switch the game's prompt object off so Doc's door doesn't ask again",
+            '            let rAct := GetFormFromMod "FalloutNV.esm" "11F293"',
+            "            if eval (IsFormValid rAct)",
+            "                rAct.Disable",
+            "            endif",
             '            Call (CompileScript "CoreOut\\Preset.gek")',
             "        else",
             "            ; no answer yet: an older save (level 2+) or a quick start that skipped the prompt (a game day in;",
@@ -1021,8 +1037,32 @@ UDF["Special3.gek"] = """; Every S.P.E.C.I.A.L. starts at 3 (special-sections.md
 ; has been answered (character creation done), every stat drops by 2: 5 each + 5 free points becomes 3 each + 5
 ; (26, vanilla 40). Once per save (aux COSp3). A save already past level 5 is left alone.
 int iStat
+int iDone
+ref rQuest
 
 Begin Function {}
+    ; only once character creation is over: the prompt now comes before the Vit-o-Matic (user, 2026-12-09), and
+    ; lowering the stats before that menu would hand out free points. NV: VCG01 done (you've left Doc Mitchell's).
+    ; TTW life path: CG04 "Escape!" done. An older save (level 2+) counts as done.
+    let iDone := 0
+    let rQuest := GetFormFromMod "FalloutNV.esm" "104C1C"
+    if eval (IsFormValid rQuest)
+        if eval (GetQuestCompleted rQuest)
+            let iDone := 1
+        endif
+    endif
+    let rQuest := GetFormFromMod "Fallout3.esm" "014E86"
+    if eval (IsFormValid rQuest)
+        if eval (GetQuestCompleted rQuest)
+            let iDone := 1
+        endif
+    endif
+    if eval (player.GetLevel) > 1
+        let iDone := 1
+    endif
+    if iDone == 0
+        return
+    endif
     player.AuxVarSetFlt "COSp3" 1
     if eval (player.GetLevel) > 5
         return
