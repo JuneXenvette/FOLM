@@ -37,8 +37,10 @@ FOLM's Conflict Patch merges race SPLO lists, so both keep their changes.
 New Vegas-only build (2026-12-05, for NVForever: plan step 3 in docs/mods/coreout-nvforever.md): --nv-only gives the
 same plugin with only FalloutNV.esm and its DLCs as masters, so it loads without TTW. Same file name and form ids
 (the low 24 bits), so CoreOut's scripts work with either. What only exists in TTW's masters is left out.
-usage: make_coreout_esp.py FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
-       make_coreout_esp.py --nv-only FALLOUTNV_ESM OUTPUT_ESP
+NVForever build (2026-12-09, --nvf, with or without --nv-only): adds two hidden perks, CONvfXP (every XP gain x2.3)
+and CONvfSkillPoints (skill points x0.5), for the two Stewie's Tweaks rules NVForever doesn't take from a mod's INI.
+usage: make_coreout_esp.py [--nvf] FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
+       make_coreout_esp.py [--nvf] --nv-only FALLOUTNV_ESM OUTPUT_ESP
 """
 
 import os
@@ -231,6 +233,41 @@ def use_nv_only():
         ids[:] = [f for f in ids if f >> 24 < len(MASTERS)]
 
 
+# ---- NVForever build (--nvf, docs/mods/coreout-nvforever.md) ----
+# NVForever doesn't take fXPMultiplier or the skill-point rule from a mod's Stewie's Tweaks INI (only from the
+# player's own settings), but it does run the perks' Adjust Experience Points and Adjust Gained Skill Points entry
+# points (its experience.rs / levelup.rs, v0.9.1). So the NVForever build carries those two rules as hidden perks,
+# which CoreOut's load script gives the player. Not in the xNVSE build: there Stewie's Tweaks already applies
+# them, and the perks would apply them twice.
+NVF = False
+EP_ADJUST_XP, EP_ADJUST_SKILL_POINTS = 9, 10   # entry point numbers (vanilla: Swift Learner, Educated; 1 tab each)
+NVF_XP = 2.3              # make_coreout.QUEST_XP (Stewie's fXPMultiplier; XP.gek scales the rest down to 0.5)
+NVF_SKILL_POINTS = 0.5    # Stewie's iSkillPointBase 5 / fPointsPerInt 0.25 is half the vanilla 10 + Int x 0.5
+
+
+NVF_IDS = ["CONvfXP", "CONvfSkillPoints"]
+
+
+def use_nvf():
+    """Switch to the NVForever build. Its two perks get ids after all of ID only in this build, so the xNVSE build's
+    header (next form id) stays as it was."""
+    global NVF
+    if NVF:
+        return
+    NVF = True
+    for name in NVF_IDS:
+        ID[name] = max(ID.values()) + 1
+
+
+def nvf_perks(quest_xp, skill_mult):
+    hidden = [0, 0, 1, 0, 1]                  # trait no, level 0, 1 rank, not playable, hidden
+    return [perk_rec("CONvfXP", "CoreOut: experience (NVForever)",
+                     f"Every experience gain x{quest_xp:g} (Stewie's Tweaks' XP multiplier, which NVForever doesn't "
+                     "read from mods).", hidden, [], [entry(EP_ADJUST_XP, 1, quest_xp)]),
+            perk_rec("CONvfSkillPoints", "CoreOut: skill points (NVForever)",
+                     f"Skill points per level x{skill_mult:g}.", hidden, [], [entry(EP_ADJUST_SKILL_POINTS, 1, skill_mult)])]
+
+
 def build(nv_path, ttw_path, dst):
     need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
@@ -312,6 +349,8 @@ def build(nv_path, ttw_path, dst):
     scpt, perk, chal, cont, lists, win = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
     book = perk_book(src[MAGAZINE])
     perk = perk + strength_perks() + [heavy_armor_perk()]
+    if NVF:
+        perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
     sick = sickness(win)
     del win
     eggs = easter_eggs(src)
@@ -1088,7 +1127,7 @@ def check(dst):
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
     assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,
-                    "COHeavyArmorEnd": 24}, mine
+                    "COHeavyArmorEnd": 24, **({"CONvfXP": 1, "CONvfSkillPoints": 1} if NVF else {})}, mine
     for r in by[b"MGEF"]:
         d = next(s.data for s in r.subrecords if s.type == b"DATA")
         if r.form_id == ID["CONightEye"]:
@@ -1109,10 +1148,14 @@ def check(dst):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--nv-only":
+    args = sys.argv[1:]
+    if "--nvf" in args:                   # the NVForever build: either game (docs/mods/coreout-nvforever.md)
+        args.remove("--nvf")
+        use_nvf()
+    if len(args) == 3 and args[0] == "--nv-only":
         use_nv_only()
-        build(sys.argv[2], None, sys.argv[3])
-    elif len(sys.argv) == 4:
-        build(sys.argv[1], sys.argv[2], sys.argv[3])
+        build(args[1], None, args[2])
+    elif len(args) == 3:
+        build(*args)
     else:
         sys.exit(__doc__)

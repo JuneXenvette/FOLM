@@ -1605,6 +1605,17 @@ def compass_gek():
            "            let iQuest := 0",
            "        endif",
            "    endif"]
+    if NVF:
+        # NVForever builds the compass groups itself (crates/fnv-game/src/ui_hud/copies.rs, v0.9.1): two
+        # compass_icon_group copies, then compass_npc_icon_group. GetUIFloat/SetUIFloat count name:N from the first
+        # child, so :0 is the place markers and :1 the quest targets and your own marker. Named, not by depth.
+        for group, want in NVF_COMPASS:
+            path = f"HUDMainMenu/HitPoints/compass_window/{group}/visible"
+            out += [f'    if eval (GetUIFloat "{path}") != {want}',
+                    f'        SetUIFloat "{path}" {want}',
+                    "    endif"]
+        out += ["End", ""]
+        return "\n".join(out)
     for n in range(3):
         out += [f'    let iD := GetUIFloat "{COMPASS}:{n}/depth"',
                 "    let iWant := iNPC",
@@ -2386,11 +2397,13 @@ def merged_pages():
 
 def merged_files():
     """Home Sweet Home's and Professions' scripts, at the paths their own builds use."""
-    files = {f"NVSE/plugins/Scripts/{hsh.SCRIPT}": hsh.SCRIPT_TEXT,
+    files = {f"NVSE/plugins/Scripts/{hsh.SCRIPT}": hsh.SCRIPT_TEXT + (NVF_GR_HSH if NVF else ""),
              f"NVSE/plugins/Scripts/{prof.SCRIPT}": prof.SCRIPT_TEXT,
              f"NVSE/plugins/Scripts/{prof.LOAD}": prof.LOAD_TEXT}
     for fn, text in hsh.udfs().items():
         files[f"NVSE/user_defined_functions/HSH/{fn}"] = text
+    if NVF:
+        files["NVSE/user_defined_functions/HSH/ArriveLoop.gek"] = ARRIVE_LOOP_GEK
     for fn, text in prof.udfs().items():
         files[f"NVSE/user_defined_functions/PROF/{fn}"] = text
     return files
@@ -2421,6 +2434,92 @@ Before removing CoreOut: go home or switch road weariness off (Home: Hardcore), 
 (Professions page), so the carry weight and skill bonuses come back off.
 Compile checks: CoreOut-compile.txt, HSH-compile.txt and Professions-compile.txt in the game folder.
 """
+
+
+# ---- NVForever build (--nvf; docs/mods/coreout-nvforever.md, "CoreOut on NVForever: the gaps") ----
+# Every command and event CoreOut calls exists in NVForever v0.9.1 (fnvtool ext report / script-runner --udf: all
+# clear). What differs there, and what this build does about it (the xNVSE build is not touched):
+# - Stewie's fXPMultiplier and skill-point rule are only player settings there: CoreOut.esp's NVForever build has two
+#   hidden perks for them (make_coreout_esp.py --nvf), which NvfPerks.gek gives the player on every load.
+# - The compass groups have no depth 2/3/4 to tell them apart by: Compass.gek names them (NVF_COMPASS).
+# - No load screen ever fires a menu event (1007 is never opened as a menu there), so Home's Arrive.gek would never
+#   run: ArriveLoop.gek watches the player's cell twice a second and calls it on a change.
+# Usage (kept out of the module docstring, which is the README): make_coreout.py --nvf [--nv-only] OUT_DIR, paired with
+# make_coreout_esp.py --nvf [...].
+NVF = False
+NVF_COMPASS = [("compass_icon_group:0", "iMap"), ("compass_icon_group:1", "iQuest"), ("compass_npc_icon_group", "iNPC")]
+NVF_LN = 'Call (CompileScript "CoreOut\\NvfPerks.gek")\n'
+NVF_GR_HSH = 'SetGameMainLoopCallback (CompileScript "HSH\\ArriveLoop.gek") 1 30 1\n'
+# Stewie settings the NVForever build carries itself (so the README doesn't send the player to set them)
+NVF_DONE = {"fXPMultiplier": "CoreOut's own perk", "iSkillPointBase": "CoreOut's own perk",
+            "fPointsPerInt": "CoreOut's own perk", "bModifySkillPointsEarned": "CoreOut's own perk",
+            "bDistanceBasedQuestMarkerVisibilty": "Compass.gek", "fMaxExteriorQuestMarkerDistance": "Compass.gek",
+            "fMaxInteriorQuestMarkerDistance": "Compass.gek"}
+
+
+def nvf_perks_gek():
+    return f"""; NVForever build only: the two Stewie's Tweaks rules NVForever doesn't take from CoreOut.ini, as hidden perks
+; (CoreOut.esp --nvf): every XP gain x{QUEST_XP:g} (XP.gek brings the rest down to x{OTHER_XP:g}), skill points x0.5.
+ref rPerk
+
+Begin Function {{}}
+    let rPerk := {esp_form("CONvfXP")}
+    if eval (IsFormValid rPerk)
+        if eval (PlayerREF.HasPerk rPerk) == 0
+            PlayerREF.AddPerk rPerk
+        endif
+    endif
+    let rPerk := {esp_form("CONvfSkillPoints")}
+    if eval (IsFormValid rPerk)
+        if eval (PlayerREF.HasPerk rPerk) == 0
+            PlayerREF.AddPerk rPerk
+        endif
+    endif
+End
+"""
+
+
+ARRIVE_LOOP_GEK = r"""; NVForever build only: NVForever never opens the load screen as menu 1007, so its close event (Arrive.gek's
+; trigger) never comes. Watch the player's cell instead and call Arrive.gek when it changes.
+ref rCell
+
+Begin Function {}
+    let rCell := player.GetParentCell
+    if eval (IsFormValid rCell) == 0
+        return
+    endif
+    if eval rCell != (player.AuxVarGetRef "*HSHCell")
+        player.AuxVarSetRef "*HSHCell" rCell
+        Call (CompileScript "HSH\Arrive.gek") 1007
+    endif
+End
+"""
+
+
+def use_nvf():
+    """NVForever build (--nvf): see the notes above NVF."""
+    global LN, NVF
+    NVF = True
+    esp.use_nvf()                            # CoreOut.esp's NVForever ids, for esp_form()
+    LN += NVF_LN
+    UDF["NvfPerks.gek"] = nvf_perks_gek()
+
+
+def nvf_build_notes():
+    """The NVForever build's README part: what it does itself, and what's left for the player to set."""
+    ok = [NVF_READS[key] for _, key, _, _ in STEWIE if key in NVF_READS]
+    lines = ["", "Playing on NVForever (the open-source engine): this is CoreOut's NVForever build.",
+             f"NVForever applies these from CoreOut's Tweaks file: {', '.join(ok)}. This build does the XP rate (quests "
+             f"x{QUEST_XP:g}, the rest x{OTHER_XP:g}) and half skill points with two hidden perks, and the quest markers "
+             "with its own compass; don't set NVForever's XP multiplier or custom skill points as well. Set these "
+             "yourself in NVForever's Tweaks settings for the full rules:"]
+    for sec in dict.fromkeys(s for s, *_ in STEWIE):
+        keys = [(k, v) for s, k, v, _ in STEWIE if s == sec and k not in NVF_READS and k not in NVF_DONE]
+        if keys:
+            lines.append(f"- {sec}: " + ", ".join(f"{k} {v:g}" for k, v in keys))
+    lines.append("Home: coming home is noticed by your cell, not by the load screen (NVForever has no load-screen "
+                 "event), within half a second of arriving.")
+    return "\n".join(lines) + "\n"
 
 
 def nv_only():
@@ -2476,9 +2575,12 @@ def main():
     if "--nv-only" in args:
         args.remove("--nv-only")
         nv_only()
+    if "--nvf" in args:
+        args.remove("--nvf")
+        use_nvf()
     out = os.path.expanduser(args[0] if args else "~/FOLM-uploads/build/coreout")
     files = {"NVSE/plugins/Scripts/gr_coreout.txt": GR, "NVSE/plugins/Scripts/ln_coreout.txt": LN,
-             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__ + MERGED_README + nvf_notes(),
+             "MCM/CoreOut.json": json.dumps(menu(), indent=1), "CoreOut README.txt": __doc__ + MERGED_README + (nvf_build_notes() if NVF else nvf_notes()),
              "NVSE/plugins/Tweaks/INIs/CoreOut.ini": stewie_ini()}
     files.update(merged_files())
     UDF["Mags.gek"] = mags_gek()
