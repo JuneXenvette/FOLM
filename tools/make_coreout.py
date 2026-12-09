@@ -54,6 +54,7 @@ usage: make_coreout.py [OUT_DIR]   (default ~/FOLM-uploads/build/coreout)
 """
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1339,11 +1340,22 @@ Begin Function {{}}
         return
     endif
     PlayerREF.AuxVarSetFlt "*CODead" 1
+    if eval (Call (CompileScript "CoreOut\\DeathAsk.gek")) == 0
+        return              ; the prompt didn't compile: leave the game's own death and reload alone
+    endif
     let rI := GetFormFromMod {DEATH_IMOD}
     ApplyImageSpaceModifier rI
     SetUIFloat "HUDMainMenu/visible" 0
-    SetNumericGameSetting fPlayerDeathReloadTime {DEATH_FALLBACK}
+    SetNumericGameSetting "fPlayerDeathReloadTime" {DEATH_FALLBACK}
+End
+"""
+
+# EssentialDeathReload has the game's own message-box parser; Death.gek failed to precompile in 1.0-1.1 and this
+# is the likely line. On its own it can fail alone: Death.gek then sees 0 and changes nothing (user's test, 2026-12-09).
+UDF["DeathAsk.gek"] = f"""; Death.gek's prompt: one button that opens the load-last-save screen. Returns 1 once it has asked.
+Begin Function {{}}
     EssentialDeathReload "{DEATH_TEXT}"
+    SetFunctionValue 1
 End
 """
 
@@ -1787,7 +1799,7 @@ Begin Function {{}}
     if eval (player.GetAV Hunger) >= {WINTER_NEED}
         let iBad += 1
     endif
-    if eval (player.GetAV SleepDeprivation) >= {WINTER_NEED}
+    if eval (player.GetAV SleepDeprevation) >= {WINTER_NEED}
         let iBad += 1
     endif
     if eval (player.GetHealthPercentage) <= {WINTER_HEALTH}
@@ -2335,6 +2347,44 @@ def nv_only():
     UDF.pop("TTWPerks.gek")
 
 
+VAR_DECL = re.compile(r"^(\s*(?:ref|int|short|long|float|string_var|array_var)\s+)([A-Za-z]\w)(\s*(?:;.*)?)$", re.M)
+
+
+def long_names(text):
+    """Rename every two-letter local variable (rS -> rSv). Two-letter names can match a console command's short
+    name (rW, rS, fW...), and then the whole script fails to compile with no useful error: seven CoreOut scripts
+    did that until 1.1 (CleanWater, CleanZone, Needs, SickAway, TrapHit). Strings and comments are left alone."""
+    short = set(m.group(2) for m in VAR_DECL.finditer(text))
+    if not short:
+        return text
+    taken = set(re.findall(r"\b\w+\b", text))
+    names = {}
+    for v in short:
+        n = v + "v"
+        while n in taken:
+            n += "v"
+        names[v] = n
+    word = re.compile(r"\b(" + "|".join(map(re.escape, sorted(short))) + r")\b")
+    out = []
+    for line in text.split("\n"):
+        parts, code = re.split(r'("[^"]*")', line), True
+        for i, part in enumerate(parts):
+            if part.startswith('"') or not code:
+                continue
+            body, sep, rest = part.partition(";")
+            parts[i] = word.sub(lambda m: names[m.group(1)], body) + sep + rest
+            if sep:
+                code = False
+        out.append("".join(parts))
+    return "\n".join(out)
+
+
+def lint(rel, text):
+    """Mistakes the game reports only as 'Failed to precompile', found in 1.1 (user's test, 2026-12-09)."""
+    assert "SleepDeprivation" not in re.sub(r'"[^"]*"', '""', text), f"{rel}: the actor value is SleepDeprevation (sic)"
+    assert not VAR_DECL.search(text), f"{rel}: two-letter variable left"
+
+
 def main():
     args = sys.argv[1:]
     if "--nv-only" in args:
@@ -2363,9 +2413,11 @@ def main():
     UDF.update(sick_udfs())
     for fn, text in UDF.items():
         files[f"NVSE/user_defined_functions/CoreOut/{fn}"] = text
-    for rel, text in files.items():
+    for rel, text in list(files.items()):
         if rel.endswith((".gek", ".txt")) and "README" not in rel:
+            text = files[rel] = long_names(text)
             old.check(text)
+            lint(rel, text)
         path = os.path.join(out, *rel.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", newline="\r\n" if not rel.endswith(".json") else "\n") as f:
