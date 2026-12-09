@@ -62,7 +62,7 @@ class CoreOutTweaks(unittest.TestCase):
                 self.assertNotIn(key + " ", notes)
             else:
                 self.assertIn(f"{key} {value:g}", notes)
-        self.assertIn("fXPMultiplier 1.75", notes)
+        self.assertIn(f"fXPMultiplier {make_coreout.QUEST_XP:g}", notes)
 
     def test_senses_no_hasspell(self):                                      # NVForever doesn't have HasSpell yet
         self.assertNotIn(".HasSpell ", make_coreout.UDF["Senses.gek"])

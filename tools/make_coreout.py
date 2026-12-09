@@ -31,7 +31,7 @@ Wasteland Fever (worse at day 2 and 4, deadly from day 10; chance by Endurance);
 Boil Dirty Water at a campfire (Survival 25) for safe water.
 
 Also: Hardcore needs follow the clock (thirst peaks at midday, about three bottles of water a day; sleep builds
-faster at night; hunger slows with Survival; half speed in Dead Money), pace (85% "Trek" by default), a Numpad 0 free camera (Shift: freeze the world), and death
+faster at night; hunger slows with Survival; half speed in Dead Money), pace (80% "Trek" by default), a Numpad 0 free camera (Shift: freeze the world), and death
 is sudden: no slow motion, no death camera, just a black screen and "You have died. Reload your save." CoreOut's own
 Stewie's Tweaks file, NVSE/plugins/Tweaks/INIs/CoreOut.ini, carries no fast travel, slower backpedaling, harsher
 prices, half skill points and the XP rate (Stewie's Tweaks reads it over its main INI; NVForever reads it too).
@@ -80,7 +80,8 @@ VANILLA_BY = [2.0, 1.5, 1.0, 0.75, 0.5]     # damage you deal
 LETHAL = [("Core: 2x both ways", 2.0), ("Grim: 3x both ways", 3.0),
           ("Hard: 1.5x both ways", 1.5), ("Vanilla (difficulty decides)", None)]
 # walking/running pace: the player's base SpeedMult (100 = vanilla); index 0 is the default
-PACE = [("Trek: 85% (a long walk across the wasteland)", 85), ("Slog: 75%", 75), ("Normal: 100%", 100)]
+PACE = [("Trek: 80% (a long walk across the wasteland)", 80),   # 85 until 2026-12-09: "way too fast"
+        ("Slog: 75%", 75), ("Normal: 100%", 100)]
 
 
 def gmst_lines(indent):
@@ -167,7 +168,7 @@ End
 """
 
 XP_SETTINGS = ['iXPRewardKillOpponentVeryEasy', 'iXPRewardKillOpponentEasy', 'iXPRewardKillOpponentAverage', 'iXPRewardKillOpponentHard', 'iXPRewardKillOpponentVeryHard', 'iXPRewardKillNPCVeryEasy', 'iXPRewardKillNPCEasy', 'iXPRewardKillNPCAverage', 'iXPRewardKillNPCHard', 'iXPRewardKillNPCVeryHard', 'iXPRewardPickLockVeryEasy', 'iXPRewardPickLockEasy', 'iXPRewardPickLockAverage', 'iXPRewardPickLockHard', 'iXPRewardPickLockVeryHard', 'iXPRewardHackComputerVeryEasy', 'iXPRewardHackComputerEasy', 'iXPRewardHackComputerAverage', 'iXPRewardHackComputerHard', 'iXPRewardHackComputerVeryHard', 'iXPRewardSpeechChallengeVeryEasy', 'iXPRewardSpeechChallengeEasy', 'iXPRewardSpeechChallengeAverage', 'iXPRewardSpeechChallengeHard', 'iXPRewardSpeechChallengeVeryHard', 'iXPRewardKillOpponent', 'iXPRewardPickLock', 'iXPRewardHackComputer', 'iXPRewardDiscoverMapMarker', 'iXPRewardDiscoverSecretArea']
-QUEST_XP = 1.75          # Stewie Tweaks fXPMultiplier: every scripted RewardXP (quests, scripted rewards)
+QUEST_XP = 2.3           # Stewie Tweaks fXPMultiplier: every scripted RewardXP (quests, scripted rewards)
 OTHER_XP = 0.5           # what kills, lockpicks, hacking, speech checks and discoveries should come to
 
 
@@ -209,7 +210,7 @@ STEWIE = [
     ("Quest Marker", "fMaxInteriorQuestMarkerDistance", 0.0, ""),
     ("Skill Points", "iSkillPointBase", 5, "half the vanilla 10"),
     ("Skill Points", "fPointsPerInt", 0.25, "half the vanilla 0.5"),
-    ("Reduced XP", "fXPMultiplier", QUEST_XP, "every XP x1.75; XP.gek brings non-quest XP down to x0.5"),
+    ("Reduced XP", "fXPMultiplier", QUEST_XP, f"every XP x{QUEST_XP}; XP.gek brings non-quest XP down to x0.5"),
 ]
 
 
@@ -440,9 +441,9 @@ def xp_lines(indent):
     return "\n".join(out)
 
 
-UDF["XP.gek"] = f"""; Quests at 1.75x, everything else at half (1.11). Stewie Tweaks multiplies ALL XP by fXPMultiplier = 1.75;
+UDF["XP.gek"] = f"""; Quests at {QUEST_XP}x (user, 2026-12-09; was 1.75), everything else at half (1.11). Stewie Tweaks multiplies ALL XP by fXPMultiplier = {QUEST_XP};
 ; this scales the game's own XP settings (kills, lockpicks, hacking, speech checks, discoveries) to {round(OTHER_XP/QUEST_XP, 4)} of
-; their originals, so they come to 0.5x. Scripted RewardXP (quest stages) keeps the full 1.75x.
+; their originals, so they come to 0.5x. Scripted RewardXP (quest stages) keeps the full {QUEST_XP}x.
 Begin Function {{}}
 {xp_lines("    ")}
 End
@@ -1417,7 +1418,7 @@ float fBase
 
 Begin Function {{}}
     let iP := player.AuxVarGetFlt "GOPace"
-    let fWant := 85
+    let fWant := 80
 {pace_lines("    ")}
     ; 1.13: women a touch faster, men a touch slower (unless sex differences are off)
     if eval (AuxStringMapGetFlt "CoreOut" "nosex") != 1
@@ -1447,7 +1448,7 @@ Begin Function {{}}
         return
     endif
     ; ours if it's the value this script set last (aux COPcv), or a vanilla / pre-Agility CoreOut value
-    if eval fBase == (player.AuxVarGetFlt "COPcv") || fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72
+    if eval fBase == (player.AuxVarGetFlt "COPcv") || fBase == 100 || fBase == 85 || fBase == 75 || fBase == 103 || fBase == 97 || fBase == 88 || fBase == 82 || fBase == 78 || fBase == 72 || fBase == 80 || fBase == 83 || fBase == 77
         player.SetAV SpeedMult fWant
         player.AuxVarSetFlt "COPcv" fWant
         ; speed is only recalculated when the inventory changes
@@ -2351,18 +2352,19 @@ VAR_DECL = re.compile(r"^(\s*(?:ref|int|short|long|float|string_var|array_var)\s
 
 
 def long_names(text):
-    """Rename every two-letter local variable (rS -> rSv). Two-letter names can match a console command's short
+    """Rename every two-letter local variable (rS -> rSLoc). Two-letter names can match a console command's short
     name (rW, rS, fW...), and then the whole script fails to compile with no useful error: seven CoreOut scripts
-    did that until 1.1 (CleanWater, CleanZone, Needs, SickAway, TrapHit). Strings and comments are left alone."""
+    did that until 1.1 (CleanWater, CleanZone, Needs, SickAway, TrapHit); a one-letter suffix can still
+    spell a command (iNv), so the suffix is "Loc". Strings and comments are left alone."""
     short = set(m.group(2) for m in VAR_DECL.finditer(text))
     if not short:
         return text
     taken = set(re.findall(r"\b\w+\b", text))
     names = {}
     for v in short:
-        n = v + "v"
+        n = v + "Loc"                       # not "v": iN + v = "iNv", and that failed too (2026-12-09)
         while n in taken:
-            n += "v"
+            n += "x"
         names[v] = n
     word = re.compile(r"\b(" + "|".join(map(re.escape, sorted(short))) + r")\b")
     out = []
