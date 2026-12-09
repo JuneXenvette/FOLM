@@ -1396,24 +1396,13 @@ Begin Function {{}}
         return
     endif
     PlayerREF.AuxVarSetFlt "*CODead" 1
-    if eval (Call (CompileScript "CoreOut\\DeathAsk.gek")) == 0
-        return              ; the prompt didn't compile: leave the game's own death and reload alone
-    endif
-    let rI := GetFormFromMod {DEATH_IMOD}
-    ApplyImageSpaceModifier rI
-    SetUIFloat "HUDMainMenu/visible" 0
-    SetNumericGameSetting "fPlayerDeathReloadTime" {DEATH_FALLBACK}
+    ; The "reload your save" prompt is off (2026-12-09): EssentialDeathReload won't precompile in a UDF, so the game's
+    ; own death and reload stay. To come back with a prompt that compiles.
 End
 """
 
-# EssentialDeathReload has the game's own message-box parser; Death.gek failed to precompile in 1.0-1.1 and this
-# is the likely line. On its own it can fail alone: Death.gek then sees 0 and changes nothing (user's test, 2026-12-09).
-UDF["DeathAsk.gek"] = f"""; Death.gek's prompt: one button that opens the load-last-save screen. Returns 1 once it has asked.
-Begin Function {{}}
-    EssentialDeathReload "{DEATH_TEXT}"
-    SetFunctionValue 1
-End
-"""
+# The death prompt (DeathAsk.gek, EssentialDeathReload) is gone until it has a way that compiles: it failed to precompile
+# in every test, and Death.gek's call to it logged an error on each death (2026-12-09).
 
 UDF["DeathReset.gek"] = f"""; Every load: after a death screen (aux *CODead, kept through loads in one game session), take the black and
 ; the hidden HUD back off.
