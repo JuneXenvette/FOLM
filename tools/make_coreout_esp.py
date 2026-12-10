@@ -45,6 +45,8 @@ same plugin with only FalloutNV.esm and its DLCs as masters, so it loads without
 (the low 24 bits), so CoreOut's scripts work with either. What only exists in TTW's masters is left out.
 NVForever build (2026-12-09, --nvf, with or without --nv-only): adds two hidden perks, CONvfXP (every XP gain x2.3)
 and CONvfSkillPoints (skill points x0.5), for the two Stewie's Tweaks rules NVForever doesn't take from a mod's INI.
+With TTW it also skips TTW's start question and always takes the Mojave start (2026-12-10: TTW's Capital Wasteland
+side doesn't run in NVForever yet).
 usage: make_coreout_esp.py [--nvf] [--test-stock] FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
        make_coreout_esp.py [--nvf] [--test-stock] --nv-only FALLOUTNV_ESM OUTPUT_ESP
 """
@@ -377,6 +379,8 @@ def build(nv_path, ttw_path, dst):
     sick = sickness(win)
     start_scpt, start_qust = char_creation(win)
     scpt = scpt + start_scpt
+    if NVF and not NV_ONLY:
+        scpt = scpt + [mojave_start(win)]
     del win
     eggs = easter_eggs(src)
     g = next(x for x in groups if x.label == b"GLOB")
@@ -603,6 +607,41 @@ def _local_index(subs, name):
 
 def _identity(r, own, what):
     assert own == list(range(len(own))), f"{what} {r.form_id:08X}: copy needs form id remapping"
+
+
+# TTW's start question on NVForever (user, 2026-12-10): TTW's Capital Wasteland side won't run in NVForever until it
+# is finished, so the NVForever build with TTW always takes TTW's own Mojave start (Doc Mitchell's house, 2281, the
+# radio): TTWStartScript's ShowMessage TTWStartMessage is taken out and its answer set to 1 ("Start in Mojave
+# Wasteland"). The xNVSE build still asks: the Capital Wasteland works there.
+TTW_START_SCRIPT, MOJAVE_BUTTON = "TTWStartScript", 1
+GET_BUTTON_PRESSED = 0x101F
+
+
+def mojave_start(win):
+    """NVForever + TTW: TTW's start script without its question, always the Mojave start. -> SCPT"""
+    hits = [fid for fid, (r, own) in win.items() if r.type == b"SCPT" and edid(r) == TTW_START_SCRIPT]
+    assert len(hits) == 1, f"{TTW_START_SCRIPT}: {len(hits)}"
+    r, own = win[hits[0]]
+    _identity(r, own, TTW_START_SCRIPT)
+    c, subs = copy(r)
+    stmts = sc.parse(next(s.data for s in subs if s.type == b"SCDA"))
+    asks = [i for i, s in enumerate(stmts) if s.op == SHOW_MESSAGE]
+    assert len(asks) == 1, f"{TTW_START_SCRIPT}: {len(asks)} messages"
+    button = _local_index(subs, "iButton")
+    answer = [i for i, s in enumerate(stmts) if s.op == sc.SET
+              and s.data[:3] == b"s" + struct.pack("<H", button) and struct.pack("<H", GET_BUTTON_PRESSED) in s.data]
+    assert len(answer) == 1, f"{TTW_START_SCRIPT}: {len(answer)} GetButtonPressed"
+    expr = f" {MOJAVE_BUTTON}".encode()
+    stmts[answer[0]] = sc.Statement(sc.SET, b"s" + struct.pack("<HH", button, len(expr)) + expr)
+    del stmts[asks[0]]
+    subs = _script_subs(subs, stmts, text=lambda t: re.sub(
+        r"(?i)set\s+iButton\s+to\s+GetButtonPressed",
+        f"set iButton to {MOJAVE_BUTTON}   ; CoreOut (NVForever): always the Mojave start", re.sub(
+            r"(?im)^\s*ShowMessage\s+TTWStartMessage[^\r\n]*\r?\n", "", t, count=1), count=1))
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    print("TTW start: no question, always the Mojave start (NVForever)")
+    return c
 
 
 def char_creation(win):
@@ -1422,6 +1461,14 @@ def check(dst):
             assert budgets == [GRIM_SPECIAL_BUDGET, SPECIAL_BUDGET], (hex(fid), budgets)
         if fid in TAG_SCRIPTS:
             assert [struct.unpack_from("<i", s.data, 3)[0] for s in stmts if s.op == SET_TAG_SKILLS] == [TAG_SKILLS]
+    ttw_start = [r for r in by[b"SCPT"] if edid(r) == TTW_START_SCRIPT]
+    assert len(ttw_start) == (1 if NVF and not NV_ONLY else 0), len(ttw_start)
+    for r in ttw_start:                       # NVForever: no start question, the Mojave start
+        stmts = sc.parse(next(s.data for s in r.subrecords if s.type == b"SCDA"))
+        schr = next(s.data for s in r.subrecords if s.type == b"SCHR")
+        assert struct.unpack_from("<I", schr, 8)[0] == sum(len(x.to_bytes()) for x in stmts)
+        assert not any(x.op == SHOW_MESSAGE for x in stmts)
+        assert not any(struct.pack("<H", GET_BUTTON_PRESSED) in x.data for x in stmts)
     assert [r.form_id for r in by[b"QUST"]] == [VCG01]
     assert [next(x.data for x in r.subrecords if x.type == b"DATA") for r in by[b"GMST"]] == [z(STR_REQ_LABEL)]
     assert any(r.form_id == ID["COPerkPointBook"] for r in by[b"ALCH"])
