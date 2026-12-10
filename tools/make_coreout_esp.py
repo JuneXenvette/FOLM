@@ -6,6 +6,8 @@ What's in it:
   start both show it) asks "Core or Grim" instead of "Hardcore yes or no". Button 0 (was No) is Core, button 1 (was
   Yes) is Grim. CoreOut's scripts read the answer and keep Hardcore on. The prompt's own script shows the box only
   while it's unanswered (CoreOut asks early; Doc Mitchell's door and TTW's Vault 101 exit used to ask again).
+- Perk Point Book (COPerkPointBook): one extra perk pick when read (CoreOut's scripts); --test-stock puts 150 in
+  Chet's shop at 1 cap each, for testing. The item card's "Strength Req." label reads "STR" (GMST sInventoryStrReq).
 - Character creation (2026-12-09): the S.P.E.C.I.A.L. menus (Vit-o-Matic, "You're SPECIAL!" book, TTW's Vault 101
   exit) get a budget of 26 instead of 40 on Grim (COPreset global), where every stat starts at 3. The tag menus
   (Doc Mitchell's, TTW's Vault 101 exit, Old World Blues' re-spec) ask for 4 skills; the Tag! perk is cut.
@@ -43,8 +45,8 @@ same plugin with only FalloutNV.esm and its DLCs as masters, so it loads without
 (the low 24 bits), so CoreOut's scripts work with either. What only exists in TTW's masters is left out.
 NVForever build (2026-12-09, --nvf, with or without --nv-only): adds two hidden perks, CONvfXP (every XP gain x2.3)
 and CONvfSkillPoints (skill points x0.5), for the two Stewie's Tweaks rules NVForever doesn't take from a mod's INI.
-usage: make_coreout_esp.py [--nvf] FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
-       make_coreout_esp.py [--nvf] --nv-only FALLOUTNV_ESM OUTPUT_ESP
+usage: make_coreout_esp.py [--nvf] [--test-stock] FALLOUTNV_ESM TALEOFTWOWASTELANDS_ESM OUTPUT_ESP
+       make_coreout_esp.py [--nvf] [--test-stock] --nv-only FALLOUTNV_ESM OUTPUT_ESP
 """
 
 import os
@@ -106,7 +108,11 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "CORecipeVendWater", "CORecipeVendAntibiotics",
      "COSickDrinkSpells", "COCleanCells", "COCleanWorlds", "COCleanMarkers",
      # easter eggs (docs/mods/easter-eggs.md, 2026-12-05)
-     "COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor", "COMailRumorInfo"])}
+     "COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor", "COMailRumorInfo",
+     # Perk Point book (perk-rework.md; user, 2026-12-09)
+     "COPerkPointBook",
+     # the item card's "Strength Req." label (user, 2026-12-09: mushed into its number)
+     "COStrReqLabel"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -274,7 +280,7 @@ def nvf_perks(quest_xp, skill_mult):
 
 
 def build(nv_path, ttw_path, dst):
-    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS}
+    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS, VENDOR_CHET}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
     if ttw_path:
         ttw_masters = read_masters(ttw_path)
@@ -291,6 +297,10 @@ def build(nv_path, ttw_path, dst):
         sys.exit(f"not in {nv_path}: {sorted(hex(m) for m in missing)}")
 
     groups = []
+    g = Group(b"GMST", 0, 0, 0, 0, 0)          # game settings come first; a plugin's GMST replaces the setting by name
+    g.children.append(rec(b"GMST", ID["COStrReqLabel"], [Subrecord(b"EDID", z("sInventoryStrReq")),
+                                                          Subrecord(b"DATA", z(STR_REQ_LABEL))]))
+    groups.append(g)
     g = Group(b"GLOB", 0, 0, 0, 0, 0)
     g.children += [glob("COPreset"), glob("CONoSex")]
     groups.append(g)
@@ -353,6 +363,9 @@ def build(nv_path, ttw_path, dst):
 
     scpt, perk, chal, cont, lists, win = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
     book = perk_book(src[MAGAZINE])
+    books = [book, point_book(src[MAGAZINE])]
+    if TEST_STOCK:
+        cont = cont + [chet_test_stock(src[VENDOR_CHET])]
     perk = perk + strength_perks() + [heavy_armor_perk()]
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
@@ -367,7 +380,7 @@ def build(nv_path, ttw_path, dst):
     g.children += sick["SPEL"]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
-                             (b"ALCH", [book] + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"], b"ALCH"),
+                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"], b"ALCH"),
                              (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
         g = Group(typ, 0, 0, 0, 0, 0)
@@ -914,6 +927,46 @@ def perk_book(mag):
     return r
 
 
+# Perk Point book (perk-rework.md "Perk Point books", user idea 2026-11-29; built 2026-12-09): reading one opens the
+# perk window for one extra pick (CoreOut's PointBook.gek, ShowOff's ShowPerkMenu). Where they drop is not decided
+# yet; the --test-stock build puts 150 in Chet's shop in Goodsprings at 1 cap each, for testing (user, 2026-12-09).
+STR_REQ_LABEL = "STR"                          # "Strength Req." ran into its number on the item card (user, 2026-12-09)
+POINT_BOOK_NAME = "Perk Point Book"
+POINT_BOOK_VALUE = 25000                       # perk books 25k-50k caps (user, 2026-11-29)
+VENDOR_CHET = 0x104C7B                         # VendorContainerChet, FalloutNV.esm
+TEST_STOCK = False
+TEST_STOCK_COUNT = 150
+
+
+def point_book(mag):
+    r, subs = copy(mag, ID["COPerkPointBook"])
+    keep = []
+    for s in subs:
+        if s.type in (b"EFID", b"EFIT", b"CTDA"):
+            continue
+        if s.type == b"EDID":
+            s = Subrecord(b"EDID", z("COPerkPointBook"))
+        elif s.type == b"FULL":
+            s = Subrecord(b"FULL", z(POINT_BOOK_NAME))
+        elif s.type == b"ENIT":
+            d = bytearray(s.data)
+            struct.pack_into("<i", d, 0, 1 if TEST_STOCK else POINT_BOOK_VALUE)
+            s = Subrecord(b"ENIT", bytes(d))
+        keep.append(s)
+    r.raw = build_subrecords(keep)
+    r._subs = None
+    return r
+
+
+def chet_test_stock(chet):
+    c, subs = copy(chet)
+    at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
+    subs[at:at] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["COPerkPointBook"], TEST_STOCK_COUNT))]
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    return c
+
+
 # ---- Endurance section: sickness (docs/mods/special-sections.md, decision b, numbers confirmed 2026-11-30) ----
 # Records only; the rolls, stages and cures are CoreOut's scripts (make_coreout.py, Sick*.gek).
 RED_END, RED_PER, RED_AP = 0x032DE6, 0x032DE3, 0x035F08     # ReduceEndurance, ReducePerception, ReduceActionPoints
@@ -1315,6 +1368,8 @@ def check(dst):
         if fid in TAG_SCRIPTS:
             assert [struct.unpack_from("<i", s.data, 3)[0] for s in stmts if s.op == SET_TAG_SKILLS] == [TAG_SKILLS]
     assert [r.form_id for r in by[b"QUST"]] == [VCG01]
+    assert [next(x.data for x in r.subrecords if x.type == b"DATA") for r in by[b"GMST"]] == [z(STR_REQ_LABEL)]
+    assert any(r.form_id == ID["COPerkPointBook"] for r in by[b"ALCH"])
     mesg = by[b"MESG"][0]
     assert mesg.form_id == PROMPT
     assert [s.data for s in mesg.subrecords if s.type == b"ITXT"] == [z(b) for b in BUTTONS]
@@ -1324,6 +1379,9 @@ def check(dst):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--test-stock" in args:            # testing only: 150 Perk Point books in Chet's shop, 1 cap each
+        args.remove("--test-stock")
+        TEST_STOCK = True
     if "--nvf" in args:                   # the NVForever build: either game (docs/mods/coreout-nvforever.md)
         args.remove("--nvf")
         use_nvf()

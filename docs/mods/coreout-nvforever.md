@@ -256,7 +256,7 @@ Totals: 147 works, 36 needs, 39 unknown, 6 off in the Courier profile (not moved
 | 101 | Two Wastelands Redesigned 1.4 | works | plugin and files |
 | 102 | Waster Scarf Fixed 2.0 | works | plugin and files |
 | 103 | Revealing Scarf Voice Fix | works | plugin and files |
-| 104 | Readius NV 1.1 | works | plugin and files |
+| 104 | Readius NV 1.1 | works (size option ignored) | plugin and files; its Tiny..Huge options set fPipboy1stPersonFOV, which NVForever 0.9.1 doesn't read (fixed at 47, Readius's smallest), so the Pip-Boy sits far away on every setting |
 | 105 | Enhanced Movement | works | plugin and files |
 | 106 | Restored Physics Sounds 2.0 | works | plugin and files |
 | 107 | Freeside Lights Imposter | works | plugin and files |

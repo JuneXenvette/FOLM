@@ -135,6 +135,7 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFrom
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4B1")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "135689")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\PerkBook.gek") 1 (GetFormFromMod "CoreOut.esp" "000808")
+SetOnUseAidItemEventHandler (CompileScript "CoreOut\PointBook.gek") 1 (GetFormFromMod "CoreOut.esp" "{pointbook}")
 SetOnHitEventHandler (CompileScript "CoreOut\TrapHit.gek") 1 PlayerREF
 SetOnHealthDamageEventHandler (CompileScript "CoreOut\TrapDmg.gek") 1 PlayerREF
 Call (CompileScript "CoreOut\SickReg.gek")
@@ -145,7 +146,8 @@ SetGameMainLoopCallback (CompileScript "CoreOut\Mail.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Winter.gek") 1 300 1
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\Package.gek") 1 (GetFormFromMod "CoreOut.esp" "{pkg}")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\Purify.gek") 1 (GetFormFromMod "CoreOut.esp" "{pur}")
-""".replace("{pkg}", f"{esp.ID['COMailPackage'] & 0xFFFFFF:06X}").replace("{pur}", f"{esp.ID['COWaterPurifier'] & 0xFFFFFF:06X}")
+""".replace("{pkg}", f"{esp.ID['COMailPackage'] & 0xFFFFFF:06X}").replace("{pur}", f"{esp.ID['COWaterPurifier'] & 0xFFFFFF:06X}").replace(
+    "{pointbook}", f"{esp.ID['COPerkPointBook'] & 0xFFFFFF:06X}")
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
 Call (CompileScript "CoreOut\DeathReset.gek")
@@ -833,6 +835,26 @@ Begin Function {rItem}
     endif
     player.AddPerk rPerk
     MessageEx "You read %n. You learned %n." rItem rPerk
+End
+"""
+
+UDF["PointBook.gek"] = """; JIP: a Perk Point Book was read (perk-rework.md; built 2026-12-09): one extra perk pick, in the level-up
+; perk window (ShowOff's ShowPerkMenu). Intelligence 4 or lower can't read it, like every book in CoreOut. With nothing
+; left to pick (or the window can't open), the book is handed back.
+ref rItem
+int iShown
+
+Begin Function {rItem}
+    if eval (player.GetAV Intelligence) <= 4
+        player.AddItem rItem 1 1
+        MessageEx "The words swim on the page. You can't make sense of it."
+        return
+    endif
+    let iShown := ShowPerkMenu 1
+    if iShown == 0
+        player.AddItem rItem 1 1
+        MessageEx "There's nothing in this book you can use right now."
+    endif
 End
 """
 

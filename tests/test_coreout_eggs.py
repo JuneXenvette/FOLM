@@ -22,9 +22,11 @@ def src_rec(typ, fid, *subs):
 class Records(unittest.TestCase):
     def test_ids_only_added_at_the_end(self):
         names = list(esp.ID)
-        self.assertEqual(names[-5:], ["COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor",
-                                      "COMailRumorInfo"])
-        self.assertEqual(names.index("COCleanMarkers"), len(names) - 6)   # older ids keep their numbers
+        eggs = names.index("COMailPackage")
+        self.assertEqual(names[eggs:eggs + 5], ["COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor",
+                                                "COMailRumorInfo"])
+        self.assertEqual(names.index("COCleanMarkers"), eggs - 1)   # older ids keep their numbers
+        self.assertEqual(names[eggs + 5:], ["COPerkPointBook", "COStrReqLabel"])   # newer ones only after them
 
     def test_items(self):
         mag = src_rec(b"ALCH", esp.MAGAZINE, (b"EDID", b"Mag\0"), (b"OBND", b"\0" * 12), (b"FULL", b"Mag\0"),

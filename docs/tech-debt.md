@@ -9,7 +9,10 @@ to "Paid off" with a line on what changed. (Problems *other* managers have are i
 
 ### FOLM bugs
 
-None open (2026-12-06). New ones go here.
+- **A removed mod's plugins stay in NVForever's plugins.txt** (2026-12-09): `nvforever.write_plugins` keeps lines
+  it doesn't manage (the launcher's own mods), and once a mod is removed from the profile its plugins aren't
+  "managed" any more, so they stay ticked with no file behind them. Seen removing Canvas Backpacks; the two lines
+  were taken out by hand. Fix: remember which plugins FOLM wrote last time and drop those that left the profile.
 
 ### Speed with big mod setups
 Found November 2026: with TTW plus a full generated LOD (about 120,000 mod files), every refresh of the
