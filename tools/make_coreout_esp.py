@@ -416,6 +416,9 @@ CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03P
 CUT_PERKS |= {"DaddysBoy", "DaddysGirl"}
 # Tag! leaves too: every character tags 4 skills at creation instead (perk-rework.md; user, 2026-12-09)
 CUT_PERKS |= {"Tag"}
+# Intense Training leaves too: S.P.E.C.I.A.L. books (placed drops and quest rewards) are the way to raise a stat
+# (user, 2026-12-10)
+CUT_PERKS |= {"IntenseTraining"}
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
