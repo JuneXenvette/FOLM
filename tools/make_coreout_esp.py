@@ -7,7 +7,7 @@ What's in it:
   Yes) is Grim. CoreOut's scripts read the answer and keep Hardcore on. The prompt's own script shows the box only
   while it's unanswered (CoreOut asks early; Doc Mitchell's door and TTW's Vault 101 exit used to ask again).
 - Perk Point Book (COPerkPointBook): one extra perk pick when read (CoreOut's scripts); --test-stock puts 150 in
-  Chet's shop at 1 cap each, for testing, with 10 Daddy's Lessons, Vol. 1 (TTW builds). The item card's "Strength Req." label reads "STR" (GMST sInventoryStrReq).
+  Chet's shop at 1 cap each, for testing, with 10 Daddy's Lessons, Vol. 1 (TTW builds), and Chet repairs at skill 100. The item card's "Strength Req." label reads "STR" (GMST sInventoryStrReq).
 - Character creation (2026-12-09): the S.P.E.C.I.A.L. menus (Vit-o-Matic, "You're SPECIAL!" book, TTW's Vault 101
   exit) get a budget of 26 instead of 40 on Grim (COPreset global), where every stat starts at 3. The tag menus
   (Doc Mitchell's, TTW's Vault 101 exit, Old World Blues' re-spec) ask for 4 skills; the Tag! perk is cut.
@@ -112,7 +112,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # Perk Point book (perk-rework.md; user, 2026-12-09)
      "COPerkPointBook",
      # the item card's "Strength Req." label (user, 2026-12-09: mushed into its number)
-     "COStrReqLabel"])}
+     "COStrReqLabel",
+     # test build only (--test-stock): Chet repairs (user, 2026-12-09)
+     "COChetRepair", "COChetRepairInfo"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -280,7 +282,7 @@ def nvf_perks(quest_xp, skill_mult):
 
 
 def build(nv_path, ttw_path, dst):
-    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS, VENDOR_CHET}
+    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS, VENDOR_CHET, GS_CHET}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
     if ttw_path:
         ttw_masters = read_masters(ttw_path)
@@ -364,8 +366,11 @@ def build(nv_path, ttw_path, dst):
     scpt, perk, chal, cont, lists, win = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
     book = perk_book(src[MAGAZINE])
     books = [book, point_book(src[MAGAZINE])]
+    npcs, repair_dial = [], []
     if TEST_STOCK:
         cont = cont + [chet_test_stock(src[VENDOR_CHET])]
+        chet, repair_dial = chet_repairs(src[GS_CHET])
+        npcs = [chet]
     perk = perk + strength_perks() + [heavy_armor_perk()]
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
@@ -380,9 +385,11 @@ def build(nv_path, ttw_path, dst):
     g.children += sick["SPEL"]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
-                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"], b"ALCH"),
+                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
                              (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
+        if not recs and typ == b"NPC_":       # only the test build changes an NPC
+            continue
         g = Group(typ, 0, 0, 0, 0, 0)
         g.children += recs
         at = next(i for i, x in enumerate(groups) if x.label == after) + 1
@@ -960,6 +967,48 @@ def point_book(mag):
     return r
 
 
+# Chet repairs at skill 100 in the --test-stock build (user, 2026-12-09): a top-level line in Goodsprings' dialogue
+# quest that opens the repair menu (the end script is vanilla Raul's, "ShowRepairMenu"), and his NPC record with
+# skills stored instead of auto-calculated, Repair 100, and the Repair service flag.
+GS_CHET, GS_DIALOGUE = 0x104C78, 0x104C66      # GSChet, VFreeformGoodsprings (his lines' quest)
+REPAIR_PROMPT = "Can you fix up some of my gear?"
+REPAIR_REPLY = "Sure. Bring it here, I'll have it good as new. For a price."
+AUTO_CALC, SERVICE_REPAIR, SKILL_REPAIR = 0x10, 0x20000, 7
+SHOW_REPAIR_MENU = 0x117A
+
+
+def chet_repairs(npc):
+    c, subs = copy(npc)
+    for i, s in enumerate(subs):
+        d = bytearray(s.data)
+        if s.type == b"ACBS":
+            struct.pack_into("<I", d, 0, struct.unpack_from("<I", d)[0] & ~AUTO_CALC)
+        elif s.type == b"AIDT":
+            struct.pack_into("<I", d, 8, struct.unpack_from("<I", d, 8)[0] | SERVICE_REPAIR)
+        elif s.type == b"DNAM":
+            d[SKILL_REPAIR] = 100
+        subs[i] = Subrecord(s.type, bytes(d))
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    dial = rec(b"DIAL", ID["COChetRepair"],
+               [Subrecord(b"EDID", z("COChetRepair")), Subrecord(b"QSTI", struct.pack("<I", GS_DIALOGUE)),
+                Subrecord(b"FULL", z(REPAIR_PROMPT)), Subrecord(b"PNAM", struct.pack("<f", 50.0)),
+                Subrecord(b"DATA", bytes([0, 2]))])                 # topic, top-level
+    empty_script = Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 0, 0, 0, 1))
+    info = rec(b"INFO", ID["COChetRepairInfo"],
+               [Subrecord(b"DATA", bytes(4)), Subrecord(b"QSTI", struct.pack("<I", GS_DIALOGUE)),
+                Subrecord(b"PNAM", struct.pack("<I", 0)),
+                Subrecord(b"TRDT", struct.pack("<IiI4sIB3s", 0, 50, 0, b"\1\0\0\0", 0, 1, b"\0\0\0")),
+                Subrecord(b"NAM1", z(REPAIR_REPLY)), Subrecord(b"NAM2", b"\0"), Subrecord(b"NAM3", b"\0"),
+                cond(GET_IS_ID, 1, GS_CHET), empty_script, Subrecord(b"NEXT", b""),
+                Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 4, 0, 0, 1)),
+                Subrecord(b"SCDA", struct.pack("<HH", SHOW_REPAIR_MENU, 0)),
+                Subrecord(b"SCTX", b"ShowRepairMenu")])
+    topic = Group(struct.pack("<I", ID["COChetRepair"]), 7, 0, 0, 0, 0)
+    topic.children.append(info)
+    return c, [dial, topic]
+
+
 def chet_test_stock(chet):
     c, subs = copy(chet)
     at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
@@ -1335,8 +1384,10 @@ def check(dst):
     boil = by[b"RCPE"][0].subrecords
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
     info = {r.form_id: r for r in by[b"INFO"]}
-    assert set(info) == {ID["COSickCureInfo"], ID["COMailRumorInfo"]}, info
-    assert {r.form_id for r in by[b"DIAL"]} == {ID["COSickCure"], NASH_NEWS}
+    test = {ID["COChetRepairInfo"]} if TEST_STOCK else set()
+    assert set(info) == {ID["COSickCureInfo"], ID["COMailRumorInfo"]} | test, info
+    assert {r.form_id for r in by[b"DIAL"]} == {ID["COSickCure"], NASH_NEWS} | ({ID["COChetRepair"]} if TEST_STOCK else set())
+    assert len(by.get(b"NPC_", [])) == (1 if TEST_STOCK else 0)
     assert sum(1 for s in info[ID["COSickCureInfo"]].subrecords if s.type == b"CTDA") == len(DOCTORS) + 2
     assert sum(1 for s in info[ID["COMailRumorInfo"]].subrecords if s.type == b"CTDA") == 2
     assert all(any(s.type == b"CNTO" and struct.unpack_from("<I", s.data)[0] == ID["COAntibiotics"]
