@@ -467,3 +467,14 @@ written its settings file, every switch is in it, defaults included, so `tweak-d
 ## S.P.E.C.I.A.L. book (next)
 One book; reading it asks which stat gets +1 (up to 10). Only at the 14 approved spots and rewards. The test build
 (--test-stock) gives Chet 14 of them (user, 2026-12-10).
+
+## Ours to fix, not NVForever's (user, 2026-12-10)
+Taken off the upstream bug list (docs/nvforever/bug-list.md) because they come from CoreOut's own design:
+- **Compass by Perception:** NVForever's compass takes iMapMarkerVisibleDistance from the plugins and has no
+  quest-marker or people switches a mod INI can reach. CoreOut finds its own way (for now: the NVF build's GMST and
+  FOLM-set NVForever switches).
+- **Companions in Hardcore:** CoreOut detects that a teammate isn't essential on NVForever and makes it essential
+  itself, without relying on NVForever's Hardcore Tweaks switch.
+- **Pip-Boy Perks page** (shaded half, text cut off): the user says the earlier description was wrong. It may be a
+  Readius problem, which we fix in our Readius patch.
+- **Vanilla UI Plus overlap:** a CoreOut patcher item, as decided on 2026-12-09.

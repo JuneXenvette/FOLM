@@ -7,17 +7,15 @@ Upstream: LootJunkieAzza/NVForever. Source checked at main 02c498d (our copy:
 and one pull request per fix, each with a test, the way upstream's own PRs do. Nothing is posted without the user's
 OK. Same order as below: the save bug first.
 
+**Only general NVForever bugs go here (user, 2026-12-10):** anything that comes from our own design (CoreOut's
+compass rules, companions, our UI and Pip-Boy patches) is fixed on our side and kept out of the upstream report.
+Those are in [../mods/coreout-nvforever.md](../mods/coreout-nvforever.md).
+
 | # | Bug | Seen | Where | Fix |
 |---|-----|------|-------|-----|
 | 1 | A NaN script float makes the save unloadable | 2026-12-10, Save 5 on | `crates/fnv-script/src/vm.rs:25` `Value::Num(f64)` | Write non-finite floats as text and read them back |
 | 2 | NVForever.ini undoes the mods' Tweaks INIs | 2026-12-10 | `engine/nvf-play/src/settings.rs` `store_now`, `apply_stored` | Keep only the switches the player changed |
-| 3 | The compass ignores SetNumericGameSetting iMapMarkerVisibleDistance | 2026-12-10 | `engine/nvf-play/src/compass.rs:447` `marker_range` | Read the setting at run time |
-| 4 | SetUIFloat on the HUD compass groups does nothing | 2026-12-10 | `engine/nvf-play/src/compass.rs` (no tile lookup) | Honour the groups' `visible` |
-| 5 | The modular INIs can't set quest marker reach | 2026-12-10 | `crates/fnv-game/src/stewie_inis.rs` | Map `bDistanceBasedQuestMarkerVisibilty` and `fMaxExteriorQuestMarkerDistance` |
-| 6 | Plugins in `--mod-layer` folders are skipped | 2026-12-09 | see [issue-mod-layer-plugins.md](issue-mod-layer-plugins.md) | there |
-| 7 | Pip-Boy (Readius) Perks page: dark diagonal shade, perk text cut off | 2026-12-10 | Pip-Boy screen drawing | to find |
-| 8 | Vanilla UI Plus: "Weight" label over its numbers, squashed Pip-Boy text | 2026-12-09 | tile layout | to find |
-| 9 | Hardcore teammates are not essential without the tweak | 2026-12-10 | `crates/fnv-game/src/unconscious.rs` | Check against the decompilation |
+| 3 | Plugins in `--mod-layer` folders are skipped | 2026-12-09 | see [issue-mod-layer-plugins.md](issue-mod-layer-plugins.md) | there |
 
 ## 1. A NaN script float makes the save unloadable
 The full write-up is [issue-save-nan.md](issue-save-nan.md). MCM 1.5.1's `MCMScaleScript` does
@@ -41,34 +39,6 @@ NVForever.ini switch on top. `store_now` writes every switch, defaults included.
 let a mod INI win over a default.
 
 **Test:** with an INI written at defaults, a modular INI's `bDisableFastTravel=1` still applies.
-
-## 3. The compass ignores iMapMarkerVisibleDistance set at run time
-`marker_range` reads `forms.setting_f32("iMapMarkerVisibleDistance")`, the plugins' value. A script's
-`SetNumericGameSetting` (CoreOut's Compass.gek: places by Perception) never reaches the compass.
-
-**Fix:** read the game's live setting table, the one `SetNumericGameSetting`/`GetNumericGameSetting` use.
-
-**Test:** SetNumericGameSetting to 0 leaves no places on the compass.
-
-## 4. SetUIFloat on the HUD compass groups does nothing
-Compass.gek hides `HUDMainMenu/HitPoints/compass_window/compass_icon_group:0`, `compass_icon_group:1` and
-`compass_npc_icon_group` through `visible`. NVForever draws its own compass and never looks at those tiles. In the
-original these are the documented way to hide places, quest markers and people.
-
-**Fix:** before drawing each kind of mark, check the matching tile's `visible` (0 hides it).
-
-## 5. The modular INIs can't set quest marker reach
-`quest_marker_reach` exists (NVForever.ini `tweak-quest-marker-reach`), but `stewie_inis.rs` maps neither
-`[Quest Marker] bDistanceBasedQuestMarkerVisibilty` nor `fMaxExteriorQuestMarkerDistance`.
-
-**Fix:** add both (`bool_tweak!`/float), and add a test next to the others.
-
-## 7–9. Still to look into
-- **7. Perks page:** shown in the user's 2026-12-10 screenshot: half the Readius screen is shaded on a diagonal, and
-  Night Person's text runs off the bottom.
-- **8. Vanilla UI Plus overlap:** CoreOut's patcher works around it on our side for now.
-- **9. Hardcore teammates:** NVForever makes a Hardcore teammate killable unless `hardcore_essential_companions` is
-  on. Check the decompilation, which says flagged teammates stay essential, before calling this a bug.
 
 ## Our side until these land
 - Our NVForever.ini fixes are made by hand, with a backup in ~/FOLM-personal: no fast travel, no enemies, repair any
