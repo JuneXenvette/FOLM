@@ -382,6 +382,15 @@ Totals: 147 works, 36 needs, 39 unknown, 6 off in the Courier profile (not moved
 | 227 | TTW Loading Screens Fix (FOLM personal) | works | loose files / archives |
 | 228 | Roberts Male Hands Fix (FOLM personal) | works | loose files / archives |
 
+## Fallout 3 content on NVForever (decided 2026-12-10)
+
+TTW's Capital Wasteland side isn't expected to work in NVForever until NVForever is complete. So the NVForever
+build of CoreOut brings the Fallout 3 content it uses into the Mojave: perks, guns, clothing, uniques, NPCs and the
+like. Player homes and locations stay out: they belong to the Capital Wasteland. Fallout 3 and TTW stay required,
+because the models, textures and sounds come from the player's own install; CoreOut ships its own records only,
+never Fallout 3's files. Where each item turns up in the Mojave follows docs/mods/fo3-weapons-in-nv.md (merchants,
+schematics, Wild Wasteland).
+
 ## CoreOut on NVForever: the gaps, and the NVForever build (2026-12-09)
 
 Every command, event and function CoreOut 1.1 calls exists in NVForever v0.9.1: `fnvtool ext report` and
