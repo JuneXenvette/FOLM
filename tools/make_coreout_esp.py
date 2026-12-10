@@ -423,9 +423,9 @@ CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03P
 CUT_PERKS |= {"DaddysBoy", "DaddysGirl"}
 # Tag! leaves too: every character tags 4 skills at creation instead (perk-rework.md; user, 2026-12-09)
 CUT_PERKS |= {"Tag"}
-# Intense Training leaves too: S.P.E.C.I.A.L. books (placed drops and quest rewards) are the way to raise a stat
-# (user, 2026-12-10)
-CUT_PERKS |= {"IntenseTraining"}
+# Intense Training stays, at 5 ranks instead of 10: S.P.E.C.I.A.L. books (placed drops and quest rewards) are the
+# rest of the way to raise a stat (user, 2026-12-10; it was cut for a few hours that day)
+INTENSE_TRAINING_RANKS = 5
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -528,6 +528,15 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs)
             c._subs = None
             perk.append(c)
+        elif r.type == b"PERK" and edid(r) == "IntenseTraining":
+            c, subs = copy(r, fid)
+            i = next(i for i, s in enumerate(subs) if s.type == b"DATA")
+            d = bytearray(subs[i].data)
+            d[2] = INTENSE_TRAINING_RANKS      # DATA: trait, min level, ranks, playable, hidden
+            subs[i] = Subrecord(b"DATA", bytes(d))
+            c.raw = build_subrecords(subs)
+            c._subs = None
+            perk.append(c)
         elif r.type == b"PERK" and edid(r) == "Comprehension":
             c, subs = copy(r, fid)
             i = next(i for i, s in enumerate(subs) if s.type == b"EPFD")
@@ -547,14 +556,15 @@ def perk_pass(data_dir):
         cont = [c]
 
     assert sum(edid(r) == "Comprehension" for r in perk) == 1, "Comprehension not found"
-    found = {edid(r) for r in perk} - {"Comprehension"}
+    assert sum(edid(r) == "IntenseTraining" for r in perk) == 1, "Intense Training not found"
+    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining"}
     if NV_ONLY:                               # Fallout 3's perks aren't there to cut
         print(f"New Vegas only: not in these masters, left out: {sorted(CUT_PERKS - found)}")
         found |= CUT_PERKS - found
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
-          f"cut {len(perk) - 1} perks, {len(chal)} challenges re-pointed")
+          f"cut {len(perk) - 2} perks, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
     traps = trap_lists(win)

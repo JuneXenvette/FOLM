@@ -430,7 +430,7 @@ Still open: the compass test in game (quest markers at Perception 8, map markers
 
 - **Repair by skill:** Repair 50 or below needs a workbench; 75 repairs anywhere; 100 repairs anywhere and repairing
   at a workbench gives Master Repair (equipment stays in perfect condition for four hours). 51 to 74 still to decide.
-- **S.P.E.C.I.A.L. books in place of Intense Training:** guaranteed drops in high-risk areas and main plot places,
+- **S.P.E.C.I.A.L. books next to Intense Training (back at 5 ranks, user 2026-12-10):** guaranteed drops in high-risk areas and main plot places,
   and as main quest rewards.
 - **Needs HUD on NVForever:** only the "H2O" label shows.
 - **Patcher item:** Vanilla UI Plus's container and Pip-Boy text overlaps on NVForever (the "Weight" label over the
