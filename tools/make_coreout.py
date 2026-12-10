@@ -2154,6 +2154,9 @@ SICK_IGNORE = "Anchorage.esm"   # the Anchorage simulation: no rolls, the clock 
 DRINK_COOLDOWN = 1 / 24  # one dirty-source roll per game hour
 BITE_COOLDOWN = 0.5 / 24  # one bite roll per 30 game minutes
 CURE_PRICE = 100
+SD_DISEASE_LIST, SD_CURE = "002F01", "002F05"   # Simple Diseases 1.63: SDDiseaseList, Immuno-Boosters
+DOCTOR_SUPPLIES = "0B7615"   # DoctorSupplies, "I need medical supplies."
+STOCK_ANTIBIOTICS, STOCK_SD_CURE = 5, 3
 CAUGHT = {1: "That water tasted wrong. Your stomach is turning.",
           2: "That water tasted wrong. Your stomach is turning.",
           3: "That meat wasn't cooked. Your stomach is turning.",
@@ -2179,6 +2182,7 @@ Begin Function {{}}
     SetOnUseAidItemEventHandler (CompileScript "CoreOut\\SickCure.gek") 1 ({f("COAntibiotics")})
     SetOnHitEventHandler (CompileScript "CoreOut\\SickBite.gek") 1 PlayerREF
     SetOnDialogTopicEventHandler (CompileScript "CoreOut\\SickDoc.gek") 1 ({f("COSickCure")})
+    SetOnDialogTopicEventHandler (CompileScript "CoreOut\\SickStock.gek") 1 (GetFormFromMod "FalloutNV.esm" "{DOCTOR_SUPPLIES}")
     let rL := {f("COSickHealTopics")}
     let i := 0
     while i < (ListGetCount rL)
@@ -2475,37 +2479,108 @@ Begin Function {{iMenuID}}
     endif
 End
 """
-    u["SickCure.gek"] = """; JIP: Antibiotics taken. Cures sickness at any stage.
+    u["SickSD.gek"] = f"""; Simple Diseases, if it's loaded: every disease of its list (SDDiseaseList) on the player is taken away
+; (2026-12-10: doctors and Antibiotics cure its diseases too). Returns how many.
+ref rL
+ref rS
+int i
+int n
+
+Begin Function {{}}
+    let n := 0
+    if eval (IsModLoaded "SimpleDiseases.esp")
+        let rL := GetFormFromMod "SimpleDiseases.esp" "{SD_DISEASE_LIST}"
+        let i := 0
+        while i < (ListGetCount rL)
+            let rS := ListGetNthForm rL i
+            if eval (PlayerREF.IsSpellTarget rS)
+                PlayerREF.RemoveSpell rS
+                PlayerREF.Dispel rS
+                let n += 1
+            endif
+            let i += 1
+        loop
+    endif
+    SetFunctionValue n
+End
+"""
+    u["SickStock.gek"] = f"""; JIP: "I need medical supplies." (DoctorSupplies) was said: the doctor's shop gets Antibiotics up to
+; {STOCK_ANTIBIOTICS}, and Immuno-Boosters up to {STOCK_SD_CURE} with Simple Diseases loaded (2026-12-10: cures were too
+; rare). Before the barter menu opens. this = the doctor.
+ref rInfo
+ref rC
 ref rItem
+int iHave
+
+Begin Function {{rInfo}}
+    let rC := this.GetMerchantContainer
+    if eval (IsFormValid rC) == 0
+        return
+    endif
+    let rItem := {esp_form("COAntibiotics")}
+    let iHave := rC.GetItemCount rItem
+    if iHave < {STOCK_ANTIBIOTICS}
+        rC.AddItem rItem ({STOCK_ANTIBIOTICS} - iHave) 1
+    endif
+    if eval (IsModLoaded "SimpleDiseases.esp")
+        let rItem := GetFormFromMod "SimpleDiseases.esp" "{SD_CURE}"
+        let iHave := rC.GetItemCount rItem
+        if iHave < {STOCK_SD_CURE}
+            rC.AddItem rItem ({STOCK_SD_CURE} - iHave) 1
+        endif
+    endif
+End
+"""
+    u["SickCure.gek"] = """; JIP: Antibiotics taken. Cures sickness at any stage, and Simple Diseases' diseases.
+ref rItem
+int iSD
 
 Begin Function {rItem}
     if eval (this != PlayerREF)
         return
     endif
+    let iSD := Call (CompileScript "CoreOut\\SickSD.gek")
     if eval (PlayerREF.AuxVarGetFlt "COSick") > 0
         Call (CompileScript "CoreOut\\SickSet.gek") 0
         MessageEx "The antibiotics take hold. The fever is gone."
+    elseif iSD > 0
+        MessageEx "The antibiotics take hold. You feel better."
     else
         MessageEx "You take the antibiotics. You weren't sick."
     endif
 End
 """
-    u["SickDoc.gek"] = f"""; JIP: a doctor's "I've been feeling sick" line was said (CoreOut.esp COSickCure; shown only while sick with the caps).
+    u["SickDoc.gek"] = f"""; JIP: a doctor's "I've been feeling sick" line was said (CoreOut.esp COSickCure; shown with the caps). The
+; doctor cures CoreOut's fever and Simple Diseases' diseases, and charges only if there was something to cure.
 ref rInfo
+int iSD
+int iFever
 
 Begin Function {{rInfo}}
-    player.RemoveItem Caps001 {CURE_PRICE}
-    Call (CompileScript "CoreOut\\SickSet.gek") 0
-    MessageEx "The doctor treats your fever. You feel better already."
+    let iFever := (PlayerREF.AuxVarGetFlt "COSick") > 0
+    let iSD := Call (CompileScript "CoreOut\\SickSD.gek")
+    if iFever
+        Call (CompileScript "CoreOut\\SickSet.gek") 0
+    endif
+    if iFever || iSD > 0
+        player.RemoveItem Caps001 {CURE_PRICE}
+        MessageEx "The doctor treats you. You feel better already."
+    else
+        MessageEx "The doctor finds nothing wrong with you. No charge."
+    endif
 End
 """
     u["SickHeal.gek"] = """; JIP: you paid a doctor's vanilla heal service (list COSickHealTopics): the treatment cures sickness too.
 ref rInfo
+int iSD
 
 Begin Function {rInfo}
+    let iSD := Call (CompileScript "CoreOut\\SickSD.gek")
     if eval (PlayerREF.AuxVarGetFlt "COSick") > 0
         Call (CompileScript "CoreOut\\SickSet.gek") 0
         MessageEx "The doctor treats your fever too."
+    elseif iSD > 0
+        MessageEx "The doctor treats your illness too."
     endif
 End
 """

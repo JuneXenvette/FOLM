@@ -121,7 +121,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # id, so every new id moved them, and scripts built before that gave the player the wrong form
      "CONvfXP", "CONvfSkillPoints",
      # skill books +5 (fBookPerkBonus, 2026-12-10)
-     "COBookPoints"])}
+     "COBookPoints",
+     # the doctor's cure line in the other two doctor quests (2026-12-10)
+     "COSickCureInfoV", "COSickCureInfoSL"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -1138,7 +1140,8 @@ HEAL_TOPICS = [0x0002284E, 0x0002284F, 0x00022853, 0x0002EDD9, 0x0002EDDA, 0x000
 # doctors with a paid heal service (NV + TTW), for the "I've been feeling sick" line
 DOCTORS = [0x000156F0, 0x000CE88C, 0x000D71B6, 0x000E27E6, 0x00104C0C, 0x0010C682, 0x00120DCD, 0x0012AC9F,
            0x00155A03, 0x02008A38, 0x06000A6E, 0x06015696, 0x060156A3, 0x060156D0, 0x060156D9, 0x06025251,
-           0x08003E49, 0x000EC7A3, 0x000F3BCE]   # ... Nola, Doc Usanagi, Doctor Kemp
+           0x08003E49, 0x000EC7A3, 0x000F3BCE,   # ... Nola, Doc Usanagi, Doctor Kemp
+           0x000CE88B, 0x000CEDFA]   # 2026-12-10: the rest the doctor quests' own lines name (Ada Straus...)
 DOCTOR_QUESTS = [0x000963D4, 0x000CE959, 0x0015F0C0]   # Doctors, VDoctors, vDialogueSL (vanilla DoctorMedical's)
 SICK_VENDORS = [0x124B08, 0x14CCDC, 0x156114]        # Julie Farkas's vendor box, Doc Usanagi's two containers
 ANTIBIOTICS_FROM, ANTIBIOTICS_VALUE, ANTIBIOTICS_STOCK = 0x015168, 75, 3   # copy of Rad-X (pill bottle)
@@ -1162,8 +1165,9 @@ CLEAN_MARKERS = [0x0CDF51, 0x0CDF53, 0x12B3C7, 0x15EC59, 0x15EC5A, 0x09289B, 0x0
                  0x0CDF05]   # map markers: Goodsprings, Red Rock Canyon, Cottonwood Cove, Westside (2), Novac, Primm,
 #                              Jacobstown, Camp McCarran, Camp Golf (Rivet City, Tenpenny: interiors only, the
 #                              Potomac outside stays dirty)
-CURE_PROMPT = f"I've been feeling sick. Can you treat it? ({CURE_PRICE} caps)"
-CURE_REPLY = "Fever, chills, the gut cramps... the wasteland bug. Swallow these, drink clean water, rest. You'll live."
+CURE_PROMPT = f"I've been feeling sick. Can you check me over? ({CURE_PRICE} caps)"
+CURE_INFOS = ["COSickCureInfo", "COSickCureInfoV", "COSickCureInfoSL"]   # one per DOCTOR_QUESTS
+CURE_REPLY = "Let's have a look. Say 'ah'."
 GET_ITEM_COUNT, CAPS, RUN_TARGET = 47, 0x00000F, 1
 DAMAGE_RADS = "DamageRadiationLevel"
 
@@ -1303,17 +1307,19 @@ def sickness(win):
                [Subrecord(b"FULL", z(CURE_PROMPT)), Subrecord(b"PNAM", struct.pack("<f", 50.0)),
                 Subrecord(b"DATA", bytes([0, 2]))])                 # topic, top-level
     conds = [cond(GET_IS_ID, 1, d, EQ | OR) for d in DOCTORS[:-1]] + [cond(GET_IS_ID, 1, DOCTORS[-1])]
-    conds += [cond(GET_GLOBAL, 1, ID["COSick"], GE),
-              cond(GET_ITEM_COUNT, CURE_PRICE, CAPS, GE, run=RUN_TARGET)]
+    # Shown whenever you have the caps (2026-12-10): SickDoc.gek charges only if you're sick, with CoreOut's fever
+    # or a Simple Diseases disease, which the line can't see. One line per doctor quest: a line is offered only while
+    # its own quest runs, and Doctors runs only for the Capital Wasteland's doctors (a faction condition).
+    conds += [cond(GET_ITEM_COUNT, CURE_PRICE, CAPS, GE, run=RUN_TARGET)]
     empty_script = Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 0, 0, 0, 1))
-    info = rec(b"INFO", ID["COSickCureInfo"],
-               [Subrecord(b"DATA", bytes(4)), Subrecord(b"QSTI", struct.pack("<I", DOCTOR_QUESTS[0])),
+    topic = Group(struct.pack("<I", ID["COSickCure"]), 7, 0, 0, 0, 0)
+    for name, quest in zip(CURE_INFOS, DOCTOR_QUESTS):
+        topic.children.append(rec(b"INFO", ID[name],
+               [Subrecord(b"DATA", bytes(4)), Subrecord(b"QSTI", struct.pack("<I", quest)),
                 Subrecord(b"PNAM", struct.pack("<I", 0)),
                 Subrecord(b"TRDT", struct.pack("<IiI4sIB3s", 0, 50, 0, b"\1\0\0\0", 0, 1, b"\0\0\0")),
                 Subrecord(b"NAM1", z(CURE_REPLY)), Subrecord(b"NAM2", b"\0"), Subrecord(b"NAM3", b"\0")] +
-               conds + [empty_script, Subrecord(b"NEXT", b""), empty_script])
-    topic = Group(struct.pack("<I", ID["COSickCure"]), 7, 0, 0, 0, 0)
-    topic.children.append(info)
+               conds + [empty_script, Subrecord(b"NEXT", b""), empty_script]))
     out["DIAL"] += [dial, topic]
 
     out["RCPE"] = [rec(b"RCPE", ID["CORecipeBoilWater"],
@@ -1480,10 +1486,10 @@ def check(dst):
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
     info = {r.form_id: r for r in by[b"INFO"]}
     test = {ID["COChetRepairInfo"]} if TEST_STOCK else set()
-    assert set(info) == {ID["COSickCureInfo"], ID["COMailRumorInfo"]} | test, info
+    assert set(info) == {ID[n] for n in CURE_INFOS} | {ID["COMailRumorInfo"]} | test, info
     assert {r.form_id for r in by[b"DIAL"]} == {ID["COSickCure"], NASH_NEWS} | ({ID["COChetRepair"]} if TEST_STOCK else set())
     assert {r.form_id for r in by[b"NPC_"]} == {GIBSON} | ({GS_CHET} if TEST_STOCK else set())
-    assert sum(1 for s in info[ID["COSickCureInfo"]].subrecords if s.type == b"CTDA") == len(DOCTORS) + 2
+    assert all(sum(1 for s in info[ID[n]].subrecords if s.type == b"CTDA") == len(DOCTORS) + 1 for n in CURE_INFOS)
     assert sum(1 for s in info[ID["COMailRumorInfo"]].subrecords if s.type == b"CTDA") == 2
     assert all(any(s.type == b"CNTO" and struct.unpack_from("<I", s.data)[0] == ID["COAntibiotics"]
                    for s in r.subrecords) for r in by[b"CONT"] if r.form_id in SICK_VENDORS)
