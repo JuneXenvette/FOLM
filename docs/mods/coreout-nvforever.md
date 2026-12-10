@@ -425,3 +425,13 @@ Tests: `tests/test_coreout_nvf.py`. Same plugin name and ids as the xNVSE build,
 on the original engine the NVF build would apply the XP rate and the half skill points twice (Stewie's Tweaks and the perks), so don't play it there.
 
 Still open: the compass test in game (quest markers at Perception 8, map markers at 10, no NPC ticks, letters always), and the four mods' unknown calls (Step 5).
+
+## Asked for next (user, 2026-12-10)
+
+- **Repair by skill:** Repair 50 or below needs a workbench; 75 repairs anywhere; 100 repairs anywhere and repairing
+  at a workbench gives Master Repair (equipment stays in perfect condition for four hours). 51 to 74 still to decide.
+- **S.P.E.C.I.A.L. books in place of Intense Training:** guaranteed drops in high-risk areas and main plot places,
+  and as main quest rewards.
+- **Needs HUD on NVForever:** only the "H2O" label shows.
+- **Patcher item:** Vanilla UI Plus's container and Pip-Boy text overlaps on NVForever (the "Weight" label over the
+  numbers, squashed Pip-Boy text).
