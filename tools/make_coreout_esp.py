@@ -123,7 +123,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # skill books +5 (fBookPerkBonus, 2026-12-10)
      "COBookPoints",
      # the doctor's cure line in the other two doctor quests (2026-12-10)
-     "COSickCureInfoV", "COSickCureInfoSL"])}
+     "COSickCureInfoV", "COSickCureInfoSL",
+     # the NVForever build: no places on the compass (iMapMarkerVisibleDistance 0, 2026-12-10)
+     "COMapMarkerRange"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -310,6 +312,9 @@ def build(nv_path, ttw_path, dst):
     groups.append(g)
     g.children.append(rec(b"GMST", ID["COBookPoints"], [Subrecord(b"EDID", z("fBookPerkBonus")),
                                                          Subrecord(b"DATA", struct.pack("<f", BOOK_POINTS))]))
+    if NVF:   # NVForever's compass reads this from the plugins only, so Compass.gek can't change it there (user: "just the compass itself")
+        g.children.append(rec(b"GMST", ID["COMapMarkerRange"], [Subrecord(b"EDID", z("iMapMarkerVisibleDistance")),
+                                                                 Subrecord(b"DATA", struct.pack("<i", 0))]))
     g = Group(b"GLOB", 0, 0, 0, 0, 0)
     g.children += [glob("COPreset"), glob("CONoSex")]
     groups.append(g)
@@ -1533,7 +1538,7 @@ def check(dst):
         assert not any(struct.pack("<H", GET_BUTTON_PRESSED) in x.data for x in stmts)
     assert [r.form_id for r in by[b"QUST"]] == [VCG01]
     assert [next(x.data for x in r.subrecords if x.type == b"DATA") for r in by[b"GMST"]] == \
-        [z(STR_REQ_LABEL), struct.pack("<f", BOOK_POINTS)]
+        [z(STR_REQ_LABEL), struct.pack("<f", BOOK_POINTS)] + ([struct.pack("<i", 0)] if NVF else [])
     assert any(r.form_id == ID["COPerkPointBook"] for r in by[b"ALCH"])
     mesg = by[b"MESG"][0]
     assert mesg.form_id == PROMPT

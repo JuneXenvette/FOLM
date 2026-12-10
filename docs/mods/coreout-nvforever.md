@@ -450,9 +450,20 @@ written its settings file, every switch is in it, defaults included, so `tweak-d
   quest markers by Perception don't reach NVForever's compass.
 
 ## Notes from play (2026-12-10)
-- After the NVForever.ini fix: map markers and location ticks show, enemies no longer do (as wanted).
+- After the NVForever.ini fix: map markers and location ticks still showed, enemies no longer did. The user wants
+  only the compass itself (no places, ticks, quest markers or people), so on NVForever:
+  - CoreOut.esp (NVF build) sets iMapMarkerVisibleDistance to 0: no places or ticks.
+  - NVForever.ini: tweak-quest-marker-reach=1.00 (no quest markers) and tweak-compass-pips-danger=1 (people only in
+    a fight; NVForever has no switch to leave friendly people off entirely: upstream ask). Both are NVForever.ini
+    only, so they belong in FOLM's per-profile NVForever switches too.
+  - Compass.gek's Perception rules (quest markers at 8, places at 10) can't work on NVForever until its compass
+    takes the setting at run time.
 - Pip-Boy (Readius) STATS > Perks on NVForever: a dark diagonal shade over half the screen and the perk's text
   cut off at the bottom (Night Person). An NVForever drawing bug to report with the Readius/VUI+ notes.
 - Repairers now take clothing too (Stewie's bShowQuestAndNoDRDTItemsInRepairMenu in CoreOut.ini, also set in
   NVForever.ini as tweak-repair-any-armor=1); NVForever's repair menu has Repair All for stacks. Repairers still
   only reach their own Repair skill.
+
+## S.P.E.C.I.A.L. book (next)
+One book; reading it asks which stat gets +1 (up to 10). Only at the 14 approved spots and rewards. The test build
+(--test-stock) gives Chet 14 of them (user, 2026-12-10).
