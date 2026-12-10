@@ -26,7 +26,8 @@ class Records(unittest.TestCase):
         self.assertEqual(names[eggs:eggs + 5], ["COMailPackage", "COWaterChip", "COWaterPurifier", "COMailRumor",
                                                 "COMailRumorInfo"])
         self.assertEqual(names.index("COCleanMarkers"), eggs - 1)   # older ids keep their numbers
-        self.assertEqual(names[eggs + 5:], ["COPerkPointBook", "COStrReqLabel", "COChetRepair", "COChetRepairInfo"])   # newer ones only after them
+        self.assertEqual(names[eggs + 5:], ["COPerkPointBook", "COStrReqLabel", "COChetRepair", "COChetRepairInfo",
+                                                "CONvfXP", "CONvfSkillPoints"])   # newer ones only after them
 
     def test_items(self):
         mag = src_rec(b"ALCH", esp.MAGAZINE, (b"EDID", b"Mag\0"), (b"OBND", b"\0" * 12), (b"FULL", b"Mag\0"),

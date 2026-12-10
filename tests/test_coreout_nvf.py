@@ -22,7 +22,8 @@ class Nvf(unittest.TestCase):
                   "print('NvfPerks' in c.LN, 'NvfPerks.gek' in c.UDF, 'CONvfXP' in e.ID,\n"
                   "      any('ArriveLoop' in k or 'ArriveLoop' in v for k, v in f.items()),\n"
                   "      '/depth' in c.compass_gek(), 'compass_icon_group' in c.compass_gek(), e.NVF)")
-        self.assertEqual(out.split(), ["False", "False", "False", "False", "True", "False", "False"])
+        # the two perks' ids are reserved in ID in every build (fixed numbers); only the NVForever build writes them
+        self.assertEqual(out.split(), ["False", "False", "True", "False", "True", "False", "False"])
 
     def test_scripts(self):
         out = run("import make_coreout as c, make_coreout_esp as e\nc.use_nvf()\n"
@@ -51,11 +52,13 @@ class Nvf(unittest.TestCase):
                   "print('ok')")
         self.assertEqual(out.split(), ["ok"])
 
-    def test_esp_ids_after_the_rest_either_order(self):
-        out = run("import make_coreout_esp as e\nbase = max(e.ID.values())\ne.use_nvf()\ne.use_nvf()\n"
+    def test_esp_ids_fixed_either_order(self):
+        """The perks' ids don't move when the build is switched (2026-12-10: they used to follow the last id, so a
+        new id moved them and scripts built earlier gave the player another form)."""
+        out = run("import make_coreout_esp as e\nbefore = [e.ID[n] for n in e.NVF_IDS]\nfixed = [e.FIRST_ID + 0x39, e.FIRST_ID + 0x3A]\ne.use_nvf()\ne.use_nvf()\n"
                   "a = [e.ID[n] for n in e.NVF_IDS]\ne.use_nv_only()\n"
                   "b = [e.ID[n] for n in e.NVF_IDS]\n"
-                  "print(a == [base + 1, base + 2], [x & 0xFFFFFF for x in a] == [x & 0xFFFFFF for x in b],\n"
+                  "print(a == before == fixed, [x & 0xFFFFFF for x in a] == [x & 0xFFFFFF for x in b],\n"
                   "      all(x >> 24 == 6 for x in b), len(set(e.ID.values())) == len(e.ID))")
         self.assertEqual(out.split(), ["True", "True", "True", "True"])
 

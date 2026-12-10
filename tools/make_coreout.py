@@ -118,6 +118,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
+SetOnMenuCloseEventHandler (CompileScript "CoreOut\RaceClose.gek") 1 1036
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CB05C")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\MedUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0CCEF2")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\ReadUse.gek") 1 (GetFormFromMod "FalloutNV.esm" "0EC4A4")
@@ -839,10 +840,10 @@ End
 """
 
 UDF["PointBook.gek"] = """; JIP: a Perk Point Book was read (perk-rework.md; built 2026-12-09): one extra perk pick, in the level-up
-; perk window (ShowOff's ShowPerkMenu). Intelligence 4 or lower can't read it, like every book in CoreOut. With nothing
-; left to pick (or the window can't open), the book is handed back.
+; perk window (ShowOff's ShowPerkMenu). Intelligence 4 or lower can't read it, like every book in CoreOut. The book
+; is read in the Pip-Boy, and the perk window can't open over another menu, so it opens just after the Pip-Boy closes
+; (PointBookOpen.gek, game mode only; 2026-12-10: opened at once it was always refused on NVForever).
 ref rItem
-int iShown
 
 Begin Function {rItem}
     if eval (player.GetAV Intelligence) <= 4
@@ -850,6 +851,16 @@ Begin Function {rItem}
         MessageEx "The words swim on the page. You can't make sense of it."
         return
     endif
+    CallAfterSeconds 0.1 (CompileScript "CoreOut\\PointBookOpen.gek") 0 rItem
+End
+"""
+
+UDF["PointBookOpen.gek"] = """; Back in game mode after reading a Perk Point Book (PointBook.gek): the perk window for one pick. With nothing
+; left to pick, the book is handed back.
+ref rItem
+int iShown
+
+Begin Function {rItem}
     let iShown := ShowPerkMenu 1
     if iShown == 0
         player.AddItem rItem 1 1
@@ -962,6 +973,18 @@ Begin Function {}
         player.ModAV CarryWeight (iWant - iHave)
         player.AuxVarSetFlt "COCw" iWant
     endif
+End
+"""
+
+UDF["RaceClose.gek"] = """; The face menu (1036: Doc Mitchell's mirror, a barber, a surgeon) closed: the sex may have changed, so the sex
+; differences and the walking pace are applied again (2026-12-10: a new character is male until the mirror, so a
+; woman kept the men's Strength +1 in the Vit-o-Matic until the next load).
+int iMenuID
+
+Begin Function {iMenuID}
+    Call (CompileScript "CoreOut\\Sex.gek")
+    Call (CompileScript "CoreOut\\Pace.gek")
+    Call (CompileScript "CoreOut\\Glob.gek")
 End
 """
 

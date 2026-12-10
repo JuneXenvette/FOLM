@@ -116,7 +116,10 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # the item card's "Strength Req." label (user, 2026-12-09: mushed into its number)
      "COStrReqLabel",
      # test build only (--test-stock): Chet repairs (user, 2026-12-09)
-     "COChetRepair", "COChetRepairInfo"])}
+     "COChetRepair", "COChetRepairInfo",
+     # the NVForever build's two perks (use_nvf): fixed numbers since 2026-12-10. They used to come after the last
+     # id, so every new id moved them, and scripts built before that gave the player the wrong form
+     "CONvfXP", "CONvfSkillPoints"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -264,14 +267,9 @@ NVF_IDS = ["CONvfXP", "CONvfSkillPoints"]
 
 
 def use_nvf():
-    """Switch to the NVForever build. Its two perks get ids after all of ID only in this build, so the xNVSE build's
-    header (next form id) stays as it was."""
+    """Switch to the NVForever build. Its two perks have fixed ids in ID (only this build writes them)."""
     global NVF
-    if NVF:
-        return
     NVF = True
-    for name in NVF_IDS:
-        ID[name] = max(ID.values()) + 1
 
 
 def nvf_perks(quest_xp, skill_mult):
