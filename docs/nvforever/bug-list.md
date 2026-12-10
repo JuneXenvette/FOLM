@@ -40,6 +40,14 @@ let a mod INI win over a default.
 
 **Test:** with an INI written at defaults, a modular INI's `bDisableFastTravel=1` still applies.
 
+## To reproduce first (not ready to send)
+- **Whole-PC lock-up, 2026-12-10 18:47** (run log nvforever-20261210-212413-906739.log): waiting 5 hours, then an
+  autosave, then B42 Bash (melee bash). The last line is `FireWeapon: 0x22000806 fires B42BashAttackRayWeapon`.
+  After that the log says nothing for two minutes, and the PC had to be powered off. The same bash worked twice in an
+  earlier run (20:44), so it isn't every time. Earlier in the run RAM was at 90 %, and NVForever used 5 GB of GPU
+  memory. Most likely the game thread got stuck and kept taking memory until the system swapped itself solid. Need a
+  repeat (bash right after a wait) before it goes upstream.
+
 ## Our side until these land
 - Our NVForever.ini fixes are made by hand, with a backup in ~/FOLM-personal: no fast travel, no enemies, repair any
   armour, quest marker reach 1, pips only in danger, hardcore tweaks.
