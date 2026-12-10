@@ -282,7 +282,8 @@ def nvf_perks(quest_xp, skill_mult):
 
 
 def build(nv_path, ttw_path, dst):
-    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS, VENDOR_CHET, GS_CHET}
+    need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS, VENDOR_CHET, GS_CHET,
+            *LEVEL_UP_SOUNDS}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
     if ttw_path:
         ttw_masters = read_masters(ttw_path)
@@ -389,7 +390,9 @@ def build(nv_path, ttw_path, dst):
                              (b"MISC", eggs["MISC"], b"CONT"),
                              (b"ALCH", books + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
                              (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
-                             (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
+                             (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE"),
+                             (b"SOUN", [muted(src[LEVEL_UP_SOUNDS[1]])], b"RACE"),
+                             (b"MUSC", [muted(src[LEVEL_UP_SOUNDS[0]])], b"MESG")):
         if not recs and typ == b"NPC_":       # only the test build changes an NPC
             continue
         g = Group(typ, 0, 0, 0, 0, 0)
@@ -1008,6 +1011,19 @@ def point_book(mag):
 # quest that opens the repair menu (the end script is vanilla Raul's, "ShowRepairMenu"), and his NPC record with
 # skills stored instead of auto-calculated, Repair 100, and the Repair service flag.
 GS_CHET, GS_DIALOGUE = 0x104C78, 0x104C66      # GSChet, VFreeformGoodsprings (his lines' quest)
+
+# The level-up jingles are muted (user, 2026-12-10: "loud and obnoxious"): the level-up music (DefaultSuccess, the
+# default objects' Level Up Music: TTW ships Fallout 3's special\success.mp3 for it) and the level-up menu's
+# MUSSuccess. Each keeps its record with no file, so nothing plays; the short UILevelUpText cue stays.
+LEVEL_UP_SOUNDS = (0x089580, 0x078594)          # MUSC DefaultSuccess, SOUN MUSSuccess (FalloutNV.esm)
+
+
+def muted(r):
+    """A copy of a sound or music record without its file (FNAM)."""
+    c, subs = copy(r)
+    c.raw = build_subrecords([s for s in subs if s.type != b"FNAM"])
+    c._subs = None
+    return c
 REPAIR_PROMPT = "Can you fix up some of my gear?"
 REPAIR_REPLY = "Sure. Bring it here, I'll have it good as new. For a price."
 AUTO_CALC, SERVICE_REPAIR, SKILL_REPAIR = 0x10, 0x20000, 7
@@ -1383,6 +1399,9 @@ def check(dst):
     for r in p.records():
         by.setdefault(r.type, []).append(r)
     assert len(by[b"RACE"]) == len(RACES)
+    sounds = by[b"SOUN"] + by[b"MUSC"]
+    assert sorted(r.form_id for r in sounds) == sorted(LEVEL_UP_SOUNDS), sounds
+    assert not any(x.type == b"FNAM" for r in sounds for x in r.subrecords), "the level-up jingles should be muted"
     for r in by[b"RACE"]:
         splo = [struct.unpack("<I", s.data)[0] for s in r.subrecords if s.type == b"SPLO"]
         assert splo == [ID["CoreOutSexAbility"], ID["CoreOutStrengthAbility"], ID["CoreOutGrimAbility"],

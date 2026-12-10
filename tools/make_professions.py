@@ -84,6 +84,9 @@ BOONS = [
 # 0.4: renown pays XP (a lot): per renown point, and big at each rank. Scripted RewardXP gets GrimOut's quest rate
 # (Stewie fXPMultiplier 1.75), so the player sees 1.75x these.
 XP_PER_RENOWN = 4
+# The per-point XP stops at Legend (user, 2026-12-10: 330,000 caps traded paid 60,558 XP in one go): renown keeps
+# counting, but only the points up to the last rank pay.
+XP_RENOWN_CAP = 300
 RANK_XP = [150, 350, 700, 1400, 2800]
 
 # renown needed for each rank, and what people say when you reach it
@@ -229,7 +232,7 @@ def boons_gek():
 
 def renown_gek():
     out = ["; Job-based renown from the game's misc stats; rank-up messages; the Renown page and the 'known as' line.",
-           "float fR", "float fS", "float fBest", "float fWas", "int iRank", "int iOld", "int iQuiet", "int iXP",
+           "float fR", "float fS", "float fBest", "float fWas", "float fX", "int iRank", "int iOld", "int iQuiet", "int iXP",
            "string_var sLine", "string_var sBest", "string_var sProf", "",
            "Begin Function {}",
            "    if eval (IsFormValid (player.GetParentCell)) == 0",
@@ -250,8 +253,15 @@ def renown_gek():
         for i, (need, word, _) in enumerate(RANKS, 1):
             out += [f"    if fR >= {need}", f"        let iRank := {i}", "    endif"]
         out += [f'    let fWas := player.AuxVarGetFlt "PRv{code}"',
-                "    if fR > fWas && iQuiet == 0",
-                f"        let iXP := Floor ((fR - fWas) * {XP_PER_RENOWN})",
+                "    let fX := fR",
+                f"    if fX > {XP_RENOWN_CAP}",
+                f"        let fX := {XP_RENOWN_CAP}",
+                "    endif",
+                f"    if fWas > {XP_RENOWN_CAP}",
+                f"        let fWas := {XP_RENOWN_CAP}",
+                "    endif",
+                "    if fX > fWas && iQuiet == 0",
+                f"        let iXP := Floor ((fX - fWas) * {XP_PER_RENOWN})",
                 "        RewardXP iXP",
                 "    endif",
                 f'    player.AuxVarSetFlt "PRv{code}" fR',
@@ -440,7 +450,7 @@ How the wasteland sees you. Esc > Mod Config > {NAME}.
   bags used), Thief (pockets and locks picked, terminals hacked), Gambler (casino games, Caravan wins), Mechanic
   (repairs, weapon mods, things built). Ranks Green, Known, Respected, Renowned, Legend, with a message as word
   gets around. Your best-known line of work shows with your standing.
-- Renown pays XP (0.4): a little for every renown point and a lot at each rank (with GrimOut's quest rate:
+- Renown pays XP (0.4): a little for every renown point up to Legend (300) and a lot at each rank (with GrimOut's quest rate:
   about 7 per point, and 262 / 612 / 1,225 / 2,450 / 4,900 at Green / Known / Respected / Renowned / Legend). The
   first check on a save is quiet, so your history sets your ranks without paying out.
 - Perks (0.3), earned not picked: Haggler (Trader, Known: Barter +5), Hired Gun (Mercenary, Known: Guns and
