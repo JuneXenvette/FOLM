@@ -25,7 +25,7 @@ Checked against every command CoreOut's scripts use (matched to the plugin that 
 
 ## Tested with
 
-**Frameworks and engine:** TTW NVSE, JohnnyGuitar NVSE, kNVSE, hNVSE, KCNVSE, NVSE Extender (NX), SUP NVSE, NVTF,
+**Frameworks and engine:** TTW NVSE, JohnnyGuitar NVSE, kNVSE, hNVSE, NVSE Extender (NX), SUP NVSE, NVTF,
 NVHR, OneTweak, Engine Optimizations, Crash Logger, Improved Console, FNV Mod Limit Fix, ActorCause Save Bloat Fix,
 Viewmodel Shake Fix, Vanilla Weapon Scale Fix, KEYWORDS.
 

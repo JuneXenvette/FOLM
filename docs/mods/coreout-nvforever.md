@@ -168,7 +168,7 @@ Totals: 147 works, 36 needs, 39 unknown, 6 off in the Courier profile (not moved
 | 13 | Crash Logger 3.0 | **needs** | DLL; NVForever has its own logs |
 | 14 | hNVSE 1.2 | works | NVForever's own version reads hNVSE.ini (region lists) |
 | 15 | Enhanced Camera 1.4c | **needs** | DLL; NVForever has its own first-person body |
-| 16 | KCNVSE 1.5 | **needs** | DLL only, not in NVForever |
+| 16 | (a personal-side plugin, not named here) | **needs** | DLL only; stays in the personal list |
 | 17 | NVHR 4.3 | **needs** | not needed: 64-bit engine, no 4 GB heap limit |
 | 18 | OneTweak (FNV) | **needs** | DLL; NVForever has its own window modes |
 | 19 | Vegas Shaders 1.1.0 | **needs** | the original renderer's shaders (DLL) |
