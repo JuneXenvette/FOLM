@@ -435,3 +435,16 @@ Still open: the compass test in game (quest markers at Perception 8, map markers
 - **Needs HUD on NVForever:** only the "H2O" label shows.
 - **Patcher item:** Vanilla UI Plus's container and Pip-Boy text overlaps on NVForever (the "Weight" label over the
   numbers, squashed Pip-Boy text).
+
+## Why fast travel and enemy markers came back (2026-12-10)
+
+NVForever applies the mods' Tweaks INIs first and then every switch in NVForever.ini on top. Once NVForever has
+written its settings file, every switch is in it, defaults included, so `tweak-disable-fast-travel=0` and
+`tweak-hide-enemy-markers=0` there undo CoreOut.ini. Fixed by hand in the user's NVForever.ini (backup in
+~/FOLM-personal). To do:
+- **FOLM:** a profile names the NVForever switches it needs (CoreOut: disable-fast-travel, hide-enemy-markers,
+  hardcore-tweaks, hardcore-essential-companions) and FOLM sets them on deploy while NVForever is closed, keeping
+  the old values to put back when the profile changes.
+- **Upstream (NVForever):** only switches the player changed should override a mod's INI. And its compass reads
+  iMapMarkerVisibleDistance from the plugins, not the value SetNumericGameSetting gives it, so Compass.gek's map and
+  quest markers by Perception don't reach NVForever's compass.
