@@ -36,6 +36,12 @@ class Nvf(unittest.TestCase):
                   "      'compass_npc_icon_group' in c.compass_gek(), c.QUEST_XP == e.NVF_XP)")
         self.assertEqual(out.split(), ["True", "True", "True", "True", "False", "4", "True", "True"])
 
+    def test_compass_map_range(self):
+        out = run("import make_coreout as c\nc.use_nvf()\ng = c.compass_gek()\n"
+                  "print(g.count('SetNumericGameSetting \"iMapMarkerVisibleDistance\"'), '*COMapDist' in g)\n"
+                  "import importlib; importlib.reload(c)\nprint('iMapMarkerVisibleDistance' in c.compass_gek())")
+        self.assertEqual(out.split(), ["2", "True", "False"])
+
     def test_scripts_pass_the_checks(self):
         out = run("import make_coreout as c\nc.use_nvf()\n"
                   "texts = {**{'u/' + k: v for k, v in c.UDF.items()}, **c.merged_files()}\n"

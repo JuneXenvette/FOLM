@@ -1613,6 +1613,21 @@ def compass_gek():
         # NVForever builds the compass groups itself (crates/fnv-game/src/ui_hud/copies.rs, v0.9.1): two
         # compass_icon_group copies, then compass_npc_icon_group. GetUIFloat/SetUIFloat count name:N from the first
         # child, so :0 is the place markers and :1 the quest targets and your own marker. Named, not by depth.
+        # Map markers also by NVForever's own range, iMapMarkerVisibleDistance (engine/nvf-play/src/compass.rs
+        # marker_range: the compass only; finding places is separate), so they stay off whichever HUD it draws.
+        out += ['    if eval (player.AuxVarGetFlt "*COMapDist") <= 0',
+                '        player.AuxVarSetFlt "*COMapDist" (GetNumericGameSetting "iMapMarkerVisibleDistance")',
+                '        if eval (player.AuxVarGetFlt "*COMapDist") <= 0',
+                f'            player.AuxVarSetFlt "*COMapDist" {NVF_MAP_RANGE}',
+                "        endif",
+                "    endif",
+                "    if iMap",
+                '        if eval (GetNumericGameSetting "iMapMarkerVisibleDistance") != (player.AuxVarGetFlt "*COMapDist")',
+                '            SetNumericGameSetting "iMapMarkerVisibleDistance" (player.AuxVarGetFlt "*COMapDist")',
+                "        endif",
+                '    elseif eval (GetNumericGameSetting "iMapMarkerVisibleDistance") != 0',
+                '        SetNumericGameSetting "iMapMarkerVisibleDistance" 0',
+                "    endif"]
         for group, want in NVF_COMPASS:
             path = f"HUDMainMenu/HitPoints/compass_window/{group}/visible"
             out += [f'    if eval (GetUIFloat "{path}") != {want}',
@@ -2452,6 +2467,7 @@ Compile checks: CoreOut-compile.txt, HSH-compile.txt and Professions-compile.txt
 # make_coreout_esp.py --nvf [...].
 NVF = False
 NVF_COMPASS = [("compass_icon_group:0", "iMap"), ("compass_icon_group:1", "iQuest"), ("compass_npc_icon_group", "iNPC")]
+NVF_MAP_RANGE = 10000      # NVForever's compass range for map markers when the game sets none (compass.rs MARKER_RANGE)
 NVF_LN = 'Call (CompileScript "CoreOut\\NvfPerks.gek")\n'
 NVF_GR_HSH = 'SetGameMainLoopCallback (CompileScript "HSH\\ArriveLoop.gek") 1 30 1\n'
 # Stewie settings the NVForever build carries itself (so the README doesn't send the player to set them)
