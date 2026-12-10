@@ -4,7 +4,11 @@
 What's in it:
 - The start-of-game prompt (VCG01CasualHardcoreMessage, FalloutNV.esm 11E661: Doc Mitchell's and TTW's Vault 101
   start both show it) asks "Core or Grim" instead of "Hardcore yes or no". Button 0 (was No) is Core, button 1 (was
-  Yes) is Grim. Neither start script is touched: CoreOut's scripts read the answer and keep Hardcore on.
+  Yes) is Grim. CoreOut's scripts read the answer and keep Hardcore on. The prompt's own script shows the box only
+  while it's unanswered (CoreOut asks early; Doc Mitchell's door and TTW's Vault 101 exit used to ask again).
+- Character creation (2026-12-09): the S.P.E.C.I.A.L. menus (Vit-o-Matic, "You're SPECIAL!" book, TTW's Vault 101
+  exit) get a budget of 26 instead of 40 on Grim (COPreset global), where every stat starts at 3. The tag menus
+  (Doc Mitchell's, TTW's Vault 101 exit, Old World Blues' re-spec) ask for 4 skills; the Tag! perk is cut.
 - Globals COPreset (0 not set, 1 Core, 2 Grim) and CONoSex (1 = sex differences off), kept in step by CoreOut's
   Glob.gek, so the abilities below can follow the MCM.
 - Abilities on every human race (RACE SPLO), so NPCs play by the same rules as the player:
@@ -50,6 +54,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from folm_core.esp import COMPRESSED, Group, Plugin, Record, Subrecord, build_subrecords, read_masters, scan  # noqa: E402
+from folm_core import scriptcode as sc  # noqa: E402
 
 VERSION = "1.0-test"
 MASTERS = ["FalloutNV.esm", "DeadMoney.esm", "HonestHearts.esm", "OldWorldBlues.esm", "LonesomeRoad.esm",
@@ -352,6 +357,8 @@ def build(nv_path, ttw_path, dst):
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
     sick = sickness(win)
+    start_scpt, start_qust = char_creation(win)
+    scpt = scpt + start_scpt
     del win
     eggs = easter_eggs(src)
     g = next(x for x in groups if x.label == b"GLOB")
@@ -361,7 +368,7 @@ def build(nv_path, ttw_path, dst):
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
                              (b"ALCH", [book] + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"], b"ALCH"),
-                             (b"FLST", lists + sick["FLST"], b"DIAL"), (b"PERK", perk, b"FLST"),
+                             (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE")):
         g = Group(typ, 0, 0, 0, 0, 0)
         g.children += recs
@@ -379,6 +386,8 @@ CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03P
              "DLC03KarmicRebalance"}
 # Daddy's Boy / Daddy's Girl leave the level-up screen too: their ranks come from books and quests (Starts package).
 CUT_PERKS |= {"DaddysBoy", "DaddysGirl"}
+# Tag! leaves too: every character tags 4 skills at creation instead (perk-rework.md; user, 2026-12-09)
+CUT_PERKS |= {"Tag"}
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -506,6 +515,157 @@ def perk_pass(data_dir):
     print("trap lists: " + ", ".join(f"{k} {len(v)}" for k, v in traps.items()))
     return scpt, perk, chal, cont, ([formlist("COHeavyArmorList", heavy), formlist("COMediumArmorList", medium)] +
                                     [formlist(k, v) for k, v in traps.items()]), win
+
+
+# ---- Character creation (user, 2026-12-09; special-sections.md part 0) ----
+# - The start prompt asks once. Its script shows the box on every activation, and Doc Mitchell's last line (and
+#   TTW's Vault 101 exit) activates it again after CoreOut has already asked: the box came back with its answer
+#   ignored. OnActivate now shows it only while bModeSet is 0 (not answered yet).
+# - Grim starts every S.P.E.C.I.A.L. at 3: CoreOut's scripts lower the stats before the menu, and the menus get
+#   Grim's budget (7 x 3 + 5 = 26) instead of 40, so the player sees the 3s and spends the same 5 free points.
+#   The Vit-o-Matic (NV), the "You're SPECIAL!" book (TTW) and the Vault 101 exit's "change S.P.E.C.I.A.L." choice
+#   (TTW, SetSPECIALPoints 40) read the COPreset global. Not the Old World Blues re-spec (it resets every stat to 5).
+# - 4 tag skills instead of 3 (Tag! is cut above): Doc Mitchell's tag menu (VCG01 stage 90), TTW's Vault 101 exit
+#   and the Old World Blues re-spec ask for 4. Other paths (the G.O.A.T.) get the 4th from CoreOut's scripts.
+GET_GLOBAL_OP, SHOW_MESSAGE, SET_TAG_SKILLS, SET_SPECIAL_POINTS = 0x104A, 0x1059, 0x121A, 0x1218
+SHOW_VIGOR_TESTER, SHOW_SPECIAL_BOOK = 0x1245, 0x11EE
+SPECIAL_BUDGET, GRIM_SPECIAL_BUDGET, TAG_SKILLS = 40, 26, 4
+PROMPT_SCRIPT = 0x11F291                     # VCG01CasualHardcoreMessage's script (NV and TTW share it)
+SPECIAL_MENUS = {0x104C03: SHOW_VIGOR_TESTER,      # Vit-o-Matic (NV; TTW's copy skips it after the FO3 start)
+                 0x0602ECB9: SHOW_SPECIAL_BOOK,    # CG01SpecialBookSCRIPT (Fallout3.esm, TTW)
+                 0x0605CF93: SET_SPECIAL_POINTS}   # Vault 101 exit review (TTW): button 2
+TAG_SCRIPTS = [0x0605CF93, 0x1164A4]         # TTW's Vault 101 exit review, the Old World Blues re-spec
+VCG01 = 0x104C1C                             # Doc Mitchell's quest: stage 90 opens the tag menu
+
+
+def _int_stmt(op, n, extra=()):
+    return sc.Statement(op, struct.pack("<H", 1 + len(extra)) + sc.int_param(n) + b"".join(extra))
+
+
+def _tags_to(stmts, count):
+    """SetTagSkills 3 [x] -> SetTagSkills count [x]; returns how many were changed."""
+    n = 0
+    for s in stmts:
+        if s.op == SET_TAG_SKILLS and s.data[2:7] == sc.int_param(3):
+            s.data = s.data[:2] + sc.int_param(count) + s.data[7:]
+            n += 1
+    return n
+
+
+def _script_subs(subs, stmts, add_refs=(), text=None):
+    """Write changed code back into a script's subrecords: SCHR counts, SCDA, extra SCRO refs, SCTX."""
+    code = sc.build(stmts)
+    refs = sum(1 for s in subs if s.type in (b"SCRO", b"SCRV"))
+    out = []
+    for s in subs:
+        if s.type == b"SCHR":
+            d = bytearray(s.data)
+            struct.pack_into("<II", d, 4, refs + len(add_refs), len(code))
+            out.append(Subrecord(b"SCHR", bytes(d)))
+        elif s.type == b"SCDA":
+            out.append(Subrecord(b"SCDA", code))
+        elif s.type == b"SCTX" and text:
+            out.append(Subrecord(b"SCTX", text(s.data.decode("latin1")).encode("latin1")))
+        else:
+            out.append(s)
+    if add_refs:
+        last = max(i for i, s in enumerate(out) if s.type in (b"SCRO", b"SCRV"))
+        out[last + 1:last + 1] = [Subrecord(b"SCRO", struct.pack("<I", f)) for f in add_refs]
+    return out
+
+
+def _local_index(subs, name):
+    for i, s in enumerate(subs):
+        if s.type == b"SLSD" and subs[i + 1].data.rstrip(b"\0").decode().lower() == name.lower():
+            return struct.unpack_from("<I", s.data)[0]
+    raise SystemExit(f"no local variable {name}")
+
+
+def _identity(r, own, what):
+    assert own == list(range(len(own))), f"{what} {r.form_id:08X}: copy needs form id remapping"
+
+
+def char_creation(win):
+    """Overrides of the start prompt's script, the S.P.E.C.I.A.L. menus and the tag menus. -> (SCPT, QUST)"""
+    scpt = {}
+
+    r, own = win[PROMPT_SCRIPT]
+    _identity(r, own, "prompt script")
+    c, subs = copy(r)
+    stmts = sc.parse(next(s.data for s in subs if s.type == b"SCDA"))
+    at = next(i for i, s in enumerate(stmts) if s.op == SHOW_MESSAGE)
+    assert stmts[at - 1].op == sc.BEGIN and stmts[at + 1].op == sc.END, "unexpected prompt script layout"
+    mode = _local_index(subs, "bModeSet")
+    stmts[at:at + 1] = [sc.if_(sc.IF, sc.expr(sc.local("s", mode), "0", "==")), stmts[at], sc.Statement(sc.ENDIF)]
+    subs = _script_subs(subs, stmts, text=lambda t: re.sub(
+        r"(?i)(begin\s+onactivate\s*\r?\n)(\s*)(showmessage[^\r\n]*)(\r?\n)",
+        r"\1\2if bModeSet == 0   ; CoreOut: ask once\4\2\t\3\4\2endif\4", t, count=1))
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    scpt[PROMPT_SCRIPT] = c
+
+    for fid, op in SPECIAL_MENUS.items():
+        if fid not in win:                    # Fallout 3's in the New Vegas-only build
+            assert NV_ONLY and fid >> 24 >= len(NV_MASTERS), hex(fid)
+            continue
+        r, own = win[fid]
+        _identity(r, own, "S.P.E.C.I.A.L. menu script")
+        c, subs = copy(r)
+        stmts = sc.parse(next(s.data for s in subs if s.type == b"SCDA"))
+        hits = [i for i, s in enumerate(stmts) if s.op == op and s.data == _int_stmt(op, SPECIAL_BUDGET).data]
+        assert len(hits) == 1, f"{fid:08X}: {len(hits)} menu calls"
+        preset = sum(1 for s in subs if s.type in (b"SCRO", b"SCRV")) + 1
+        at, old = hits[0], stmts[hits[0]]
+        stmts[at:at + 1] = [sc.if_(sc.IF, sc.expr(sc.call(GET_GLOBAL_OP, sc.ref(preset)), "2", "==")),
+                            _int_stmt(op, GRIM_SPECIAL_BUDGET), sc.Statement(sc.ELSE, b"\0\0"), old,
+                            sc.Statement(sc.ENDIF)]
+        if fid in TAG_SCRIPTS:
+            assert _tags_to(stmts, TAG_SKILLS) == 1, f"{fid:08X}: tag menu"
+
+        def text(t, op=op):
+            name = {SHOW_VIGOR_TESTER: "ShowLoveTesterMenuParams", SHOW_SPECIAL_BOOK: "(?:ssbmp|ShowSPECIALBookMenuParams)",
+                    SET_SPECIAL_POINTS: "SetSPECIALPoints"}[op]
+            t = re.sub(rf"(?im)^(\s*)({name})\s+{SPECIAL_BUDGET}\b([^\r\n]*)(\r?\n)",
+                       rf"\1if GetGlobalValue COPreset == 2   ; CoreOut Grim: every stat starts at 3\4"
+                       rf"\1\t\2 {GRIM_SPECIAL_BUDGET}\4\1else\4\1\t\2 {SPECIAL_BUDGET}\3\4\1endif\4", t, count=1)
+            return re.sub(r"(?i)(SetTagSkills\s+)3\b", rf"\g<1>{TAG_SKILLS}", t)
+        c.raw = build_subrecords(_script_subs(subs, stmts, [ID["COPreset"]], text))
+        c._subs = None
+        scpt[fid] = c
+
+    for fid in TAG_SCRIPTS:
+        if fid in scpt or fid not in win:
+            continue
+        r, own = win[fid]
+        c, subs = copy(r, fid)
+        stmts = sc.parse(next(s.data for s in subs if s.type == b"SCDA"))
+        assert _tags_to(stmts, TAG_SKILLS) == 1, f"{fid:08X}: tag menu"
+        subs = _script_subs(subs, stmts, text=lambda t: re.sub(r"(?i)(SetTagSkills\s+)3\b", rf"\g<1>{TAG_SKILLS}", t))
+        if own != list(range(len(own))):      # Old World Blues' copy in the New Vegas-only build
+            subs = [Subrecord(b"SCRO", struct.pack("<I", (own[struct.unpack("<I", s.data)[0] >> 24] << 24)
+                                                   | (struct.unpack("<I", s.data)[0] & 0xFFFFFF)))
+                    if s.type == b"SCRO" else s for s in subs]
+        c.raw = build_subrecords(subs)
+        c._subs = None
+        scpt[fid] = c
+
+    r, own = win[VCG01]
+    _identity(r, own, "Doc Mitchell's quest")
+    c, subs = copy(r)
+    changed = 0
+    for i, s in enumerate(subs):
+        if s.type == b"SCDA":
+            stmts = sc.parse(s.data)
+            if _tags_to(stmts, TAG_SKILLS):
+                subs[i] = Subrecord(b"SCDA", sc.build(stmts))
+                changed += 1
+        elif s.type == b"SCTX":
+            subs[i] = Subrecord(b"SCTX", re.sub(rb"(?i)(SetTagSkills\s+)3\b", rb"\g<1>4", s.data))
+    assert changed == 1, f"Doc Mitchell's tag menu: {changed}"
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    print(f"character creation: prompt asks once, {len(scpt) - 1} menu scripts, Doc Mitchell's tag menu")
+    return [scpt[f] for f in sorted(scpt)], [c]
 
 
 # ---- Strength section perks (docs/mods/special-sections.md, 2026-11-30) ----
@@ -1140,6 +1300,21 @@ def check(dst):
         assert next(s.data for s in subs if s.type == b"FULL") == z(full), name
         assert not any(s.type in (b"EFID", b"SCRI") for s in subs), name
         assert any(s.type == b"MODL" for s in subs), name
+    start = {r.form_id: r for r in by[b"SCPT"] if r.form_id in (PROMPT_SCRIPT, *SPECIAL_MENUS, *TAG_SCRIPTS)}
+    want = {PROMPT_SCRIPT, 0x104C03, 0x1164A4} | (set() if NV_ONLY else {0x0602ECB9, 0x0605CF93})
+    assert set(start) == want, sorted(hex(f) for f in start)
+    for fid, r in start.items():
+        stmts = sc.parse(next(s.data for s in r.subrecords if s.type == b"SCDA"))
+        schr = next(s.data for s in r.subrecords if s.type == b"SCHR")
+        refs = sum(1 for s in r.subrecords if s.type in (b"SCRO", b"SCRV"))
+        assert struct.unpack_from("<II", schr, 4) == (refs, sum(len(x.to_bytes()) for x in stmts)), hex(fid)
+        if fid in SPECIAL_MENUS:
+            assert struct.unpack("<I", [s.data for s in r.subrecords if s.type == b"SCRO"][-1])[0] == ID["COPreset"]
+            budgets = sorted(struct.unpack_from("<i", s.data, 3)[0] for s in stmts if s.op == SPECIAL_MENUS[fid])
+            assert budgets == [GRIM_SPECIAL_BUDGET, SPECIAL_BUDGET], (hex(fid), budgets)
+        if fid in TAG_SCRIPTS:
+            assert [struct.unpack_from("<i", s.data, 3)[0] for s in stmts if s.op == SET_TAG_SKILLS] == [TAG_SKILLS]
+    assert [r.form_id for r in by[b"QUST"]] == [VCG01]
     mesg = by[b"MESG"][0]
     assert mesg.form_id == PROMPT
     assert [s.data for s in mesg.subrecords if s.type == b"ITXT"] == [z(b) for b in BUTTONS]

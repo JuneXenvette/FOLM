@@ -541,8 +541,20 @@ gives anyone awake within 150 units Perception +10: at 150 units the close actor
 
 ## 0. Character creation (user, 2026-11-30)
 - **Grim preset only (user, 2026-12-09): every S.P.E.C.I.A.L. starts at 3** instead of 5; Core keeps 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.
-  **The 5 free points stay** (user): 3 x 7 + 5 = **26** (vanilla 40). **Built 2026-12-09** (`Special3.gek`): the
-  menu's budget is a fixed total, so CoreOut lowers every stat by 2 after the start prompt instead of editing the player record.
+  **The 5 free points stay** (user): 3 x 7 + 5 = **26** (vanilla 40). First build (2026-12-09) lowered every stat by
+  2 *after* the menu with a message box: in game that spoiled the build you had just picked (weapons you then
+  couldn't use). **Rebuilt the same day (user: "see it take effect, no message"):** the start prompt comes before
+  the menu (at Doc Mitchell's as you wake up; on TTW's start before the "You're SPECIAL!" book), `Special3.gek`
+  lowers the stats right after it, and CoreOut.esp gives the menus a budget of 26 on Grim (the Vit-o-Matic, the
+  book, TTW's Vault 101 exit re-spec). No message. A save past the menu (quick start, preset changed later) is left
+  alone. Not changed: Old World Blues' re-spec (it resets every stat to 5 with 40).
+- **The start prompt asks once** (2026-12-09): its own script showed the box on every activation, so Doc Mitchell's
+  door asked again after CoreOut's early question and ignored the answer. CoreOut.esp makes it show only while
+  unanswered. (User's fallback idea if it couldn't be removed: a "last chance" box at the door with Grim / Core /
+  plain Hardcore / normal game. Not needed now; a "plain game, CoreOut off" choice is an idea for later.)
+- **4 tag skills, Tag! perk cut** (perk-rework.md; user, 2026-12-09: "a here's-a-bone moment"). Built: Doc
+  Mitchell's tag menu, TTW's Vault 101 exit and Old World Blues' re-spec ask for 4 (CoreOut.esp); `Tags4.gek` gives
+  any other path (the G.O.A.T., quick starts, older saves) the missing picks once. The engine counts at most 4 tags.
 - Knock-on effects to check: Intelligence 3 can't read books or perk books (gate is 4 or lower); starting skills
   drop (2 + 2 x 3 = 8 instead of 12); Strength requirements bite harder; carry weight (150 + 10 x Strength) and health
   (Endurance) drop.

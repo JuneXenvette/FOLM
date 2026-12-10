@@ -43,6 +43,11 @@ How it fits together:
   Hardcore prompt's answer from its activator (GetRefVariable "bModeSet"; FalloutNV.esm 11F293, TTW 01C9F3): Hardcore
   on = Grim, off = Core. Then it turns Hardcore on either way. On an older save, the preset defaults to Core, and
   GrimOut switches it to Grim. A save left without an answer for a game day (quick-start mods) gets Core.
+- The prompt comes once, before the S.P.E.C.I.A.L. menu: as you wake up at Doc Mitchell's, or before the
+  "You're SPECIAL!" book on TTW's Vault 101 start. Grim starts every stat at 3 with the same 5 free points: the
+  stats drop before the menu (Special3.gek) and the menu's budget is 26 (CoreOut.esp). No message; you see it there.
+- 4 tag skills at the start; the Tag! perk is gone. Doc Mitchell's tag menu and TTW's Vault 101 exit ask for 4
+  (CoreOut.esp); any other way in gets the missing picks once (Tags4.gek).
 - CoreOut.esp (built separately: plugin records) rewords the prompt and gives every actor the same stat rules
   through a race ability.
 - The aux var names (GOLeth, GOPace, GOWReq, GOSx...) are the ones GrimOut 1.8-1.13 used, so existing saves carry
@@ -962,7 +967,7 @@ ACC_SKILLS = ["Guns", "EnergyWeapons", "BigGuns", "Explosives"]
 def start_gek():
     out = ["; Every 60 frames: read the start-of-game choice, keep Hardcore on. Preset aux COPreset: 0 not set, 1 Core,",
            "; 2 Grim. COPauto = 1 when the preset was set automatically (an older save), so GrimOut may switch it to Grim.",
-           "ref rAct", "ref rFn", "int iSet", "", "Begin Function {}",
+           "ref rAct", "ref rFn", "ref rQ", "int iSet", "", "Begin Function {}",
            "    if MenuMode",
            "        return",
            "    endif",
@@ -973,6 +978,17 @@ def start_gek():
            '        let rAct := GetFormFromMod "FalloutNV.esm" "11F293"',
            '        if eval (IsFormValid rAct) && (player.GetLevel) == 1 && (player.AuxVarGetFlt "COAsk") == 0',
            '            if eval (GetRefVariable "bModeSet" rAct) == 0 && (rAct.GetInSameCell player)',
+           '                player.AuxVarSetFlt "COAsk" 1',
+           "                rAct.Activate player 1",
+           "                return",
+           "            endif",
+           "        endif",
+           "        ; TTW start (user, 2026-12-09): ask before the \"You're SPECIAL!\" book, so Grim's 3s are there when it",
+           "        ; opens. Baby Steps (Fallout3.esm 014E83) runs the book; the object is the one TTW's Vault 101 exit uses.",
+           '        let rQ := GetFormFromMod "Fallout3.esm" "014E83"',
+           '        let rAct := GetFormFromMod "TaleOfTwoWastelands.esm" "01C9F3"',
+           '        if eval (IsFormValid rQ) && (IsFormValid rAct) && (player.AuxVarGetFlt "COAsk") == 0',
+           '            if eval (GetQuestRunning rQ) && (GetStageDone rQ 50) == 0 && (GetRefVariable "bModeSet" rAct) == 0',
            '                player.AuxVarSetFlt "COAsk" 1',
            "                rAct.Activate player 1",
            "                return",
@@ -1018,6 +1034,9 @@ def start_gek():
             '    if eval (player.AuxVarGetFlt "COSp3") == 0',
             '        Call (CompileScript "CoreOut\\Special3.gek")',
             "    endif",
+            '    if eval (player.AuxVarGetFlt "COTag4") == 0',
+            '        Call (CompileScript "CoreOut\\Tags4.gek")',
+            "    endif",
             "    if eval (IsHardcore) == 0",
             "        SetHardcore 1",
             "        ; TTW's own Hardcore setup, which its prompt runs only on Yes (TTWHardcoreFunctionScript)",
@@ -1031,44 +1050,47 @@ def start_gek():
     return "\n".join(out)
 
 
-UDF["Special3.gek"] = """; Grim: every S.P.E.C.I.A.L. starts at 3 (special-sections.md part 0; built 2026-12-09, Grim only). The Vit-o-Matic and the
-; "You're SPECIAL!" book hand out points up to a fixed total (fnv_decomp: SPECIALBookMenu compares the sum of all
-; seven with its budget), so a lower base there would only mean more free points. Instead, once the start prompt
-; has been answered (character creation done), every stat drops by 2: 5 each + 5 free points becomes 3 each + 5
-; (26, vanilla 40). Once per save (aux COSp3). A save already past level 5 is left alone.
+UDF["Special3.gek"] = """; Grim: every S.P.E.C.I.A.L. starts at 3 (special-sections.md part 0; Grim only; user, 2026-12-09). Runs once
+; per save (aux COSp3), right after the start prompt is answered, which is before the S.P.E.C.I.A.L. menu: CoreOut asks
+; as you wake up at Doc Mitchell's, or before the "You're SPECIAL!" book on TTW's Vault 101 start. Every stat drops
+; by 2 (5 -> 3), and CoreOut.esp gives the menu Grim's budget, 26 instead of 40, so you see the 3s and spend the same
+; 5 free points. No message: you see it in the menu. If the menu is already behind you (a quick start, an older
+; save, a preset picked later in the MCM), nothing changes: lowering stats you have already spent is what used to
+; ruin a build.
 int iStat
-int iDone
+int iAhead
 ref rQuest
 
 Begin Function {}
-    ; only once character creation is over: the prompt now comes before the Vit-o-Matic (user, 2026-12-09), and
-    ; lowering the stats before that menu would hand out free points. NV: VCG01 done (you've left Doc Mitchell's).
-    ; TTW life path: CG04 "Escape!" done. An older save (level 2+) counts as done.
-    let iDone := 0
+    if eval (player.AuxVarGetFlt "COPreset") == 0
+        return
+    endif
+    player.AuxVarSetFlt "COSp3" 1
+    if eval (player.AuxVarGetFlt "COPreset") != 2
+        return
+    endif
+    let iAhead := 0
+    ; NV start: the Vit-o-Matic sets VCG01 stage 65; TTW's copy skips it after the Fallout 3 start (CG04 done)
     let rQuest := GetFormFromMod "FalloutNV.esm" "104C1C"
     if eval (IsFormValid rQuest)
-        if eval (GetQuestCompleted rQuest)
-            let iDone := 1
+        if eval (GetQuestRunning rQuest) && (GetStageDone rQuest 65) == 0
+            let iAhead := 1
         endif
     endif
     let rQuest := GetFormFromMod "Fallout3.esm" "014E86"
     if eval (IsFormValid rQuest)
         if eval (GetQuestCompleted rQuest)
-            let iDone := 1
+            let iAhead := 0
         endif
     endif
-    if eval (player.GetLevel) > 1
-        let iDone := 1
+    ; TTW start: the book sets Baby Steps stage 50
+    let rQuest := GetFormFromMod "Fallout3.esm" "014E83"
+    if eval (IsFormValid rQuest)
+        if eval (GetQuestRunning rQuest) && (GetStageDone rQuest 50) == 0
+            let iAhead := 1
+        endif
     endif
-    if iDone == 0
-        return
-    endif
-    player.AuxVarSetFlt "COSp3" 1
-    ; Grim only (user, 2026-12-09): Core keeps the game's own 5s
-    if eval (player.AuxVarGetFlt "COPreset") != 2
-        return
-    endif
-    if eval (player.GetLevel) > 5
+    if iAhead == 0 || (player.GetLevel) > 1
         return
     endif
     let iStat := (player.GetBaseAV Strength) - 2
@@ -1106,7 +1128,52 @@ Begin Function {}
         let iStat := 1
     endif
     player.SetAV Luck iStat
-    MessageBoxEx "CoreOut Grim: the wasteland is no cake walk. Every S.P.E.C.I.A.L. stat is 2 lower than you set it (they start at 3)."
+End
+"""
+
+UDF["Tags4.gek"] = """; 4 tag skills instead of 3; the Tag! perk is gone (perk-rework.md; user, 2026-12-09). CoreOut.esp already asks
+; for 4 in Doc Mitchell's tag menu and at TTW's Vault 101 exit. Any other way in (the G.O.A.T.'s results, a quick
+; start, a save from before) gets the missing picks here, once per save (aux COTag4), once the tag step is behind
+; you: Doc Mitchell's tag menu opened (VCG01 stage 90), TTW's Escape! started, or past level 1.
+int iN
+ref rQuest
+
+Begin Function {}
+    let iN := 0
+    if eval (player.GetLevel) > 1
+        let iN := 1
+    endif
+    let rQuest := GetFormFromMod "FalloutNV.esm" "104C1C"
+    if eval (IsFormValid rQuest)
+        if eval (GetStageDone rQuest 90)
+            let iN := 1
+        endif
+    endif
+    let rQuest := GetFormFromMod "Fallout3.esm" "014E86"
+    if eval (IsFormValid rQuest)
+        if eval (GetQuestRunning rQuest) || (GetQuestCompleted rQuest)
+            let iN := 1
+        endif
+    endif
+    if iN == 0
+        return
+    endif
+    let iN := (IsPlayerTagSkill Barter) + (IsPlayerTagSkill EnergyWeapons) + (IsPlayerTagSkill Explosives)
+    let iN += (IsPlayerTagSkill Guns) + (IsPlayerTagSkill Lockpick) + (IsPlayerTagSkill Medicine)
+    let iN += (IsPlayerTagSkill MeleeWeapons) + (IsPlayerTagSkill Repair) + (IsPlayerTagSkill Science)
+    let iN += (IsPlayerTagSkill Sneak) + (IsPlayerTagSkill Speech) + (IsPlayerTagSkill Survival)
+    let iN += (IsPlayerTagSkill Unarmed)
+    if iN == 0
+        return                            ; tags not picked yet
+    endif
+    player.AuxVarSetFlt "COTag4" 1
+    if iN == 3
+        AddTagSkills 1
+    elseif iN == 2
+        AddTagSkills 2
+    elseif iN == 1
+        AddTagSkills 3
+    endif
 End
 """
 
