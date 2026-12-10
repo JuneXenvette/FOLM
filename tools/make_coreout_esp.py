@@ -7,7 +7,7 @@ What's in it:
   Yes) is Grim. CoreOut's scripts read the answer and keep Hardcore on. The prompt's own script shows the box only
   while it's unanswered (CoreOut asks early; Doc Mitchell's door and TTW's Vault 101 exit used to ask again).
 - Perk Point Book (COPerkPointBook): one extra perk pick when read (CoreOut's scripts); --test-stock puts 150 in
-  Chet's shop at 1 cap each, for testing. The item card's "Strength Req." label reads "STR" (GMST sInventoryStrReq).
+  Chet's shop at 1 cap each, for testing, with 10 Daddy's Lessons, Vol. 1 (TTW builds). The item card's "Strength Req." label reads "STR" (GMST sInventoryStrReq).
 - Character creation (2026-12-09): the S.P.E.C.I.A.L. menus (Vit-o-Matic, "You're SPECIAL!" book, TTW's Vault 101
   exit) get a budget of 26 instead of 40 on Grim (COPreset global), where every stat starts at 3. The tag menus
   (Doc Mitchell's, TTW's Vault 101 exit, Old World Blues' re-spec) ask for 4 skills; the Tag! perk is cut.
@@ -919,7 +919,7 @@ def perk_book(mag):
             s = Subrecord(b"FULL", z(BOOK_NAME))
         elif s.type == b"ENIT":
             d = bytearray(s.data)
-            struct.pack_into("<i", d, 0, BOOK_VALUE)
+            struct.pack_into("<i", d, 0, 1 if TEST_STOCK else BOOK_VALUE)
             s = Subrecord(b"ENIT", bytes(d))
         keep.append(s)
     r.raw = build_subrecords(keep)
@@ -929,13 +929,15 @@ def perk_book(mag):
 
 # Perk Point book (perk-rework.md "Perk Point books", user idea 2026-11-29; built 2026-12-09): reading one opens the
 # perk window for one extra pick (CoreOut's PointBook.gek, ShowOff's ShowPerkMenu). Where they drop is not decided
-# yet; the --test-stock build puts 150 in Chet's shop in Goodsprings at 1 cap each, for testing (user, 2026-12-09).
+# yet; the --test-stock build puts 150 in Chet's shop in Goodsprings at 1 cap each, for testing (user, 2026-12-09),
+# and 10 of CoreOut's other perk book (Daddy's Lessons, Vol. 1; TTW builds), also 1 cap.
 STR_REQ_LABEL = "STR"                          # "Strength Req." ran into its number on the item card (user, 2026-12-09)
 POINT_BOOK_NAME = "Perk Point Book"
 POINT_BOOK_VALUE = 25000                       # perk books 25k-50k caps (user, 2026-11-29)
 VENDOR_CHET = 0x104C7B                         # VendorContainerChet, FalloutNV.esm
 TEST_STOCK = False
 TEST_STOCK_COUNT = 150
+TEST_DADDY_COUNT = 10                          # Daddy's Lessons, Vol. 1: a rank per read, 3 ranks at most
 
 
 def point_book(mag):
@@ -962,6 +964,8 @@ def chet_test_stock(chet):
     c, subs = copy(chet)
     at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
     subs[at:at] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["COPerkPointBook"], TEST_STOCK_COUNT))]
+    if not NV_ONLY:                           # Daddy's Lessons teaches Fallout 3 perks (3 ranks): TTW only
+        subs[at + 1:at + 1] = [Subrecord(b"CNTO", struct.pack("<Ii", ID["CODaddyBook1"], TEST_DADDY_COUNT))]
     c.raw = build_subrecords(subs)
     c._subs = None
     return c
