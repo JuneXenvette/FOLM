@@ -195,6 +195,7 @@ STEWIE = [
     ("Tweaks", "bUseCustomBarterPriceMultipliers", 1, "harsh economy (the prices below)"),
     ("Tweaks", "bModifySkillPointsEarned", 1, "half skill points (below)"),
     ("Tweaks", "bBetterFlycam", 1, "the Numpad 0 free camera rolls with Z/C"),
+    ("Tweaks", "bHardcoreTweaks", 1, "Hardcore's rules by the switches under [Hardcore Tweaks]"),
     ("Barter Prices", "fBuyMultWeapon", 5.0, "buying from a merchant"),
     ("Barter Prices", "fBuyMultArmor", 5.0, ""),
     ("Barter Prices", "fBuyMultWeaponMod", 3.0, ""),
@@ -219,6 +220,11 @@ STEWIE = [
     ("Skill Points", "iSkillPointBase", 5, "half the vanilla 10"),
     ("Skill Points", "fPointsPerInt", 0.25, "half the vanilla 0.5"),
     ("Reduced XP", "fXPMultiplier", QUEST_XP, f"every XP x{QUEST_XP}; XP.gek brings non-quest XP down to x0.5"),
+    # Companions never die (2026-12-10): NVForever treats a teammate in Hardcore as killable even when SetEssential
+    # (Team.gek) flagged its base, unless this switch says otherwise. The other two keep Hardcore's own rules.
+    ("Hardcore Tweaks", "bEssentialCompanions", 1, "companions are knocked out, never killed"),
+    ("Hardcore Tweaks", "bAmmoWeight", 1, "ammo weighs something (as in Hardcore)"),
+    ("Hardcore Tweaks", "bSleepingHeals", 0, "sleeping doesn't heal (as in Hardcore)"),
 ]
 
 
@@ -226,7 +232,9 @@ STEWIE = [
 # of STEWIE are player settings there, so CoreOut's README lists them for NVForever players to set by hand.
 NVF_READS = {"bDisableFastTravel": "no fast travel", "bHideEnemyMarkers": "no enemies on the compass",
              "bUseCustomBarterPriceMultipliers": "barter prices by kind (switched on; the numbers below are yours "
-             "to set)", "bBetterFlycam": "the free camera's Z/C roll"}
+             "to set)", "bBetterFlycam": "the free camera's Z/C roll",
+             "bHardcoreTweaks": "Hardcore's switches", "bEssentialCompanions": "companions never die",
+             "bAmmoWeight": "ammo weight", "bSleepingHeals": "no healing from sleep"}
 
 
 def nvf_notes():
