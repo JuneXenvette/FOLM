@@ -99,6 +99,9 @@ condition per Strength value. Both are plain data, no script.
   **Heavy Hitter** (00080B): melee and unarmed damage +2% per Strength point (Str 10: +20%). **Quick Hands**
   (00080C): melee and unarmed attack speed +1.5% per point (Str 10: +15%; Slayer is +30%). Level-up picks from
   level 6 with Strength 5; you can have one or the other, not both.
+- k. **To do (user, 2026-12-09): go over every weapon's Strength and skill requirement.** Example: the 10mm Pistol
+  should need **Strength 3 and a skill of 20** (Guns). The skill part is new: CoreOut's lock is Strength only today.
+  Not started; needs a list per weapon class first (pistols, rifles, energy, big guns, melee, unarmed).
 
 ## 2. Perception  — status: all decided; Repair + 1 point per stat, compass and harder traps built (untested); perks not built yet
 - **Body:** hard locks (built), Grim aim (built). Repair moves under Perception (vanilla: Intelligence).
