@@ -236,6 +236,23 @@ def launcher_only_mods(mods_dir, nvf_home=None):
                   and os.path.isdir(os.path.join(nvf_mods, n)))
 
 
+def launcher_mod_rows(mods_dir, nvf_home=None):
+    """[(name, on)] for the mods installed with NVForever's launcher (`launcher_only_mods`), in the launcher's
+    order (lowest priority first) and with its ticks from mod-order.txt; a folder the list doesn't name is off
+    (the launcher adds new folders unticked). FOLM shows them but leaves them to the launcher."""
+    extra = launcher_only_mods(mods_dir, nvf_home)
+    if not extra:
+        return []
+    try:
+        with open(os.path.join(nvf_home or home(), "mod-order.txt"), encoding="utf-8", errors="replace") as fh:
+            rows = [r for r in read_mod_order(fh.read()) if not r[2]]
+    except OSError:
+        rows = []
+    ticks = {n.lower(): on for n, on, _ in rows}
+    place = {n.lower(): i for i, (n, _, _) in enumerate(rows)}
+    return [(n, ticks.get(n.lower(), False)) for n in sorted(extra, key=lambda n: (place.get(n.lower(), len(place)), n.lower()))]
+
+
 def read_mod_order(text):
     """[(name, on, separator)], lowest priority first, from the launcher's mod-order.txt: MO2's form ("+Name"
     on, "-Name" off, "-Name_separator", the winning mod on top), or the launcher's earlier form (top = lowest,

@@ -2126,6 +2126,23 @@ class NVForever(Temp):
         self.assertLess(order.index("Quest.esp"), order.index("DeadMoney.esm"))  # the launcher's order is taken
         self.assertEqual(self.m.cur["plugin_order"].index("Off.esp"), before.index("Off.esp"))
 
+    def test_launcher_installed_mods_are_listed_with_their_ticks(self):
+        """Mods installed with NVForever's launcher (real folders there, not FOLM's links) come back with the
+        launcher's order and ticks, for FOLM's mod list to show; a folder the list doesn't name is off."""
+        from folm_core import nvforever
+        h = os.environ["NVFOREVER_HOME"]
+        self.m.deploy()
+        for n in ("Zed Mod", "Alpha Mod", "Unlisted"):
+            self.write(os.path.join("nvf-home/mods", n, "x.esp"), _tes4("FalloutNV.esm"))
+        with open(os.path.join(h, "mod-order.txt"), "a") as fh:
+            fh.write("-Alpha Mod\n+Zed Mod\n")
+        rows = nvforever.launcher_mod_rows(self.m.mods_dir)
+        names = [n for n, _ in rows]
+        self.assertEqual(set(names), {"Zed Mod", "Alpha Mod", "Unlisted"})
+        self.assertNotIn(self.m.mods()[0]["name"], names)                     # FOLM's own links aren't
+        self.assertEqual(dict(rows), {"Zed Mod": True, "Alpha Mod": False, "Unlisted": False})
+        self.assertEqual(names[-1], "Unlisted")                               # unnamed folders last
+
     def test_launcher_rows_for_gone_or_clashing_mods(self):
         """A launcher row for a folder that's gone is dropped (an unlinked FOLM mod's row would stay on top
         for good); the launcher's own folder with a FOLM mod's name keeps its row."""

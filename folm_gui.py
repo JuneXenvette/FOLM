@@ -36,10 +36,16 @@ EDITION_LABELS = {"courier": "Courier — New Vegas", "wanderer": "Wanderer — 
                   "nvforever": "NVForever — New Vegas, open-source engine"}
 WIN, LOSE = QColor("#3fa34d"), QColor("#d08a2b")
 HEADER = "folm-section-header"
+LAUNCHER = "folm-nvf-launcher-mod"        # a mod installed with NVForever's launcher: shown, not managed
 
 
 def is_header(it):
     return it is not None and it.data(0, Qt.UserRole) == HEADER
+
+
+def is_launcher_row(it):
+    """A mod row FOLM only shows: NVForever's launcher installed it, and the launcher manages it."""
+    return it is not None and it.data(0, Qt.UserRole) == LAUNCHER
 
 
 class Job(QThread):
@@ -1466,6 +1472,28 @@ class Main(QMainWindow):
             it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
             it.setForeground(0, QColor("#888"))
             self.mods.addTopLevelItem(it)
+        if m.nvf:                                       # NVForever's launcher's own mods: shown, left to it
+            from folm_core import nvforever
+            rows = nvforever.launcher_mod_rows(m.mods_dir)
+            if rows:
+                h = QTreeWidgetItem(["── From NVForever's launcher ──", "", "", ""])
+                h.setData(0, Qt.UserRole, HEADER)
+                h.setFlags(Qt.ItemIsEnabled)
+                h.setFont(0, bold)
+                h.setForeground(0, self.header_color)
+                h.setToolTip(0, "Mods installed with NVForever's launcher. They load in NVForever; turn them on "
+                                "or off, order or remove them in the launcher's Mods page. FOLM leaves them alone.")
+                self.mods.addTopLevelItem(h)
+                h.setFirstColumnSpanned(True)
+                for name, on in rows:
+                    it = QTreeWidgetItem([name, "launcher", "", "on in the launcher" if on else "off in the launcher"])
+                    it.setData(0, Qt.UserRole, LAUNCHER)
+                    it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+                    it.setCheckState(0, Qt.Checked if on else Qt.Unchecked)
+                    for c in range(4):
+                        it.setForeground(c, grey)
+                    it.setToolTip(0, "Installed with NVForever's launcher: change it there (Mods page).")
+                    self.mods.addTopLevelItem(it)
         for i in range(4):
             if i:
                 self.mods.resizeColumnToContents(i)
@@ -1702,7 +1730,7 @@ class Main(QMainWindow):
             after_switch()
 
     def on_mod_checked(self, it, col):
-        if self.loading or col != 0 or is_header(it) or it.text(0) == self.m.overwrite_name:
+        if self.loading or col != 0 or is_header(it) or is_launcher_row(it) or it.text(0) == self.m.overwrite_name:
             return
         name, on = it.text(0), it.checkState(0) == Qt.Checked
         if not on:
@@ -1725,7 +1753,8 @@ class Main(QMainWindow):
 
     def on_reorder(self):
         items = [self.mods.topLevelItem(i) for i in range(self.mods.topLevelItemCount())]
-        names = [it.text(0) for it in items if not is_header(it) and it.text(0) != self.m.overwrite_name]
+        names = [it.text(0) for it in items if not is_header(it) and not is_launcher_row(it)
+                 and it.text(0) != self.m.overwrite_name]
         self.remember("moving a mod")
         try:
             self.m.reorder(names)
@@ -1744,6 +1773,12 @@ class Main(QMainWindow):
         QTimer.singleShot(0, self.refresh)      # not inside the click/keypress: it rebuilds this very item
 
     def on_select(self, it, _prev):
+        if is_launcher_row(it):
+            self.note_title.setText(f"<b>{it.text(0)}</b>  (installed with NVForever's launcher)")
+            self.tags.clear()
+            self.notes.setPlainText("FOLM shows this mod but leaves it to NVForever's launcher: turn it on or off, "
+                                    "move or remove it on the launcher's Mods page.")
+            return
         if not it or is_header(it) or it.text(0) == self.m.overwrite_name:
             self.note_title.setText("Select a mod to see its notes.")
             self.tags.clear()
@@ -1756,7 +1791,7 @@ class Main(QMainWindow):
 
     def save_notes(self):
         it = self.mods.currentItem()
-        if not it or is_header(it) or it.text(0) == self.m.overwrite_name:
+        if not it or is_header(it) or is_launcher_row(it) or it.text(0) == self.m.overwrite_name:
             return
         self.remember(f"the notes of {it.text(0)}")
         self.m.set_note(it.text(0), self.notes.toPlainText())
@@ -1770,6 +1805,11 @@ class Main(QMainWindow):
             return
         name = it.text(0)
         menu = QMenu(self)
+        if is_launcher_row(it):
+            from folm_core import nvforever
+            menu.addAction("Open folder", lambda: self.open_folder(os.path.join(nvforever.home(), "mods", name)))
+            menu.exec(self.mods.viewport().mapToGlobal(pos))
+            return
         if name == self.m.overwrite_name:
             menu.addAction("Open folder", lambda: self.open_folder(self.m.overwrite_dir))
             menu.addAction("Set aside old copies", self.set_aside_old)
@@ -1811,7 +1851,8 @@ class Main(QMainWindow):
                     header.setHidden(not any_shown)
                 header, any_shown = it, False
                 continue
-            mod = self.m.mod(it.text(0)) if self.m.ready and it.text(0) != self.m.overwrite_name else None
+            mod = self.m.mod(it.text(0)) if self.m.ready and it.text(0) != self.m.overwrite_name \
+                and not is_launcher_row(it) else None
             hay = " ".join([it.text(0), it.text(1), it.text(2), (mod or {}).get("notes", "")]).lower()
             show = all(w in hay for w in words)
             it.setHidden(not show)
@@ -1859,7 +1900,7 @@ class Main(QMainWindow):
 
     def remove_selected_mod(self):
         it = self.mods.currentItem()
-        if it and not is_header(it) and it.text(0) != self.m.overwrite_name:
+        if it and not is_header(it) and not is_launcher_row(it) and it.text(0) != self.m.overwrite_name:
             self.remove_mod(it.text(0))
 
     def nexus_page(self, mod):
