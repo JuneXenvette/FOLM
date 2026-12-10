@@ -196,6 +196,7 @@ STEWIE = [
     ("Tweaks", "bModifySkillPointsEarned", 1, "half skill points (below)"),
     ("Tweaks", "bBetterFlycam", 1, "the Numpad 0 free camera rolls with Z/C"),
     ("Tweaks", "bHardcoreTweaks", 1, "Hardcore's rules by the switches under [Hardcore Tweaks]"),
+    ("Tweaks", "bShowQuestAndNoDRDTItemsInRepairMenu", 1, "repairers fix clothing too (no DT), Repair All for stacks"),
     ("Barter Prices", "fBuyMultWeapon", 5.0, "buying from a merchant"),
     ("Barter Prices", "fBuyMultArmor", 5.0, ""),
     ("Barter Prices", "fBuyMultWeaponMod", 3.0, ""),
@@ -233,7 +234,7 @@ STEWIE = [
 NVF_READS = {"bDisableFastTravel": "no fast travel", "bHideEnemyMarkers": "no enemies on the compass",
              "bUseCustomBarterPriceMultipliers": "barter prices by kind (switched on; the numbers below are yours "
              "to set)", "bBetterFlycam": "the free camera's Z/C roll",
-             "bHardcoreTweaks": "Hardcore's switches", "bEssentialCompanions": "companions never die",
+             "bHardcoreTweaks": "Hardcore's switches", "bShowQuestAndNoDRDTItemsInRepairMenu": "repairers fix clothing too", "bEssentialCompanions": "companions never die",
              "bAmmoWeight": "ammo weight", "bSleepingHeals": "no healing from sleep"}
 
 

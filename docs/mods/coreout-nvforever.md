@@ -448,3 +448,11 @@ written its settings file, every switch is in it, defaults included, so `tweak-d
 - **Upstream (NVForever):** only switches the player changed should override a mod's INI. And its compass reads
   iMapMarkerVisibleDistance from the plugins, not the value SetNumericGameSetting gives it, so Compass.gek's map and
   quest markers by Perception don't reach NVForever's compass.
+
+## Notes from play (2026-12-10)
+- After the NVForever.ini fix: map markers and location ticks show, enemies no longer do (as wanted).
+- Pip-Boy (Readius) STATS > Perks on NVForever: a dark diagonal shade over half the screen and the perk's text
+  cut off at the bottom (Night Person). An NVForever drawing bug to report with the Readius/VUI+ notes.
+- Repairers now take clothing too (Stewie's bShowQuestAndNoDRDTItemsInRepairMenu in CoreOut.ini, also set in
+  NVForever.ini as tweak-repair-any-armor=1); NVForever's repair menu has Repair All for stacks. Repairers still
+  only reach their own Repair skill.
