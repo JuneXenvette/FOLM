@@ -90,8 +90,7 @@ FOLM is made part-time by a fan of the series, so new versions come when they're
 [*][b]Nexus downloads[/b] from inside FOLM (1.5).
 [*][b]The memory gauge with the Heap Replacer (NVHR):[/b] warnings that match when the game really runs out.
 [/list]
-Found a bug? Post it in the Bugs tab with FOLM's crash report (FOLM offers one after a crash), or open an issue on GitHub.
-Questions, help, and sharing your setup: [url=https://discord.gg/BtHKXraWfV]FOLM's Discord[/url].
+Found a bug? The fastest way is a ticket on [url=https://discord.gg/BtHKXraWfV]FOLM's Discord[/url] ([b]Report a bug[/b] in #bug-reports; [b]Get help[/b] in #help for questions). The Bugs tab here and GitHub issues work too. Add FOLM's crash report (FOLM offers one after a crash).
 
 [size=5][b]Links, and please spread the word[/b][/size]
 [list]
