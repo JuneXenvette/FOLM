@@ -101,3 +101,20 @@ book: test on a new game or a save that hasn't been in the schoolhouse. Ranks 2-
 Stopgap (user, 2026-11-30): on a Vault 101 start, finishing CG04 "Escape!" gives all three copies of Vol. 1 at once
 (`VaultBooks.gek`, every 300 frames, once per save via aux var CODadV). Replace it with the one-by-one vault ranks
 when the Starts package is built.
+
+## Starts package, piece 2: New Vegas start ranks 2 and 3 (2026-12-11, built, untested)
+
+`Goodsprings.gek` (every 300 frames) hands over another copy of Daddy's Lessons, Vol. 1 (each copy teaches the next
+rank, so a missed schoolhouse book never locks a rank away):
+- **Rank 2:** from Ringo when Ghost Town Gunfight (VMS16, FalloutNV.esm 104EAE) is done, or from Joe Cobb when Run
+  Goodsprings Run (VMS16b, 15EC5B) is done. Player aux var `CODad2`.
+- **Rank 3:** on leaving Goodsprings: out in the Mojave more than 24,000 units from the Goodsprings map marker
+  (0CDF51, at -70992, 2560), which is past Goodsprings Source where Back in the Saddle ends, after Doc Mitchell's
+  (VCG01 done). The book is in the pack with a note from Doc Mitchell. Player aux var `CODad3`.
+- No book once the perk is at rank 3. A Vault 101 start (CG04 done) gets nothing here: its ranks come from the vault.
+- Installed in "CoreOut 1.1-test (NVF)" (NVForever's script check: clean). The Courier folder is behind (the 12-09 and
+  12-10 work isn't in it either) and gets everything with the Courier CoreOut rebuild.
+
+**Test (NVForever, new game):** read the schoolhouse book (rank 1); finish either side of the Powder Ganger fight
+(book from Ringo or Joe Cobb, rank 2 when read); walk out past Goodsprings Source (book with Doc's note, rank 3).
+Open: if both Ringo and Joe Cobb die, rank 2 has no source yet.

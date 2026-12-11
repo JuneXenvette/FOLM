@@ -115,6 +115,7 @@ SetGameMainLoopCallback (CompileScript "CoreOut\Compass.gek") 1 60 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Senses.gek") 1 30 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Needs.gek") 1 30 3
 SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\Goodsprings.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
@@ -903,6 +904,82 @@ Begin Function {}
     player.AuxVarSetFlt "CODadV" 1
     player.AddItem (GetFormFromMod "CoreOut.esp" "000808") 3 1
     MessageBoxEx "Tucked in your pack: three copies of Daddy's Lessons, Vol. 1, in Dad's handwriting. Each one you read teaches you a little more."
+End
+"""
+
+UDF["Goodsprings.gek"] = """; Every 300 frames (Starts package, New Vegas start, 2026-12-11): Daddy's Lessons, Vol. 1 copies for ranks 2 and 3
+; of Daddy's Boy/Girl (perk-rework.md). Rank 1's copy is in the schoolhouse safe (CoreOut.esp).
+; - Rank 2: from Ringo once Ghost Town Gunfight (VMS16) is done, or from Joe Cobb once Run Goodsprings Run (VMS16b)
+;   is done. Player aux var CODad2.
+; - Rank 3: on leaving Goodsprings: out in the Mojave, past Goodsprings Source (more than 24,000 units from the
+;   Goodsprings map marker, FalloutNV.esm 0CDF51 at -70992, 2560), after Doc Mitchell's. Player aux var CODad3.
+; Each copy gives the next rank when read, so a missed schoolhouse book still leaves the ranks reachable.
+; A Vault 101 start (TTW's CG04 done) already got its ranks in the vault (VaultBooks.gek): nothing here.
+ref rBook
+ref rQuest
+ref rPerk
+float fDistX
+float fDistY
+
+Begin Function {}
+    if MenuMode
+        return
+    endif
+    if eval (player.AuxVarGetFlt "CODad2") == 1 && (player.AuxVarGetFlt "CODad3") == 1
+        return
+    endif
+    if IsModLoaded "TaleOfTwoWastelands.esm"
+        let rQuest := GetFormFromMod "Fallout3.esm" "014E86"   ; CG04, Escape!
+        if eval (IsFormValid rQuest) && (GetQuestCompleted rQuest)
+            player.AuxVarSetFlt "CODad2" 1
+            player.AuxVarSetFlt "CODad3" 1
+            return
+        endif
+    endif
+    let rBook := GetFormFromMod "CoreOut.esp" "000808"
+    let rPerk := GetFormFromMod "Fallout3.esm" "044948"
+    if eval (player.GetIsSex Female)
+        let rPerk := GetFormFromMod "Fallout3.esm" "069310"
+    endif
+    if eval (player.AuxVarGetFlt "CODad2") == 0
+        let rQuest := GetFormFromMod "FalloutNV.esm" "104EAE"  ; VMS16, Ghost Town Gunfight (Ringo's side)
+        if eval (GetQuestCompleted rQuest)
+            player.AuxVarSetFlt "CODad2" 1
+            if eval (player.GetPerkRank rPerk) < 3
+                player.AddItem rBook 1 1
+                MessageBoxEx "Ringo presses a worn book into your hands. 'Found it in my pack. Somebody's dad wrote it for their kid. Reckon you've earned it more than I have.'%r%rYou got Daddy's Lessons, Vol. 1."
+            endif
+            return
+        endif
+        let rQuest := GetFormFromMod "FalloutNV.esm" "15EC5B"  ; VMS16b, Run Goodsprings Run (Joe Cobb's side)
+        if eval (GetQuestCompleted rQuest)
+            player.AuxVarSetFlt "CODad2" 1
+            if eval (player.GetPerkRank rPerk) < 3
+                player.AddItem rBook 1 1
+                MessageBoxEx "Joe Cobb tosses you a book with a torn cover. 'Took it off some townie. Sappy stuff, a daddy teachin' his kid. Keep it.'%r%rYou got Daddy's Lessons, Vol. 1."
+            endif
+            return
+        endif
+    endif
+    if eval (player.AuxVarGetFlt "CODad3") == 0
+        let rQuest := GetFormFromMod "FalloutNV.esm" "104C1C"  ; VCG01, Ain't That a Kick in the Head (Doc Mitchell's)
+        if eval (GetQuestCompleted rQuest) == 0
+            return
+        endif
+        if eval (player.GetInWorldspace (GetFormFromMod "FalloutNV.esm" "0DA726")) == 0
+            return
+        endif
+        let fDistX := (player.GetPos X) + 70992
+        let fDistY := (player.GetPos Y) - 2560
+        if eval (fDistX * fDistX + fDistY * fDistY) < 576000000        ; 24,000 units
+            return
+        endif
+        player.AuxVarSetFlt "CODad3" 1
+        if eval (player.GetPerkRank rPerk) < 3
+            player.AddItem rBook 1 1
+            MessageBoxEx "Goodsprings is behind you now. Digging through your pack, you find a book you don't remember packing, with a note in Doc Mitchell's hand: 'Found this among the things you came in with. Whoever wrote it cared about you. Be careful out there.'%r%rYou got Daddy's Lessons, Vol. 1."
+        endif
+    endif
 End
 """
 
