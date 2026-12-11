@@ -32,6 +32,17 @@ Pacifist) are not covered: they need their own patch or a script.
 | A5 | **Challenge machinery + crit chain.** New Pip-Boy challenge, counter script, grant-on-complete; first user is the 5-step crit chain. Every package below reuses it. | L | 25 crits -> Black Cat with a message; step 2 appears |
 | A6 | **Standalone challenge perks, in groups.** a) Gun Nut, Jury Rigging, Supercharged; b) Tribal Wisdom checklist; c) Tough Guy r5. | M each | Each group tested before the next |
 
+**A4 progress (2026-12-11):** Intense Training (5 ranks) was already in the A1-A2 pass. **DNAvenger built**: x1.2 /
+x1.4 / x1.6 against cazadores and its description says +20% per rank (CoreOut.esp, `DNAVENGER_MULTS`; installed in
+the NVF CoreOut; no other plugin there overrides it, so the patches stay as they are). What's left isn't a plain
+number change after all:
+- **Free Radical, Tough Guy, Camel of the Wastes:** each is a 1-rank challenge perk today (one challenge, one
+  AddPerk); their 5 / 5 / 10 ranks need challenges that repeat and grant the next rank: A5's machinery. Free Radical
+  and Camel have no perk entries (their effects are scripted), so the per-rank numbers go in with A5 too.
+- **Karmic Payback:** comes from TTW Perks Expanded, not from CoreOut's masters, so CoreOut.esp can't override it
+  (same limit as Black Cat and Silent Assassin): it waits for the master patch or a CoreOut-own perk.
+- **Day Tripper:** today x1.33 chem duration (one entry). "Addiction comes easier" still needs numbers.
+
 ## B. System packages (system + its perks together)
 
 Each package gets its own plan doc and its own stages; the perk rows are part of its "done".

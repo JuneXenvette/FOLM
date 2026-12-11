@@ -9,7 +9,7 @@ Challenge XP (system)	rework	system	x5 for challenges paying <=250 XP (212); x3.
 Skill check XP (system)	rework	system	25 XP flat per passed skill check (locks, terminals, dialogue)	no
 Perk rate (system)	rework	system	iLevelsPerPerk 3; level cap 100; TTWHardcoreLevelsPerPerk 3	built
 Haggle (system)	rework	system	Barter dialogue check, once a day per vendor; crit success -5%, success -3%, fail +10%, crit fail +20%; s=Barter/100: crit success 33.3%*s, success 15%+18.3%*s, crit fail 40%-23.3%*s, fail rest; pass = 25 XP	no
-Intense Training	rework	levelup	5 ranks (was 10)	no
+Intense Training	rework	levelup	5 ranks (was 10)	built (A1-A2 pass)
 Karmic Payback	rework	levelup	good karma: +4 DT vs evil NPCs; evil karma: +10 damage vs good NPCs	no
 Pyrotechnics	merge:Pyromaniac	levelup	becomes Pyromaniac rank 2	no
 Karmic Rebalance	cut	-	-	built
@@ -50,7 +50,7 @@ Camel of the Wastes	rework	challenge	10 ranks, last at 1000 drinks; +2% hydratio
 Tough Guy	rework	challenge	5 ranks; r1-4 limbs ~1.5% tougher each; r5 crippled limbs return to 1 point outside combat; maxed: +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
 Day Tripper	rework	challenge	chems last longer AND addiction comes easier; numbers TBD	no
 Free Radical	rework	challenge	5 ranks, +5% RadAway effect each (25% at r5); maxed: +1 skill point every level-up (4+ ranks rule, user 2026-12-07)	no
-DNAvenger	rework	challenge	+20% / +40% / +60% vs cazadores (was 10/20/30)	no
+DNAvenger	rework	challenge	+20% / +40% / +60% vs cazadores (was 10/20/30)	built 2026-12-11 (untested)
 Nuke it From Orbit	keep	challenge	-	no
 Beautiful Beatdown	keep	challenge	-	no
 Melee Hacker	keep	challenge	-	no

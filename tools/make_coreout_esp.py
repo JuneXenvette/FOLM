@@ -426,6 +426,10 @@ CUT_PERKS |= {"Tag"}
 # Intense Training stays, at 5 ranks instead of 10: S.P.E.C.I.A.L. books (placed drops and quest rewards) are the
 # rest of the way to raise a stat (user, 2026-12-10; it was cut for a few hours that day)
 INTENSE_TRAINING_RANKS = 5
+# DNAvenger (Old World Blues, challenge perk): +20/40/60% damage against cazadores, was +10/20/30 (perk-rework.md,
+# "everyone hates these"; stage A4). Its three entries are x1.1, x1.2, x1.3 by rank.
+DNAVENGER = "NVDLC03DNAvengerPerk"
+DNAVENGER_MULTS = (1.2, 1.4, 1.6)
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -537,6 +541,20 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs)
             c._subs = None
             perk.append(c)
+        elif r.type == b"PERK" and edid(r) == DNAVENGER:
+            c, subs = copy(r, fid)
+            assert all(struct.unpack("<I", s.data[12:16])[0] >> 24 == 0 for s in subs if s.type == b"CTDA"), \
+                "DNAvenger: a condition names a form outside FalloutNV.esm: needs remapping"
+            at = [i for i, s in enumerate(subs) if s.type == b"EPFD"]
+            assert len(at) == len(DNAVENGER_MULTS), "DNAvenger's entries changed"
+            for i, m in zip(at, DNAVENGER_MULTS):
+                subs[i] = Subrecord(b"EPFD", struct.pack("<f", m))
+            i = next(i for i, s in enumerate(subs) if s.type == b"DESC")
+            subs[i] = Subrecord(b"DESC", subs[i].data.replace(b"+10% per rank", b"+20% per rank"))
+            assert b"+20% per rank" in subs[i].data, "DNAvenger's description changed"
+            c.raw = build_subrecords(subs)
+            c._subs = None
+            perk.append(c)
         elif r.type == b"PERK" and edid(r) == "Comprehension":
             c, subs = copy(r, fid)
             i = next(i for i, s in enumerate(subs) if s.type == b"EPFD")
@@ -557,14 +575,15 @@ def perk_pass(data_dir):
 
     assert sum(edid(r) == "Comprehension" for r in perk) == 1, "Comprehension not found"
     assert sum(edid(r) == "IntenseTraining" for r in perk) == 1, "Intense Training not found"
-    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining"}
+    assert sum(edid(r) == DNAVENGER for r in perk) == 1, "DNAvenger not found"
+    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining", DNAVENGER}
     if NV_ONLY:                               # Fallout 3's perks aren't there to cut
         print(f"New Vegas only: not in these masters, left out: {sorted(CUT_PERKS - found)}")
         found |= CUT_PERKS - found
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
-          f"cut {len(perk) - 2} perks, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
+          f"cut {len(perk) - 3} perks, DNAvenger x{DNAVENGER_MULTS}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
     traps = trap_lists(win)
