@@ -11,6 +11,11 @@ No FOLM Discord invite here (their rule 5): GitHub and Nexus links only. Type th
 - **Its own NVForever profiles:** your New Vegas/TTW setup stays as it is, and DLL-only mods are greyed out.
 - **Coming from MO2?** Settings → Folders → Import from MO2 brings your profile over without touching MO2.
 
+**Why not just MO2 on Linux?** MO2 is a Windows program, so on Linux it runs through Wine/Proton, and its virtual file system needs workarounds there. FOLM is built for Linux:
+- Runs natively, no Wine setup for the manager itself
+- Real hard links instead of a virtual file system: nothing to hook, no extra disk space
+- Runs the Windows installers for you (TTW installer, BOG) and applies the usual Proton fixes
+
 Free and open source (GPL-3.0), AppImage or Flatpak.
 GitHub: <https://github.com/JuneXenvette/FOLM>
 Nexus: <https://www.nexusmods.com/newvegas/mods/100583>
