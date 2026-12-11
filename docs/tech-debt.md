@@ -78,6 +78,11 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   fix is "half as far from 5" (10 plays as 8, 1 as 3). Options a/b/c and the details: `mods/special-sections.md`,
   Luck > Casinos.
 
+- **Later plugins undo CoreOut's records (2026-12-11).** VK's Extra Icons DLC plugin loads after CoreOut.esp and
+  carries Day Tripper's vanilla record, so CoreOut's change to it is lost (worked around with a hidden CoreOut perk).
+  To build (user): a patch that corrects these, **CoreOut always wins** unless the other change is super important;
+  keep the later mod's harmless parts (an icon) on top of CoreOut's record. Likely in the Conflict Patch builder.
+
 ## Planned features
 
 - **Convert Fallout 3 mods to New Vegas / TTW.** Plugin conversion is in (`fo3convert.py`,
