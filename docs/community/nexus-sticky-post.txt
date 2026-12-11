@@ -1,16 +1,32 @@
 NEXUS STICKY POST (Posts tab, pinned). BBCode: paste everything under the line.
-Update the "Coming soon" list when a version ships.
+Update "New in", "Coming soon" and the help links when a version ships.
 -----------------------------------------------------------------------------------------------
 
 [size=4][b]Welcome to FOLM: read this first[/b][/size]
 
-FOLM (Fallout Linux Manager) is a free, open-source mod manager for Fallout: New Vegas (with or without Tale of Two Wastelands) and Fallout 3 on Linux. Thanks for trying it!
+FOLM (Fallout Linux Manager) is a free, open-source mod manager for Fallout: New Vegas (with or without Tale of Two Wastelands), Fallout 3 and NVForever on Linux. Thanks for trying it!
+
+[b]New in 1.4.0[/b]
+[list]
+[*][b]Coming from Mod Organizer 2?[/b] Settings → Folders → Import from MO2 brings an MO2 profile over as a new FOLM profile. MO2 itself isn't changed.
+[*][b]NVForever:[/b] Play opens NVForever's launcher, and its Mods page and FOLM share one mod list.
+[*][b]NVForever memory guard:[/b] if NVForever closes by itself and FOLM says "memory guard", it stopped a runaway game before it froze your PC. The reason is in folm-memory-guard.log in NVForever's folder.
+[*][b]The Flatpak runs Windows installers and tools:[/b] the TTW installer, BOG and other old script installers, FNVEdit.
+[*]Mod lists rebuild a setup exactly, the window stays responsive on big setups, and a lot of fixes. Full list: Changelogs tab.
+[/list]
 
 [b]Before you post a problem[/b]
 [list=1]
 [*]Run [b]Health check[/b] in FOLM. It finds most problems and says how to fix them in plain words.
 [*]Check the [b]FAQ tab[/b] inside FOLM.
 [*]After a crash, let FOLM make its [b]crash report[/b] and attach it to your post (or paste the summary at the top).
+[/list]
+
+[b]Where to get help[/b]
+[list]
+[*][b]Fastest:[/b] [url=https://discord.gg/BtHKXraWfV]FOLM's Discord[/url]. Press [b]Get help[/b] in #help or [b]Report a bug[/b] in #bug-reports to open a private ticket.
+[*][b]Here on Nexus:[/b] bugs go in the [b]Bugs tab[/b] (one bug per report, so each can be tracked and closed). Ideas and questions go here in Posts.
+[*][b]GitHub:[/b] issues are welcome too.
 [/list]
 
 [b]A good bug report has:[/b]
@@ -21,9 +37,8 @@ FOLM (Fallout Linux Manager) is a free, open-source mod manager for Fallout: New
 [*]What you did, what you expected, what happened
 [*]FOLM's crash report or the output of [font=Courier New]--cli doctor[/font]
 [/list]
-Bugs go in the [b]Bugs tab[/b] (one bug per report, so each can be tracked and closed). Ideas and questions go here in Posts.
 
-[b]Coming soon (next version)[/b]
+[b]Coming soon[/b]
 [list]
 [*]Nexus downloads from inside FOLM (1.5)
 [*]A memory gauge that works with the Heap Replacer (NVHR)
