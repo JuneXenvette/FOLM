@@ -17,15 +17,15 @@ Hey all! I made [b]FOLM (Fallout Linux Manager)[/b], a free, open-source (GPL-3.
 [*]Sorts your load order with LOOT's rules, and checks everything before you press Play
 [*]Applies the usual Proton fixes for you: borderless window, FPS cap, crackling sound
 [*]Crash reports in plain words, and a gauge that shows how full the game's 4 GB of memory is
-[*]Supports [b]NVForever[/b], the open-source New Vegas engine that runs natively on Linux: FOLM and NVForever's launcher share one mod list
+[*]Supports [b]NVForever[/b], the open-source New Vegas engine that runs natively on Linux: FOLM and NVForever's launcher share one mod list, and FOLM closes a runaway NVForever before it can freeze your PC
 [*]Coming from Mod Organizer 2? Import an MO2 profile in one step; MO2 itself isn't touched
 [/list]
 
 [h3]Tested on[/h3]
-Linux Mint 22 (X11), Proton 10 / GE-Proton, AMD GPU, New Vegas + TTW 3.4 with a few hundred mods. [b]Not tested yet:[/b] Steam Deck, Wayland, NVIDIA. If you try one of those, I'd really like to hear how it went.
+Linux Mint 22 (X11), Proton 10 / GE-Proton, AMD GPU, New Vegas + TTW 3.4 with a few hundred mods, NVForever with a full mod setup, and the Flatpak in daily use. [b]Not tested yet:[/b] Steam Deck, Wayland, NVIDIA. If you try one of those, I'd really like to hear how it went.
 
 [h3]Coming next[/h3]
-Nexus downloads from inside FOLM, a window that stays quick with huge setups, and the big one: getting New Vegas to "breathe" instead of crashing when its 4 GB fill up.
+Nexus downloads from inside FOLM, and the big one: getting New Vegas to "breathe" instead of crashing when its 4 GB fill up.
 
 [h3]Links[/h3]
 [list]
