@@ -25,10 +25,7 @@ Bugs go in the [b]Bugs tab[/b] (one bug per report, so each can be tracked and c
 
 [b]Coming soon (next version)[/b]
 [list]
-[*]The Flatpak runs Windows installers for real: the TTW installer and old FOMM script installers (BOG and friends), no Mono needed
-[*]NVForever: Play opens NVForever's launcher, and its Mods page and FOLM share one mod list
-[*]BAIN wizard fixes
-[*]xEdit says when it waits on a locked screen
+[*]Nexus downloads from inside FOLM (1.5)
 [*]A window that stays responsive with big setups
 [*]A memory gauge that works with the Heap Replacer (NVHR)
 [/list]

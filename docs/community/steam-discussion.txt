@@ -17,14 +17,15 @@ Hey all! I made [b]FOLM (Fallout Linux Manager)[/b], a free, open-source (GPL-3.
 [*]Sorts your load order with LOOT's rules, and checks everything before you press Play
 [*]Applies the usual Proton fixes for you: borderless window, FPS cap, crackling sound
 [*]Crash reports in plain words, and a gauge that shows how full the game's 4 GB of memory is
-[*]Supports [b]NVForever[/b], the open-source New Vegas engine that runs natively on Linux, as its own edition
+[*]Supports [b]NVForever[/b], the open-source New Vegas engine that runs natively on Linux: FOLM and NVForever's launcher share one mod list
+[*]Coming from Mod Organizer 2? Import an MO2 profile in one step; MO2 itself isn't touched
 [/list]
 
 [h3]Tested on[/h3]
 Linux Mint 22 (X11), Proton 10 / GE-Proton, AMD GPU, New Vegas + TTW 3.4 with a few hundred mods. [b]Not tested yet:[/b] Steam Deck, Wayland, NVIDIA. If you try one of those, I'd really like to hear how it went.
 
 [h3]Coming next[/h3]
-The Flatpak running every Windows installer, NVForever's launcher sharing its mod list with FOLM, and the big one: getting New Vegas to "breathe" instead of crashing when its 4 GB fill up.
+Nexus downloads from inside FOLM, a window that stays quick with huge setups, and the big one: getting New Vegas to "breathe" instead of crashing when its 4 GB fill up.
 
 [h3]Links[/h3]
 [list]
@@ -35,3 +36,16 @@ The Flatpak running every Windows installer, NVForever's launcher sharing its mo
 [/list]
 
 Full honesty: I build FOLM with an AI coding assistant (Claude). I decide what it does and test everything on my own game. It's a part-time fan project, so bug reports and ideas are very welcome, here or on Nexus.
+
+-----------------------------------------------------------------------------------------------
+REPLY FOR 1.4.0 (post in the thread, so it comes back to the top):
+
+[b]FOLM 1.4.0 is out.[/b]
+[list]
+[*][b]Import from Mod Organizer 2:[/b] Settings → Folders → Import from MO2. Your MO2 profile becomes a FOLM profile (order, on/off, Overwrite) and MO2 isn't changed.
+[*][b]NVForever:[/b] Play opens NVForever's launcher, and its Mods page and FOLM share one mod list.
+[*][b]The Flatpak runs Windows installers:[/b] the TTW installer, BOG and other old script installers (no Mono needed), FNVEdit.
+[*][b]Mod lists rebuild a setup exactly,[/b] FOMOD answers included.
+[*]Plus a lot of fixes; the full list is on GitHub.
+[/list]
+Download: [url=https://github.com/JuneXenvette/FOLM/releases]GitHub releases[/url] or [url=https://www.nexusmods.com/newvegas/mods/100583]Nexus[/url].

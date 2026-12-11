@@ -28,10 +28,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ### Not tried in the real game yet / first guesses
 
-- **Windows installers and tools in the Flatpak have only run test programs** (2026-12-06; see
-  [flatpak-windows-tools.md](flatpak-windows-tools.md)). Next: the TTW installer, a BSA decompressor and
-  FNVEdit from the installed Flatpak. On ext4 the game copy for patchers is a real copy (several GB, with
-  a free-space check); a patcher that only touches a few files could copy just those instead.
 - **The memory gauge's warning levels are first guesses.** It now runs beside the real game (first
   reading: 1247 MB in use, with the Heap Replacer holding nearly all of the 4 GB in reserve). Warnings go
   by room left (4096 − in use): 600 MB "save soon", 300 MB "save now". Tune them on a session that gets
@@ -145,6 +141,11 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ## Paid off
 
+- **Windows installers and tools in the Flatpak (paid off 2026-12-11).** They had only run test programs. The
+  Flatpak test week (2026-12-07 to 12-11) ran the TTW installer end to end, BOG's FOMM script installer, the BSA
+  decompressor and FNVEdit from the installed Flatpak; see [flatpak-windows-tools.md](flatpak-windows-tools.md).
+  Still open: on ext4 the game copy for patchers is a real copy (several GB); a patcher that only touches a few
+  files could copy just those.
 - **xEdit runs stalled with nobody at the PC (paid off 2026-12-08).** Not the locked screen: xEdit's
   "message from the developer" window waits for a click. Before a Quick Auto Clean FOLM marks it shown today
   in xEdit's own settings file beside plugins.txt (`tools.skip_developer_message`); xEdit opened by hand

@@ -1,0 +1,122 @@
+[size=6][b]FOLM - Fallout Linux Manager[/b][/size]
+[i]Unofficial fan-made tool. Not affiliated with Bethesda, Obsidian, Nexus Mods, LOOT, the TTW team or NVForever.[/i]
+
+[size=5][b]What it is[/b][/size]
+A mod manager for Fallout: New Vegas (with optional Tale of Two Wastelands) and Fallout 3, built for Linux. The game runs through Steam and Proton as usual; FOLM installs your mods, puts them in the game, sorts the load order and tells you in plain words when something is wrong. It can also run New Vegas in [url=https://github.com/LootJunkieAzza/NVForever]NVForever[/url], the open-source engine.
+
+[size=5][b]The goal[/b][/size]
+To make the best modding tool for Fallout 3 and New Vegas, and to help revive the modding scene for both games. A Windows edition is planned.
+
+Most of FOLM's attention now goes to the 4 GB limit. These are 32-bit games: however much memory your PC has, they only get 4 GB, and a big mod setup fills it until the game crashes. FOLM measures how full those 4 GB really are, warns you before they run out, and explains a memory crash in plain words. The next step is changing how the game uses that memory, so it breathes instead of crashing. That work will also come out as a separate mod for players who don't use FOLM.
+
+[size=5][b]New in 1.3.0[/b][/size]
+[list]
+[*][b]NVForever edition:[/b] play New Vegas in NVForever, the open-source engine, with its own mod list (see below)
+[*][b]BAIN wizards:[/b] packages with a wizard.txt ask their questions and install what you pick
+[*][b]Flatpak version[/b], next to the AppImage
+[*][b]More Steam installs found:[/b] Flatpak, Snap and Debian-packaged Steam; the doctor checks more of your system
+[*]The low-memory save now tells you in the game, and a lone .esp update installs as a mod
+[*]Fixes: a turned-off plugin no longer blocks Play with a missing-master error; files removed from a deployed mod are no longer treated as game files; game-file backups are never overwritten
+[/list]
+Full changelog: Changelogs tab, or [url=https://github.com/JuneXenvette/FOLM/blob/main/CHANGELOG.md]CHANGELOG.md[/url]
+
+[size=5][b]NVForever: why it's separate[/b][/size]
+[url=https://github.com/LootJunkieAzza/NVForever]NVForever[/url] is an open-source rewrite of the New Vegas engine (native Linux, 64-bit, on your own game files). Pick [b]NVForever[/b] in the [b]Edition[/b] box at the top left of FOLM.
+
+Many mods, older ones above all, are engine plugins (DLLs) made for the original game, and NVForever doesn't load DLLs. So NVForever gets its [b]own mod list and profiles[/b], and your New Vegas / TTW setup stays exactly as it is. FOLM greys out mods that won't run there and marks the ones NVForever already has built in (xNVSE, JIP LN, JohnnyGuitar, ShowOff, kNVSE...). Its mods are never copied into the game folder.
+
+To play:
+[list=1]
+[*]Download a release from [url=https://github.com/LootJunkieAzza/NVForever/releases]NVForever's releases[/url] (Linux needs glibc 2.39+, e.g. Ubuntu 24.04 / Mint 22) and unpack it, e.g. to ~/Games/NVForever
+[*]Pick the NVForever edition in FOLM and install mods as usual
+[*]Press [b]Play[/b]: the first time, FOLM asks for the NVForever folder
+[/list]
+[b]NVForever's launcher and FOLM work on one mod list.[/b] NVForever has its own launcher with a Mods page. Play in FOLM gets everything ready and then opens that launcher: FOLM links your mod folders into NVForever's mods folder (nothing is copied) and writes the launcher's mod list and plugin list in FOLM's order, with your ticks. So the Mods page shows exactly your FOLM setup, and you start the game with the launcher's own Play. Change something on the Mods page (tick, untick, move a mod, change the plugin list) and FOLM takes it into your profile when you switch back. Install and remove mods in FOLM so it can check them; mods installed with the launcher are left to the launcher.
+
+NVForever is young (most of it is "partly" built), so expect gaps.
+
+[size=5][b]What it installs[/b][/size]
+[list]
+[*]Plain archives (.7z / .zip / .rar)
+[*]FOMOD installers, with descriptions and images
+[*]Old FOMM script installers (C#, like BOG and Project Nevada), run in a sandbox
+[*]BAIN packages (numbered option folders), and BAIN wizards (wizard.txt)
+[*]Windows .exe installers and patchers: the TTW installer, BSA decompressors, ESM fixers, the Fallout 3 Anniversary Patcher. Your game folder is protected; what they make becomes a normal mod you can turn off.
+[*]Script extender files that go next to the game's exe
+[/list]
+
+[size=5][b]Features[/b][/size]
+[list]
+[*]Drag a downloaded mod onto the window and it installs, whatever kind it is
+[*]No virtual file system: hard links, no extra disk space; Undeploy puts the game back exactly
+[*]LOOT sorting built in; right-click a plugin to move it, or keep it at the end
+[*]Checks before Play, a health check that confirms mods actually loaded, and crash reports
+[*]Memory gauge: watches the game's 4 GB while you play and warns before it's full; the low-memory save (New Vegas, with JIP LN) saves the game when memory runs low
+[*]Updates window: every mod sorted into needs an update / up to date / can't be checked, each with a link
+[*]Profiles, with every save checked against the one you pick; mod lists (.folmlist) to save or install a whole setup
+[*]⚡ Optimize: the usual Linux fixes in one place (crackling sound, borderless window, FPS cap, GameMode, one copy of each texture)
+[*]Tools tab: GECK, xEdit (with safe one-click cleaning) and xLODGen. Nothing xEdit saves can change your mods' files or the game's.
+[*]Personalize (your Pip-Boy and HUD colors), FAQ and Resources tabs, undo/redo, search (Ctrl+F)
+[/list]
+
+[size=5][b]Requirements[/b][/size]
+[list]
+[*]Linux with Steam and the game installed (run it once to the main menu)
+[*]Nothing else for the AppImage: it brings its own Python, Qt and 7-Zip
+[*]Optional: unrar, mono (old FOMM installers), bubblewrap (sandbox for installers), xdotool/wmctrl (borderless window), gamemode
+[*]For NVForever: an NVForever release (see above)
+[/list]
+
+[size=5][b]Installation[/b][/size]
+[b]AppImage (recommended):[/b] download it, extract it if it came zipped, then right-click FOLM-1.3.0-x86_64.AppImage > Properties > Permissions > allow executing (if it isn't already), and double-click it. The same AppImage is on [url=https://github.com/JuneXenvette/FOLM/releases]GitHub[/url]. Settings tab > Add FOLM to the app menu puts it in your menu.
+
+[b]Flatpak:[/b] download FOLM-1.3.0.flatpak, then run [font=Courier New]flatpak install --user FOLM-1.3.0.flatpak[/font] and start FOLM from your app menu. The Flatpak can't run Windows installers (TTW installer, patchers) or old FOMM script installers; use the AppImage for those.
+
+Then download mods with Nexus's Manual download button and drag them onto FOLM.
+
+[b]Updating from 1.2.0:[/b] replace the old AppImage with the new one; your mods and profiles stay. Full guide, docs and source: [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url]
+
+[size=5][b]Tested[/b][/size]
+Linux Mint 22 (X11), Proton 10 / GE-Proton, New Vegas + TTW 3.4 with ~100 mods (including full LOD), Fallout 3 GOTY with FOSE, FOLM's Flatpak on Mint 22.1, NVForever 0.9.1 started from FOLM (base game). Not tested yet: Wayland, NVIDIA, Steam Deck, a real Flatpak or Snap Steam.
+
+[size=5][b]Status: part-time[/b][/size]
+FOLM is made part-time by a fan of the series, so new versions come when they're ready. It's open source (GPL-3.0): ideas, bug reports (with FOLM's crash report) and pull requests are welcome on GitHub.
+
+[b]New in 1.4.0:[/b]
+[list]
+[*][b]Import from Mod Organizer 2:[/b] Settings → Folders → Import from MO2 turns an MO2 profile into a FOLM profile (order, on/off, Overwrite). MO2's folder isn't changed.
+[*][b]NVForever:[/b] Play opens NVForever's own launcher, and its Mods page and FOLM share one mod list: changes made in either one show up in the other.
+[*][b]The Flatpak runs Windows installers for real:[/b] the TTW installer (tested end to end), old FOMM script installers such as BOG with no Mono needed, and FNVEdit.
+[*][b]Mod lists rebuild a setup exactly,[/b] FOMOD answers included.
+[*][b]Settings → Folders:[/b] change the game folder, or move FOLM's folder to another drive.
+[/list]
+[b]Coming soon:[/b]
+[list]
+[*][b]Nexus downloads[/b] from inside FOLM (1.5).
+[*][b]Big setups:[/b] the window stays responsive while it refreshes (TTW with full LOD is the test case).
+[*][b]The memory gauge with the Heap Replacer (NVHR):[/b] warnings that match when the game really runs out.
+[/list]
+Found a bug? Post it in the Bugs tab with FOLM's crash report (FOLM offers one after a crash), or open an issue on GitHub.
+Questions, help, and sharing your setup: [url=https://discord.gg/BtHKXraWfV]FOLM's Discord[/url].
+
+[size=5][b]Links, and please spread the word[/b][/size]
+[list]
+[*][b]Step-by-step guide on Steam:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298]Modding New Vegas on Linux with FOLM[/url], from a fresh Steam install to a modded game (TTW and NVForever included)
+[*][b]Discord:[/b] [url=https://discord.gg/BtHKXraWfV]FOLM Discord[/url], for help, load orders, ideas and pre-release testing
+[*][b]GitHub:[/b] [url=https://github.com/JuneXenvette/FOLM]github.com/JuneXenvette/FOLM[/url], for source, issues and releases
+[/list]
+[b]Know someone modding New Vegas, TTW or Fallout 3 on Linux or a Steam Deck? Please share FOLM with them![/b] Post it in a Linux gaming group, a Discord or a Reddit thread. Every new player runs a setup I've never seen, and that turns up bugs I'd never hit on my own PC. More people trying FOLM means more bugs found and fixed, and a better FOLM for everyone. Endorsing and tracking this page helps too: it puts FOLM in front of more players.
+
+[b]Give the Steam guide some love:[/b] if [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852519298]the guide[/url] helped you, give it a thumbs up and add it to your favorites. Steam shows well-rated guides higher in the New Vegas hub, so the next Linux player looking for help finds FOLM.
+[b]Come say hi on Discord:[/b] [url=https://discord.gg/BtHKXraWfV]FOLM Discord[/url]. Bring your questions and your load orders, and invite a friend who mods on Linux.
+
+[size=5][b]Shout outs[/b][/size]
+[list]
+[*]LOOT for the load-order masterlists FOLM sorts with
+[*]The xEdit team, and the makers of xLODGen
+[*]The Tale of Two Wastelands team (FOLM runs their installer; get TTW from their site)
+[*]iranrmrf, for the New Vegas Heap Replacer (NVHR), which FOLM's memory work builds on
+[*]The NVForever project, for an open-source New Vegas engine that runs natively on Linux
+[*]Wrye Bash and its BAIN wizard language, which FOLM's wizard support follows
+[*]Valve and everyone behind Proton and Wine, which make all of this possible on Linux
+[/list]

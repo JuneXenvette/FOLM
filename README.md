@@ -65,15 +65,20 @@ FOLM is developed part-time. It's open source (GPL-3.0): issues and pull request
 see [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in
 [CHANGELOG.md](CHANGELOG.md).
 
-**Coming soon (fixes in the next version; most are done and being tested):**
+**New in 1.4.0:**
 
-- **The Flatpak runs Windows installers for real:** the TTW installer (tested end to end) and old FOMM script
-  installers such as BOG, with no Mono needed. A full test week on the Flatpak (installers, patchers, FNVEdit)
-  comes before Flathub.
+- **Import from Mod Organizer 2:** Settings → Folders → Import from MO2 turns an MO2 profile into a FOLM profile
+  (order, on/off, Overwrite). MO2's folder isn't changed.
 - **NVForever:** ▶ Play opens NVForever's own launcher, and its Mods page and FOLM share one mod list:
   changes made in either one show up in the other.
-- **BAIN wizards** fixed on a real 1,157-line wizard script.
-- **xEdit** will say when it's waiting because the screen is locked, instead of looking stuck.
+- **The Flatpak runs Windows installers for real:** the TTW installer (tested end to end), old FOMM script
+  installers such as BOG with no Mono needed, and FNVEdit.
+- **Mod lists rebuild a setup exactly,** FOMOD answers included.
+- **Settings → Folders:** change the game folder, or move FOLM's folder to another drive.
+
+**Coming soon:**
+
+- **Nexus downloads** from inside FOLM (1.5).
 - **Big setups:** the window stays responsive while it refreshes (TTW with full LOD is the test case).
 - **The memory gauge with the Heap Replacer (NVHR):** warnings that match when the game really runs out.
 

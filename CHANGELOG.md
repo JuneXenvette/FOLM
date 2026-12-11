@@ -2,7 +2,7 @@
 
 What changed in each FOLM release. The newest is on top.
 
-## Next version (not released yet)
+## 1.4.0
 
 ### New
 - **Import from Mod Organizer 2** (Settings → Folders → Import from MO2…, or `folm.py import-mo2`): an
@@ -27,7 +27,36 @@ What changed in each FOLM release. The newest is on top.
 - **⚙ Profiles** (new, rename, delete) next to the Profile box is now a proper button like Deploy and Play;
   it was easy to miss.
 
+- **Mod lists rebuild a setup exactly.** Each mod's FOMOD answers are saved and replayed, and each download's
+  exact size picks the right file when two share a name. Load-last plugins and handled warnings travel with the
+  list, and `--from` can be given several times (Downloads plus a USB drive).
+- **Mods installed with NVForever's launcher show in FOLM's mod list,** greyed, with the launcher's ticks, under
+  "From NVForever's launcher". FOLM leaves them to the launcher.
+- **NVForever script check:** `folm.py nvforever --check-scripts` runs NVForever's own script tool over the
+  profile and names each mod whose scripts won't run there yet.
+- **NVForever with TTW:** the pre-Play check warns when NVForever's new game isn't set to TTW's start, and names
+  New Vegas script files left in Data that NVForever would run.
+- **Health check:** right-click a requirement to stop naming it for that mod (`folm.py requires MOD --not-needed
+  REQ`). "Shared files" lines say whose skeleton and body meshes win (information, never a warning). The Overwrite
+  area is shown again.
+- **Update check finds renamed downloads,** by exact size, or else by Nexus's own file name.
+- **Overwrite:** "Set aside old copies" (`folm.py overwrite --set-aside-old`) moves stale copies to backups.
+- `folm.py move --before`.
+
 ### Fixed
+- **Deploy could leave the game folder empty.** Undoing FOLM's NVTF.ini edit crashed when a purge had already
+  removed its folder, which stopped the deploy halfway.
+- **Overwrite kept stale builds:** a mod rebuilt in its folder was taken for a tool's edit. Deploy now sets aside
+  copies identical to a mod's own.
+- **A cut-off undeploy no longer catches the game's own masters into Overwrite.** The next run recovers it.
+- **Turning off an override-only patch** (merge and conflict patches) no longer needs `--force`: a plugin with no
+  records of its own can't break a save.
+- **Readme files are no longer file conflicts.** A mod list install checks requirements once at the end, not after
+  every mod.
+- **The conflict scan is 8× faster** with nothing deployed.
+- **NVForever:** plugins in FOLM's mod folders were skipped (TTW loaded as plain New Vegas, stuck at the
+  Vit-o-matic); a turned-off mod's plugins stayed active.
+- `folm.py health` runs again.
 - **Cleaning a plugin no longer hangs on xEdit's developer message.** That window waits for a click, so
   a clean that should close by itself sat there until someone came back to the PC.
 - **The low-memory save could miss a quick save.** If the game saved before FOLM's watcher first looked, FOLM

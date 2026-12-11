@@ -1,0 +1,18 @@
+NVFOREVER DISCORD, #nv-linux-support (plain text; Discord markdown).
+The launcher's dev said they'd pin it. No FOLM Discord invite here (their rule 5): GitHub and Nexus links only.
+-----------------------------------------------------------------------------------------------
+
+**FOLM 1.4.0: a Linux mod manager that works with NVForever**
+
+FOLM (Fallout Linux Manager) is a free, open-source (GPL-3.0) mod manager for New Vegas, TTW and Fallout 3 on Linux, as an AppImage or a Flatpak. It has an NVForever edition:
+
+- **One mod list with NVForever's launcher.** Mods you install in FOLM show up on the launcher's Mods page, and changes made on either side show up in the other. Mods installed with the launcher show in FOLM greyed out, and FOLM leaves them alone.
+- **Play** opens NVForever's launcher.
+- **Separate from your New Vegas setup:** NVForever gets its own profiles, and FOLM greys out mods that are DLL plugins NVForever can't load, or that it already has built in.
+- **Script check:** it can run NVForever's own script tool over your list and name the mods whose scripts won't run there yet.
+- **Coming from MO2?** Settings → Folders → Import from MO2 turns an MO2 profile into a FOLM profile (order, on/off, Overwrite) without changing MO2's folder. That's the easiest way to test a full setup.
+
+GitHub (download, source, issues): https://github.com/JuneXenvette/FOLM
+Nexus: https://www.nexusmods.com/newvegas/mods/100583
+
+Built part-time with an AI coding assistant (Claude); I decide what it does and test it on my own game. Bug reports welcome on GitHub.
