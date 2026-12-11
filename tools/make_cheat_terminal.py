@@ -36,6 +36,8 @@ import make_cheat_holotape as old  # noqa: E402  (tables: SrcOf, GetStat, SetSta
 VERSION = "0.7-test"
 NAME = "RobCo Cheat Terminal"
 FAMILY = None  # --family PREFIX (see the usage above)
+DISPLAY = NAME  # the menu entry's name; CoreOut ships it as "CoreOut Cheat Terminal" (make_coreout.py)
+LEVEL_MAX = 50  # the Level slider's top; CoreOut raises the level cap to 100
 TEMPLATES = os.path.join(HERE, "cheat_terminal")
 SHARED = ["CatWeap", "CatArmo", "CatAid", "CatMisc", "IsMoney", "PrepIng", "Repair", "PerkMenu",
           "LevelTo", "KarmaSet"]
@@ -128,7 +130,7 @@ def pages():
     ] + slots("i", 28, c["Items"], mouse="Click to add it to your inventory.")
     p["Character"] = [
         head("Level"),
-        slider("Level", "lvl", 1, 50, c["Char"], mouse="Levels only go up; capped at the game's level cap."),
+        slider("Level", "lvl", 1, LEVEL_MAX, c["Char"], mouse="Levels only go up; capped at the game's level cap."),
         button("Add 1,000 XP", c["Char"]),
         choice("Add caps", ["100", "1,000", "10,000", "100,000"], "caps", c["Char"], keep=False),
         button("Open the level-up perk screen", c["Char"]),
@@ -197,7 +199,7 @@ def pages():
 
 def menu_json():
     subs = {"0": {"listTitle": "", "pageTitle": "", "columns": 1, "enable": 1, "active": 1, "options": {
-        "1": head(f"{NAME} {VERSION}"),
+        "1": head(f"{DISPLAY} {VERSION}"),
         "2": head("Pick a page on the left. Changes happen at once."),
         "3": head("Travel and inventories happen when you close the menu."),
         "4": head("Quest changes need 'Allow quest changes': save first."),
@@ -207,7 +209,7 @@ def menu_json():
         subs[str(n)] = {"listTitle": title, "pageTitle": title, "columns": 1, "enable": 1,
                         "options": {str(i): o for i, o in enumerate(opts, 1)}}
     assert len(subs) <= 11
-    return {"modName": "FOLMCheat", "displayName": NAME, "description": "FOLM's cheat menu.",
+    return {"modName": "FOLMCheat", "displayName": DISPLAY, "description": "FOLM's cheat menu.",
             "saveFile": "FOLMCheat.ini", "minMCMVersion": 1.00, "minModVersion": 1.00,
             "submenus": subs}
 
@@ -288,6 +290,14 @@ the game couldn't compile) and nvse.log.
 """
 
 
+def files():
+    """Every file of the build, by its path in the mod folder (CoreOut ships the same ones: make_coreout.py)."""
+    out = {f"NVSE/plugins/Scripts/{SCRIPT}": SCRIPT_TEXT, "MCM/FOLMCheat.json": json.dumps(menu_json(), indent=1)}
+    for fn, text in udfs().items():
+        out[f"NVSE/user_defined_functions/FOLMCheat/{fn}"] = text
+    return out
+
+
 def main():
     global FAMILY
     args = sys.argv[1:]
@@ -296,12 +306,9 @@ def main():
         FAMILY = args[i + 1]
         del args[i:i + 2]
     out = os.path.expanduser(args[0] if args else "~/FOLM-uploads/build/cheat-terminal")
-    files = {f"NVSE/plugins/Scripts/{SCRIPT}": SCRIPT_TEXT,
-             "MCM/FOLMCheat.json": json.dumps(menu_json(), indent=1),
-             f"{NAME} README.txt": README}
-    for fn, text in udfs().items():
-        files[f"NVSE/user_defined_functions/FOLMCheat/{fn}"] = text
-    for rel, text in files.items():
+    built = files()
+    built[f"{NAME} README.txt"] = README
+    for rel, text in built.items():
         if rel.endswith((".gek", ".txt")) and "README" not in rel:
             old.check(text)
         path = os.path.join(out, *rel.split("/"))
@@ -310,9 +317,9 @@ def main():
             f.write(text)
     zpath = os.path.join(os.path.dirname(os.path.dirname(out.rstrip("/"))), f"FOLM-Cheat-Terminal-{VERSION}.zip")
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as zf:
-        for rel in files:
+        for rel in built:
             zf.write(os.path.join(out, *rel.split("/")), rel)
-    print(f"built {out}\n  {zpath}  ({len(files)} files)")
+    print(f"built {out}\n  {zpath}  ({len(built)} files)")
 
 
 if __name__ == "__main__":

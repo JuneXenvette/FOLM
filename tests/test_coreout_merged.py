@@ -27,16 +27,21 @@ class Merged(unittest.TestCase):
 
     def test_one_menu_with_every_page_and_handler(self):
         out = self.build()
-        self.assertEqual(os.listdir(os.path.join(out, "MCM")), ["CoreOut.json"])
+        # CoreOut's own menu, plus the Cheat Terminal's own entry (merged 2026-12-11, stage A3)
+        self.assertEqual(sorted(os.listdir(os.path.join(out, "MCM"))), ["CoreOut.json", "FOLMCheat.json"])
         menu = json.load(open(os.path.join(out, "MCM", "CoreOut.json")))
         titles = [s["listTitle"] for s in menu["submenus"].values()]
         for title, _, _ in co.MERGED:
             self.assertIn(title, titles)
+        cheat = json.load(open(os.path.join(out, "MCM", "FOLMCheat.json")))
+        self.assertEqual(cheat["displayName"], "CoreOut Cheat Terminal")
         udf = os.path.join(out, "NVSE", "user_defined_functions")
-        for s in menu["submenus"].values():
-            for o in s["options"].values():
-                if "call" in o:
-                    self.assertTrue(os.path.exists(os.path.join(udf, *o["call"]["value"].split("\\"))), o["call"])
+        for m in (menu, cheat):
+            for s in m["submenus"].values():
+                for o in s["options"].values():
+                    if "call" in o:
+                        self.assertTrue(os.path.exists(os.path.join(udf, *o["call"]["value"].split("\\"))), o["call"])
+        self.assertTrue(os.path.exists(os.path.join(out, "NVSE", "plugins", "Scripts", co.cheat.SCRIPT)))
 
     def test_scripts_keep_their_own_folders_and_hooks(self):
         out = self.build()

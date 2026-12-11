@@ -478,3 +478,8 @@ Taken off the upstream bug list (docs/nvforever/bug-list.md) because they come f
 - **Pip-Boy Perks page** (shaded half, text cut off): the user says the earlier description was wrong. It may be a
   Readius problem, which we fix in our Readius patch.
 - **Vanilla UI Plus overlap:** a CoreOut patcher item, as decided on 2026-12-09.
+- **Cheat Terminal sliders don't slide on NVForever** (user, 2026-12-11). Not known yet whether CoreOut's own sliders
+  (Home: Hardcore "Days before weariness", Factions "Grace period") do. Both menus' sliders run through the same MCM
+  scripts (MCM Extender's MenuShowScale.gek sets the value and limits, MCM 1.5.1's MCMScaleScript moves it), and the
+  JSON differs only in CoreOut's sliders having a "default". If CoreOut's don't slide either, it's NVForever's own
+  (bug-list.md, likely near the MCMScaleScript NaN of issue-save-nan.md); if only the Cheat Terminal's, it's ours.

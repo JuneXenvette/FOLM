@@ -68,6 +68,7 @@ import make_coreout_esp as esp  # noqa: E402  (CoreOut.esp's own form ids)
 from make_coreout_esp import ID as ESP_ID  # noqa: E402  (CoreOut.esp's own form ids)
 import make_home_sweet_home as hsh  # noqa: E402  (part of CoreOut since 1.1: see MERGED)
 import make_professions as prof  # noqa: E402  (part of CoreOut since 1.1: see MERGED)
+import make_cheat_terminal as cheat  # noqa: E402  (part of CoreOut since 2026-12-11: perk stage A3, see MERGED)
 
 
 def esp_form(name):
@@ -2688,7 +2689,10 @@ def merged_pages():
 
 
 def merged_files():
-    """Home Sweet Home's and Professions' scripts, at the paths their own builds use."""
+    """Home Sweet Home's, Professions' and the Cheat Terminal's files, at the paths their own builds use (so saves
+    and settings made with the separate mods carry over). The Cheat Terminal keeps its own menu entry, "CoreOut Cheat
+    Terminal", and its Level slider goes to CoreOut's level cap of 100 (user, 2026-12-11: merged as stage A3's debug
+    page, perk-stages.md)."""
     files = {f"NVSE/plugins/Scripts/{hsh.SCRIPT}": hsh.SCRIPT_TEXT + (NVF_GR_HSH if NVF else ""),
              f"NVSE/plugins/Scripts/{prof.SCRIPT}": prof.SCRIPT_TEXT,
              f"NVSE/plugins/Scripts/{prof.LOAD}": prof.LOAD_TEXT}
@@ -2698,6 +2702,8 @@ def merged_files():
         files["NVSE/user_defined_functions/HSH/ArriveLoop.gek"] = ARRIVE_LOOP_GEK
     for fn, text in prof.udfs().items():
         files[f"NVSE/user_defined_functions/PROF/{fn}"] = text
+    cheat.DISPLAY, cheat.LEVEL_MAX = "CoreOut Cheat Terminal", 100
+    files.update(cheat.files())
     return files
 
 
@@ -2722,9 +2728,18 @@ Legion both like you) and Outcast (3+ factions hate you). Renown: what you're kn
 stats (Mercenary, Scavenger, Trader, Doctor, Thief, Gambler, Mechanic), with XP at each rank. Perks earned, not
 picked: Haggler, Hired Gun, Light Fingers, Tinker, Trusted Face, Lone Wolf; they go if you lose the rank.
 
+Cheat Terminal
+--------------
+Pause menu > Mod Config > CoreOut Cheat Terminal: a debug and cheat menu, for testing or for when you just want
+to. Items by game, section and category; Character (level, S.P.E.C.I.A.L., skills, heal, addictions, pause Hardcore
+needs); Perks (add any, remove yours); Karma & Reputation; Quests (go to or bring the objective, complete, set stage;
+risky changes need a switch, save first); World (time, weather); Teleport; Companions & Target. Nothing in it runs
+unless you use it. (Was the separate FOLM Cheat Terminal: turn that one off, CoreOut has the same files.)
+
 Before removing CoreOut: go home or switch road weariness off (Home: Hardcore), and switch "No perks" on
 (Professions page), so the carry weight and skill bonuses come back off.
-Compile checks: CoreOut-compile.txt, HSH-compile.txt and Professions-compile.txt in the game folder.
+Compile checks: CoreOut-compile.txt, HSH-compile.txt, Professions-compile.txt and FOLMCheat-compile.txt in the game
+folder.
 """
 
 
