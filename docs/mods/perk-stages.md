@@ -61,7 +61,8 @@ number change after all:
   of Silent Assassin: sneak attack crits x2 damage, and the 4+ steps rule's +1 skill point every level-up). Names and
   text are Claude's proposal, for the user to confirm in test. Finesse, Better Criticals and Grim Reaper's Sprint
   left the level-up screen (saves that have one keep it).
-- **No XP** for these five yet (vanilla challenges pay through reward scripts; these don't have one).
+- **XP per step (user, 2026-12-11):** 250 / 375 / 500 / 750 / 500, raw `RewardXP` like the vanilla challenges after
+  A2's x5, so CoreOut's quest-XP rate applies to them the same way.
 - **Test:** 25 crits -> Desperate Measures with a message, Critical Path II appears in the Pip-Boy.
 - Still open from A3: the Cheat Terminal's "complete a challenge" button can now be built on this.
 

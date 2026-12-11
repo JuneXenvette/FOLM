@@ -987,18 +987,20 @@ End
 """
 
 # ---- The critical-hit chain (perk stage A5, 2026-12-11; make_coreout_esp.py CRIT_CHAIN has the challenges) ----
-CRIT_REWARDS = [  # (challenge, reward perk as GetFormFromMod, its name for the message)
-    ("COChalCrit1", esp_form("CODesperateMeasures"), "Desperate Measures"),
-    ("COChalCrit2", 'GetFormFromMod "FalloutNV.esm" "094EC1"', "Finesse"),
-    ("COChalCrit3", 'GetFormFromMod "FalloutNV.esm" "031DBB"', "Better Criticals"),
-    ("COChalCrit4", 'GetFormFromMod "FalloutNV.esm" "099834"', "Grim Reaper's Sprint"),
-    ("COChalSneakCrit", esp_form("COUnseenHand"), "Unseen Hand"),
+# XP per step (user, 2026-12-11), as raw RewardXP like the vanilla challenges' reward scripts after stage A2's x5, so
+# CoreOut's quest-XP rate applies to them the same way.
+CRIT_REWARDS = [  # (challenge, reward perk as GetFormFromMod, its name for the message, XP)
+    ("COChalCrit1", esp_form("CODesperateMeasures"), "Desperate Measures", 250),
+    ("COChalCrit2", 'GetFormFromMod "FalloutNV.esm" "094EC1"', "Finesse", 375),
+    ("COChalCrit3", 'GetFormFromMod "FalloutNV.esm" "031DBB"', "Better Criticals", 500),
+    ("COChalCrit4", 'GetFormFromMod "FalloutNV.esm" "099834"', "Grim Reaper's Sprint", 750),
+    ("COChalSneakCrit", esp_form("COUnseenHand"), "Unseen Hand", 500),
 ]
 
 
 def critchain_gek():
-    out = ["""; Every 120 frames: the critical-hit chain (perk stage A5). When a step's challenge is done, its perk is granted and
-; the next step unlocked, once per save (player aux vars COCrit1-5). A perk the player already has (picked before
+    out = ["""; Every 120 frames: the critical-hit chain (perk stage A5). When a step's challenge is done, its perk and XP are granted
+; and the next step unlocked, once per save (player aux vars COCrit1-5). A perk the player already has (picked before
 ; CoreOut took it off the level-up screen) isn't given twice; the next step still opens.
 ref rChal
 ref rPerk
@@ -1010,7 +1012,7 @@ Begin Function {}
     if eval (player.AuxVarGetFlt "COCrit5") == 1
         return
     endif"""]
-    for n, (chal, perk, name) in enumerate(CRIT_REWARDS, 1):
+    for n, (chal, perk, name, xp) in enumerate(CRIT_REWARDS, 1):
         nxt = CRIT_REWARDS[n][0] if n < len(CRIT_REWARDS) else None
         out.append(f"""    if eval (player.AuxVarGetFlt "COCrit{n}") == 0
         let rChal := {esp_form(chal)}
@@ -1021,7 +1023,8 @@ Begin Function {}
         let rPerk := {perk}
         if eval (player.HasPerk rPerk) == 0
             player.AddPerk rPerk
-        endif""" + (f"""
+        endif
+        RewardXP {xp}""" + (f"""
         let rChal := {esp_form(nxt)}
         UnlockChallenge rChal
         MessageEx "Critical Path, step {n} of 5: you earned {name}. The next step is open in your Pip-Boy."
