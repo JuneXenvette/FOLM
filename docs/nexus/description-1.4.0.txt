@@ -89,6 +89,8 @@ FOLM is made part-time by a fan of the series, so new versions come when they're
 [*][b]The Flatpak runs Windows installers for real:[/b] the TTW installer (tested end to end), old FOMM script installers such as BOG with no Mono needed, and FNVEdit.
 [*][b]Mod lists rebuild a setup exactly,[/b] FOMOD answers included.
 [*][b]Settings → Folders:[/b] change the game folder, or move FOLM's folder to another drive.
+[*][b]NVForever memory guard:[/b] FOLM closes a runaway NVForever before it fills the RAM and freezes the PC.
+[*][b]Big setups:[/b] the window stays responsive while it refreshes.
 [/list]
 [b]Coming soon:[/b]
 [list]
