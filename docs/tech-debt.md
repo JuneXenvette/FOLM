@@ -82,6 +82,11 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   carries Day Tripper's vanilla record, so CoreOut's change to it is lost (worked around with a hidden CoreOut perk).
   To build (user): a patch that corrects these, **CoreOut always wins** unless the other change is super important;
   keep the later mod's harmless parts (an icon) on top of CoreOut's record. Likely in the Conflict Patch builder.
+  Found 2026-12-11 while giving Free Radical and Tough Guy their ranks (blocked on this): after CoreOut in the NVF
+  profile, VK's Extra Icons DLC changes only the ICON of Tough Guy and Free Radical, and "Forno VK Icons - TTW Patch"
+  the ICON and DESC of Free Radical. Before CoreOut, YUPTTW.esm fixes RadAway's effects (CTDA/EFID/EFIT) and Free
+  Radical's DESC: CoreOut overriding RadAway from FalloutNV.esm would undo that fix, so the patch should merge from
+  the earlier fix too. Camel of the Wastes has no records to change: its effect and challenge live in TTW NVSE.
 
 ## Planned features
 
