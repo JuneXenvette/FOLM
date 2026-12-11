@@ -88,7 +88,10 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   each by position): CoreOut's part where CoreOut changed it, else the last plugin's change, else the base. Lists
   parts both changed (CoreOut kept). Leaves the Conflict Patch's and Merge Fix's types to them. First build fixed:
   the 5 water spells (TTW Additional Perks loaded after CoreOut and dropped CoreOut's water effect), and kept VK's
-  icons on Day Tripper, Free Radical and Tough Guy. Still to do:
+  icons on Day Tripper, Free Radical and Tough Guy.  Rebuild (NVF profile), from the folder the .esp goes in, then copy it into the mod and zip it to work/patches-coreout:
+    python3 tools/make_coreout_priority.py --mod-order ~/.local/share/nvforever/mod-order.txt \
+      ~/Games/FOLM/nvforever/mods ~/.local/share/nvforever/plugins.txt "FOLM CoreOut Priority.esp"
+  Still to do:
   - Courier profile: build it there with the Courier CoreOut rebuild.
   - FOLM should rebuild it by itself when the load order changes (with the Merge Fix / Conflict Patch, recipes).
   - Players without FOLM (Windows, the Nexus page) don't get it: say "load CoreOut after icon mods" there, or ship
