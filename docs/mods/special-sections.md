@@ -530,7 +530,7 @@ gives anyone awake within 150 units Perception +10: at 150 units the close actor
   iSneakLevelBonus / iSneakStartBonus 0 (restored to the session's own values afterwards). Game settings aren't
   saved, so a reload never keeps them at 0.
 - Side effect, accepted with e: while someone is that close, every other detector also sees you as unsneaking.
-## 7. Luck  — status: audited; crit + skill halving built (Perks.gek); casinos traced 2026-12-11, waiting for a decision
+## 7. Luck  — status: audited; crit + skill halving built (Perks.gek); casinos parked on the tech debt list (2026-12-11)
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
   corrected while their menus are open (not built yet: see Casinos below). Table in `coreout.md`.
@@ -558,6 +558,7 @@ Ways to do it:
 - c. **Inside the casinos:** apply it while the player is in a casino cell. Simple, but crits and skills inside the
   casino are halved twice (the Tops shootout, for one).
 Proposal: a, with b as the fallback if the game test shows it comes too late.
+**Parked (user, 2026-12-11):** on the tech debt list (`tech-debt.md`, CoreOut); "we will cross that bridge when we get there".
 
 ## 0. Character creation (user, 2026-11-30)
 - **Grim preset only (user, 2026-12-09): every S.P.E.C.I.A.L. starts at 3** instead of 5; Core keeps 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.

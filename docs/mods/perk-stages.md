@@ -117,4 +117,7 @@ rank, so a missed schoolhouse book never locks a rank away):
 
 **Test (NVForever, new game):** read the schoolhouse book (rank 1); finish either side of the Powder Ganger fight
 (book from Ringo or Joe Cobb, rank 2 when read); walk out past Goodsprings Source (book with Doc's note, rank 3).
-Open: if both Ringo and Joe Cobb die, rank 2 has no source yet.
+If both Ringo and Joe Cobb die, there's no rank 2 copy from them: that's on the player (user, 2026-12-11).
+**Decided (user, 2026-12-11):** a few copies of Daddy's Lessons also turn up in loot at random, at a small chance
+("an easy 5k caps" if you sell one). Books and magazines should be extremely expensive; adjust their prices when
+the NVForever CoreOut becomes a code mod (`docs/nvforever/code-mods.md`). Not built.

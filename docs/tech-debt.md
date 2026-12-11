@@ -70,6 +70,14 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - **Patches that depend on the load order:** FOLM Merge Fix (and the other FOLM personal patches) must be rebuilt
   after plugins change. Let FOLM register builder scripts and rerun them after deploy (then deploy again).
 
+### CoreOut
+
+- **Casino Luck isn't halved yet (2026-12-11; user: "we will cross that bridge when we get there").** CoreOut halves
+  Luck's crit and skill effects, but blackjack and roulette still use full Luck. Both read Luck once, while their
+  menu is being created, so a menu-open event may come too late; and at the tables Luck works around 5, so the
+  fix is "half as far from 5" (10 plays as 8, 1 as 3). Options a/b/c and the details: `mods/special-sections.md`,
+  Luck > Casinos.
+
 ## Planned features
 
 - **Convert Fallout 3 mods to New Vegas / TTW.** Plugin conversion is in (`fo3convert.py`,
