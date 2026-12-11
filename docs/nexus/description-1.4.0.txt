@@ -93,7 +93,6 @@ FOLM is made part-time by a fan of the series, so new versions come when they're
 [b]Coming soon:[/b]
 [list]
 [*][b]Nexus downloads[/b] from inside FOLM (1.5).
-[*][b]Big setups:[/b] the window stays responsive while it refreshes (TTW with full LOD is the test case).
 [*][b]The memory gauge with the Heap Replacer (NVHR):[/b] warnings that match when the game really runs out.
 [/list]
 Found a bug? Post it in the Bugs tab with FOLM's crash report (FOLM offers one after a crash), or open an issue on GitHub.

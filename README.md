@@ -79,7 +79,6 @@ see [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in
 **Coming soon:**
 
 - **Nexus downloads** from inside FOLM (1.5).
-- **Big setups:** the window stays responsive while it refreshes (TTW with full LOD is the test case).
 - **The memory gauge with the Heap Replacer (NVHR):** warnings that match when the game really runs out.
 
 | | |

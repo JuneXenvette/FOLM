@@ -43,6 +43,10 @@ What changed in each FOLM release. The newest is on top.
 - **Overwrite:** "Set aside old copies" (`folm.py overwrite --set-aside-old`) moves stale copies to backups.
 - `folm.py move --before`.
 
+- **The window no longer freezes while it refreshes on a big setup.** Reading the mods' files (conflicts, load
+  order, Overwrite, changes not deployed yet) runs in the background and the lists fill in when it's done; the
+  selected mod stays selected. Several refreshes asked for at once become one read.
+
 ### Fixed
 - **Deploy could leave the game folder empty.** Undoing FOLM's NVTF.ini edit crashed when a purge had already
   removed its folder, which stopped the deploy halfway.

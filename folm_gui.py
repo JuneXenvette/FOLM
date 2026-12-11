@@ -902,6 +902,7 @@ class Main(QMainWindow):
         self.resize(1280, 780)
         self.setAcceptDrops(True)
         self.jobs = []
+        self._ref_job, self._ref_again, self._ref_then, self._ref_threads, self._ref_fails = None, False, [], [], 0
         self.loading = False
         self.setup_asked = set()            # editions already offered setup this session
         self.tools_told = False
@@ -1520,37 +1521,100 @@ class Main(QMainWindow):
         self.m.sync()
         self.refresh()
 
-    def refresh(self):
+    def refresh(self, then=None):
+        """Bring the window up to date. The light part (settings, profiles) is done at once; reading the mods'
+        files (conflicts, load order, Overwrite, changes not deployed yet) runs in the background, so the window
+        never freezes on a big setup; the lists are filled in when it's done. `then` runs after that. A refresh
+        asked for while one is reading starts once more when it ends, so the lists end up current."""
         self.apply_look()
-        with self.m.reusing_conflicts():               # one scan of the mods' files per refresh
-            self._refresh()
+        if then:
+            self._ref_then.append(then)
+        if self._ref_job is not None:
+            self._ref_again = True
+            return
+        if not self._refresh_head():
+            self._refresh_thens()
+            return
+        job = Job(self._gather, self.m)
+        self._ref_job = job
+        self._ref_threads.append(job)
+        job.finished.connect(lambda job=job: job in self._ref_threads and self._ref_threads.remove(job))
+        job.done.connect(lambda d, err, job=job: self._refresh_done(job, d, err))
+        job.start()
 
-    def _refresh(self):
-        self.loading = True
+    def _refresh_done(self, job, d, err):
+        self._ref_job = None
+        if self._ref_again or (d is not None and d["m"] is not self.m):
+            self._ref_again = False                         # something changed meanwhile: read again
+            self.refresh()
+            return
+        if err:
+            # most likely the mod list changed under the reader; try again, then read here so a real error shows
+            self._ref_fails += 1
+            if self._ref_fails <= 2:
+                self.refresh()
+                return
+            d = self._gather(self.m)
+        self._ref_fails = 0
+        self._fill(d)
+        self._refresh_thens()
+
+    def _refresh_thens(self):
+        thens, self._ref_then = self._ref_then, []
+        for fn in thens:
+            fn()
+
+    def wait_for_refresh(self):
+        """For closing the window: let a background read finish (a running thread can't be thrown away)."""
+        for job in list(self._ref_threads):
+            job.wait(10000)
+
+    @staticmethod
+    def _gather(m):
+        """Everything the lists show that comes from reading the disk. Runs off the window's thread."""
+        from folm_core import nvforever
+        d = {"m": m}
+        with m.reusing_conflicts():                    # one scan of the mods' files per refresh
+            d["mods"] = [dict(x) for x in list(m.mods())]
+            d["marks"] = m.conflict_marks()
+            d["nvf_kinds"] = m.nvf_kinds() if m.nvf else {}
+            d["sections"] = m.sections()
+            d["n_ow"] = m.overwrite_count()
+            d["launcher"] = nvforever.launcher_mod_rows(m.mods_dir) if m.nvf else []
+            d["plugins"] = m.plugin_order() if os.path.isdir(m.data_dir) else None
+            d["plugin_last"] = list(m.cur.get("plugin_last", []))
+            d["conflicts"] = m.conflicts()
+            d["ow_files"] = m.overwrite_files()
+            d["lib"] = m.library_folders()
+            d["pending"] = m.pending_changes()
+            d["deployed"] = m.deployed
+            d["game"], d["active"] = m.data["game"], m.active
+        return d
+
+    def _refresh_head(self):
+        """The light part of a refresh, done at once. False when the edition isn't set up (nothing to read)."""
         m = self.m
+        self.loading = True
         self.watch()
         self.refresh_folders()
         idx = self.edition.findData(m.edition)
         if idx != self.edition.currentIndex():
             self.edition.setCurrentIndex(idx)
         self.profile.clear()
-        self.mods.clear()
-        self.plugins.clear()
-        self.conflicts.clear()
-        self.ow_list.clear()
-        self.lib_folders.clear()
         ready = m.ready
         self.refresh_tools()
         for w in (self.btn_deploy, self.btn_undeploy, self.profile):
             w.setEnabled(ready)
         self.btn_play.setEnabled(True)                      # not set up yet: Play offers the setup
         if not ready:
+            for w in (self.mods, self.plugins, self.conflicts, self.ow_list, self.lib_folders):
+                w.clear()
             self.status.setText(f"{EDITION_LABELS[m.edition]} isn't set up yet. Press ▶ Play to set it up.")
             self.loading = False
             if m.edition not in self.setup_asked:          # ask once; refocusing the window doesn't re-ask
                 self.setup_asked.add(m.edition)
                 self.offer_setup()
-            return
+            return False
         for key, act in self.setting_actions.items():
             act.blockSignals(True)
             act.setChecked(bool(m.setting(key)))
@@ -1574,14 +1638,24 @@ class Main(QMainWindow):
         for p in m.profiles():
             self.profile.addItem(p)
         self.profile.setCurrentText(m.active)
+        self.loading = False
+        return True
 
-        marks = m.conflict_marks()
-        nvf_kinds = m.nvf_kinds() if m.nvf else {}      # NVForever doesn't load DLLs
+    def _fill(self, d):
+        """Fill the lists from a background read (_gather)."""
+        m = self.m
+        self.loading = True
+        keep = self.mods.currentItem().text(0) if self.mods.currentItem() else None
+        scroll = self.mods.verticalScrollBar().value()
+        for w in (self.mods, self.plugins, self.conflicts, self.ow_list, self.lib_folders):
+            w.clear()
+        marks = d["marks"]
+        nvf_kinds = d["nvf_kinds"]                      # NVForever doesn't load DLLs
         grey = QColor("#888")
-        sections, last = m.sections(), None
+        sections, last = d["sections"], None
         bold = QFont()
         bold.setBold(True)
-        for mod in m.mods():
+        for mod in d["mods"]:
             if sections.get(mod["name"]) != last:
                 last = sections.get(mod["name"])
                 h = QTreeWidgetItem([f"── {last} ──", "", "", ""])
@@ -1614,15 +1688,14 @@ class Main(QMainWindow):
             if tips:
                 it.setToolTip(0, "\n\n".join(tips))
             self.mods.addTopLevelItem(it)
-        n_ow = m.overwrite_count()
+        n_ow = d["n_ow"]
         if n_ow:
             it = QTreeWidgetItem([m.overwrite_name, "caught files", "", f"{n_ow} file(s), always last"])
             it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
             it.setForeground(0, QColor("#888"))
             self.mods.addTopLevelItem(it)
         if m.nvf:                                       # NVForever's launcher's own mods: shown, left to it
-            from folm_core import nvforever
-            rows = nvforever.launcher_mod_rows(m.mods_dir)
+            rows = d["launcher"]
             if rows:
                 h = QTreeWidgetItem(["── From NVForever's launcher ──", "", "", ""])
                 h.setData(0, Qt.UserRole, HEADER)
@@ -1649,9 +1722,9 @@ class Main(QMainWindow):
         if self.tabs.currentWidget() is self.saves_tab:
             QTimer.singleShot(0, self.refresh_saves)       # the profile or its plugins may have changed
 
-        if os.path.isdir(m.data_dir):
-            rows, problems = m.plugin_order()
-            at_end = {p.lower() for p in m.cur.get("plugin_last", [])}
+        if d["plugins"] is not None:
+            rows, problems = d["plugins"]
+            at_end = {p.lower() for p in d["plugin_last"]}
             for name, on, idx, masters in rows:
                 it = QTreeWidgetItem([f"{idx:02X}" if on else "--", name + ("  ⤓" if name.lower() in at_end else ""),
                                       ", ".join(masters)])
@@ -1701,7 +1774,7 @@ class Main(QMainWindow):
             self.loot_summary = ""
 
         by_pair = {}
-        for path, provs in m.conflicts().items():
+        for path, provs in d["conflicts"].items():
             by_pair.setdefault((provs[-1], tuple(provs[:-1])), []).append(path)
         for (winner, losers), paths in sorted(by_pair.items(), key=lambda x: -len(x[1])):
             top = QTreeWidgetItem([f"{winner}  ⟵  {', '.join(losers)}", str(len(paths))])
@@ -1711,13 +1784,13 @@ class Main(QMainWindow):
             self.conflicts.addTopLevelItem(top)
         self.conflicts.resizeColumnToContents(0)
 
-        files = m.overwrite_files()
+        files = d["ow_files"]
         self.ow_label.setText(f"<b>{m.overwrite_name}</b>: {len(files)} file(s) the game or tools created "
                               "while this profile was deployed.")
         self.ow_list.addItems(files[:2000])
-        self.lib_folders.addItems(m.library_folders())
+        self.lib_folders.addItems(d["lib"])
 
-        pending = m.pending_changes()
+        pending = d["pending"]
         if pending:
             self.btn_deploy.setText(f"Deploy  ({len(pending)} waiting)")
             self.btn_deploy.setStyleSheet("background: #b8860b; color: black; font-weight: bold; padding: 4px 10px;")
@@ -1727,12 +1800,17 @@ class Main(QMainWindow):
             self.btn_deploy.setText("Deploy")
             self.btn_deploy.setStyleSheet("")
             self.btn_deploy.setToolTip("Everything in FOLM is in the game. Deploy again any time; it's safe.")
-        state = ("deployed" if m.deployed else "not deployed") + (f" · {len(pending)} change(s) not in the game yet"
-                                                                   if pending and m.deployed else "")
+        state = ("deployed" if d["deployed"] else "not deployed") + (f" · {len(pending)} change(s) not in the game yet"
+                                                                   if pending and d["deployed"] else "")
         warn = f" · ⚠ {len(problems)} load-order problem(s)" if problems else ""
-        self.status.setText(f"{m.data['game']} · profile '{m.active}' · {len(m.mods())} mod(s) · "
+        self.status.setText(f"{d['game']} · profile '{d['active']}' · {len(d['mods'])} mod(s) · "
                             f"{state} · {len(by_pair)} conflict group(s){warn}{self.loot_summary}")
         self.btn_play.setEnabled(True)                      # Play offers to deploy first if needed
+        if keep:                                            # the same mod stays selected, the list where it was
+            hit = self.mods.findItems(keep, Qt.MatchExactly, 0)
+            if hit:
+                self.mods.setCurrentItem(hit[0])
+        self.mods.verticalScrollBar().setValue(scroll)
         self.loading = False
         self.on_select(self.mods.currentItem(), None)
 
@@ -2520,12 +2598,13 @@ class Main(QMainWindow):
         self.tell({"earlier": f"{name} loads earlier", "later": f"{name} loads later",
                    "end": f"{name} is kept at the end of the load order",
                    "auto": f"{name} is back in FOLM's order"}[where] + " (deploy to put it in the game).")
-        self.refresh()
-        for i in range(self.plugins.topLevelItemCount()):   # keep it selected, so it can be moved again
-            x = self.plugins.topLevelItem(i)
-            if x.data(1, Qt.UserRole) == name:
-                self.plugins.setCurrentItem(x)
-                break
+        def reselect():
+            for i in range(self.plugins.topLevelItemCount()):   # keep it selected, so it can be moved again
+                x = self.plugins.topLevelItem(i)
+                if x.data(1, Qt.UserRole) == name:
+                    self.plugins.setCurrentItem(x)
+                    break
+        self.refresh(then=reselect)
 
     def clean_plugin(self, plugin):
         if QMessageBox.question(self, "Clean plugin",
@@ -2779,6 +2858,7 @@ def main():
             return
         location.remember(os.path.expanduser(location.DEFAULT))
     w = Main()
+    app.aboutToQuit.connect(w.wait_for_refresh)    # a background read must end before the app does
     w.show()
     QTimer.singleShot(0, w.welcome)
     sys.exit(app.exec())

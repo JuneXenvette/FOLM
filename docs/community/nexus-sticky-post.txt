@@ -26,7 +26,6 @@ Bugs go in the [b]Bugs tab[/b] (one bug per report, so each can be tracked and c
 [b]Coming soon (next version)[/b]
 [list]
 [*]Nexus downloads from inside FOLM (1.5)
-[*]A window that stays responsive with big setups
 [*]A memory gauge that works with the Heap Replacer (NVHR)
 [/list]
 

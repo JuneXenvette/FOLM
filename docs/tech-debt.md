@@ -20,8 +20,7 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   (CoreBase, 223 mods, not deployed, 2026-12-06: conflicts 0.4 s, the rest under 0.1 s), and
   it grows with every mod. Better: remember each mod's file list (mods only change through FOLM, or
   through Catch new files) and rescan only a mod whose folder changed.
-- **The refresh runs on the window's own thread**, so the window freezes while it works. Move the scans
-  to a background job (like Deploy already is) and fill the lists in when they're done.
+
 
 ### Not tried in the real game yet / first guesses
 
@@ -138,6 +137,10 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ## Paid off
 
+- **The refresh ran on the window's own thread (paid off 2026-12-11).** `Main.refresh()` now does the light part at
+  once and reads the disk in a background job (`_gather`), then fills the lists (`_fill`). A refresh asked for
+  during a read runs once more afterwards; the conflict scan's shared cache is per thread. Offscreen test, 300 mods
+  and 120,000 files: refresh() returns in 1 ms, the read takes about 1 s. Still open: every read walks every mod.
 - **A removed mod's plugins stayed in NVForever's plugins.txt (paid off 2026-12-11).** FOLM now keeps the list of
   plugins it wrote last time (`plugins.txt.folm-written`) and drops those that left the profile, unless a mod
   installed with NVForever's launcher has that plugin.

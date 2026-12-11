@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import struct
 import tempfile
+import threading
 import time
 
 from . import archive as archive_mod, deploy as dep, detect, fomod, loadorder
@@ -2029,20 +2030,28 @@ class Manager:
     @contextlib.contextmanager
     def reusing_conflicts(self):
         """Inside this block the conflict scan runs once and is shared (the mod list, its sections and
-        the Conflicts tab all need it). Nothing may change the mods inside the block."""
-        self._conflict_cache = None
-        self._reuse_conflicts = True
+        the Conflicts tab all need it). Nothing may change the mods inside the block. The shared scan is this
+        thread's only: the window's refresh runs in the background, and a click meanwhile scans afresh."""
+        t = self._conflict_tls()
+        t.cache, t.reuse = None, True
         try:
             yield
         finally:
-            self._reuse_conflicts, self._conflict_cache = False, None
+            t.cache, t.reuse = None, False
+
+    def _conflict_tls(self):
+        t = self.__dict__.get("_ctls")
+        if t is None:
+            t = self.__dict__.setdefault("_ctls", threading.local())
+        return t
 
     def conflicts(self, only=None):
         self.need()
-        if getattr(self, "_reuse_conflicts", False):
-            if self._conflict_cache is None:
-                self._conflict_cache = self._scan_conflicts()
-            c = self._conflict_cache
+        t = self._conflict_tls()
+        if getattr(t, "reuse", False):
+            if getattr(t, "cache", None) is None:
+                t.cache = self._scan_conflicts()
+            c = t.cache
         else:
             c = self._scan_conflicts()
         if only:
@@ -2092,7 +2101,7 @@ class Manager:
         what = " and ".join({"same": "identical", "older": "older"}[k] for k in kinds)
         log(f"Overwrite: set aside {n} {what} copies of mod files ("
             + ", ".join(f"{mod}: {c}" for mod, c in by.items()) + f") -> {dest}")
-        self._conflict_cache = None
+        self._conflict_tls().cache = None
         return n
 
     def overwrite_files(self):
