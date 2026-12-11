@@ -47,6 +47,24 @@ number change after all:
   CoreOut, which would undo an entry added to Day Tripper itself. Day Tripper's description gets the line too (shown
   when no icon mod replaces it).
 
+**A5 built (2026-12-11, untested): the challenge machinery and the critical-hit chain, "Critical Path" I-V.**
+- **Counting:** steps 1-4 are the game's own "hit an enemy" challenge type with critical hits only, any body part and
+  any weapon (vanilla's weapon crit challenges use the same type), so the engine counts them, in both the original
+  game and NVForever. Step 5 (sneak attack criticals) is a scripted challenge: JIP's critical-hit event on the
+  player's hits (`SneakCrit.gek`) counts a crit while the player sneaks and the target hasn't detected them.
+- **Locks and rewards:** steps 2-5 start locked (out of the Pip-Boy). `CritChain.gek` (every 120 frames) sees a step
+  done, grants its perk, unlocks the next and says so; once per save (aux `COCrit1`-`5`). A perk already owned isn't
+  given twice. Reusable for every later challenge package: a CHAL record + a reward row.
+- **Counts per step** (each from zero once unlocked): 25, 75 more, 150 more, 300 more crits, then 100 sneak crits.
+- **Rewards:** 1 **Desperate Measures** (CoreOut's own in place of Black Cat: crit chance x1.5 below half health, x2
+  below a quarter), 2 Finesse, 3 Better Criticals, 4 Grim Reaper's Sprint, 5 **Unseen Hand** (CoreOut's own in place
+  of Silent Assassin: sneak attack crits x2 damage, and the 4+ steps rule's +1 skill point every level-up). Names and
+  text are Claude's proposal, for the user to confirm in test. Finesse, Better Criticals and Grim Reaper's Sprint
+  left the level-up screen (saves that have one keep it).
+- **No XP** for these five yet (vanilla challenges pay through reward scripts; these don't have one).
+- **Test:** 25 crits -> Desperate Measures with a message, Critical Path II appears in the Pip-Boy.
+- Still open from A3: the Cheat Terminal's "complete a challenge" button can now be built on this.
+
 ## B. System packages (system + its perks together)
 
 Each package gets its own plan doc and its own stages; the perk rows are part of its "done".

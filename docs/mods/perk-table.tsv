@@ -33,11 +33,11 @@ Moonlighting (was Bounty Hunter)	rework	challenge	complete 25 bounties; NPCs dro
 Scoundrel	chain	challenge	3 ranks at 10/25/50 haggles; each +5 Barter and +5% haggle roll; 4th step (100 haggles) gives Master Trader	no
 Master Trader	rework	challenge	step 4/4 of Scoundrel (100 haggles): 10% off at every vendor, +10% more with best-reputation faction; chain done: +1 skill point every level-up (4+ steps rule, user 2026-12-07)	no
 Seasoned (perk-pick chain)	rework	challenge	level-up perk picks 11 / 22 / 33: each step gives 2 perk-point books (one extra perk each), 6 in all; name TBD	no
-Black Cat	chain	challenge	crit chain 1/5: 25 critical hits	no
-Finesse	chain	challenge	crit chain 2/5: 75 critical hits (crit chance as if +5 Luck)	no
-Better Criticals	chain	challenge	crit chain 3/5: 150 critical hits (+50% crit damage)	no
-Grim Reaper's Sprint	chain	challenge	crit chain 4/5: 300 critical hits (draft)	no
-Silent Assassin	chain	challenge	crit chain 5/5: 100 sneak-attack criticals (+100% sneak crit damage); chain done: +1 skill point every level-up (4+ steps rule, user 2026-12-07)	no
+Black Cat	chain	challenge	crit chain 1/5: 25 critical hits	built 2026-12-11 (untested); CoreOut's own Desperate Measures (crit x1.5 below half health, x2 below a quarter)
+Finesse	chain	challenge	crit chain 2/5: 75 critical hits (crit chance as if +5 Luck)	built 2026-12-11 (untested)
+Better Criticals	chain	challenge	crit chain 3/5: 150 critical hits (+50% crit damage)	built 2026-12-11 (untested)
+Grim Reaper's Sprint	chain	challenge	crit chain 4/5: 300 critical hits (draft)	built 2026-12-11 (untested)
+Silent Assassin	chain	challenge	crit chain 5/5: 100 sneak-attack criticals (+100% sneak crit damage); chain done: +1 skill point every level-up (4+ steps rule, user 2026-12-07)	built 2026-12-11 (untested); CoreOut's own Unseen Hand
 Mysterious Stranger	cut	-	-	built
 Miss Fortune	cut	-	-	built
 Friendly Help	cut	-	-	built

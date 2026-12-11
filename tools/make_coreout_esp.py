@@ -127,7 +127,10 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # the NVForever build: no places on the compass (iMapMarkerVisibleDistance 0, 2026-12-10)
      "COMapMarkerRange",
      # Day Tripper's addiction part, on CoreOut's own hidden perk (2026-12-11: icon mods override Day Tripper itself)
-     "CODayTripperAddiction"])}
+     "CODayTripperAddiction",
+     # the critical-hit chain (perk stage A5, 2026-12-11): five challenges, CoreOut's own steps 1 and 5
+     "COChalCrit1", "COChalCrit2", "COChalCrit3", "COChalCrit4", "COChalSneakCrit",
+     "CODesperateMeasures", "COUnseenHand"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -387,6 +390,8 @@ def build(nv_path, ttw_path, dst):
         npcs.append(chet)
         repair_dial += chet_dial
     perk = perk + strength_perks() + [heavy_armor_perk()]
+    crit_chals, crit_perks = crit_chain()
+    chal, perk = chal + crit_chals, perk + crit_perks
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
     sick = sickness(win)
@@ -425,6 +430,8 @@ CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03P
 CUT_PERKS |= {"DaddysBoy", "DaddysGirl"}
 # Tag! leaves too: every character tags 4 skills at creation instead (perk-rework.md; user, 2026-12-09)
 CUT_PERKS |= {"Tag"}
+# The critical-hit chain's vanilla steps leave the level-up screen too: challenges grant them (stage A5, 2026-12-11)
+CUT_PERKS |= {"Finesse", "BetterCriticals", "GrimReaperSprint"}
 # Intense Training stays, at 5 ranks instead of 10: S.P.E.C.I.A.L. books (placed drops and quest rewards) are the
 # rest of the way to raise a stat (user, 2026-12-10; it was cut for a few hours that day)
 INTENSE_TRAINING_RANKS = 5
@@ -865,6 +872,59 @@ def strength_perks():
                  need + [cond(HAS_PERK, 0, ID["COHeavyHitter"])], qh,
                  "interface\\icons\\pipboyimages\\perks\\perk_slayer.dds"),
     ]
+
+
+# ---- The critical-hit chain (perk stage A5; perk-rework.md, user 2026-11-29 / 2026-12-05 / 2026-12-11) ----
+# Five Pip-Boy challenges in a row; each step's reward is granted and the next step unlocked by CoreOut's scripts
+# (CritChain.gek). Steps 1-4 are the game's own "hit an enemy" type with value2 1 (critical hits), any body part
+# (value1 0) and any weapon (value3 0, no list), the same type as vanilla's weapon crit challenges, so the engine
+# counts them. Step 5 counts sneak-attack criticals, which no challenge type tells apart: it's scripted
+# (IncrementScriptedChallenge from SneakCrit.gek, JIP's critical-hit event). Steps 2-5 start disabled (locked, out
+# of the Pip-Boy) until the step before is done. Counts are per step, each from zero once unlocked.
+# Rewards: 1 Desperate Measures (CoreOut's own, in place of TTW Perks Expanded's Black Cat; original by the user's
+# rule of 2026-12-05), 2 Finesse, 3 Better Criticals, 4 Grim Reaper's Sprint, 5 Unseen Hand (CoreOut's own, in place
+# of Silent Assassin); the chain's last perk carries the 4+ steps rule: +1 skill point every level-up.
+CHAL_HIT, CHAL_SCRIPTED = 3, 13
+CHAL_START_DISABLED, CHAL_SHOW_ZERO = 1, 4
+EP_CRIT_CHANCE, EP_CRIT_DAMAGE, EP_SKILL_POINTS = 1, 2, 10
+GET_HEALTH_PERCENT, IS_SNEAKING = 0x1AF, 0x11E
+LT = 0x80
+CRIT_CHAIN = [  # (id, name, description, threshold); rewards are in make_coreout.py's CritChain.gek
+    ("COChalCrit1", "Critical Path I", "Score 25 Critical Hits.", 25),
+    ("COChalCrit2", "Critical Path II", "Score 75 more Critical Hits.", 75),
+    ("COChalCrit3", "Critical Path III", "Score 150 more Critical Hits.", 150),
+    ("COChalCrit4", "Critical Path IV", "Score 300 more Critical Hits.", 300),
+    ("COChalSneakCrit", "Critical Path V", "Score 100 Sneak Attack Critical Hits.", 100),
+]
+
+
+def crit_chain():
+    chals = []
+    for n, (name, full, desc, goal) in enumerate(CRIT_CHAIN):
+        kind = CHAL_SCRIPTED if name == "COChalSneakCrit" else CHAL_HIT
+        flags = CHAL_SHOW_ZERO | (CHAL_START_DISABLED if n else 0)
+        crit = 1 if kind == CHAL_HIT else 0
+        data = struct.pack("<IIIIHHI", kind, goal, flags, 0, 0, crit, 0)
+        chals.append(rec(b"CHAL", ID[name], [Subrecord(b"EDID", z(name)), Subrecord(b"FULL", z(full)),
+                                             Subrecord(b"DESC", z(desc)), Subrecord(b"DATA", data)]))
+    reward = [0, 0, 1, 0, 0]                  # not a trait, level 0, 1 rank, not playable (granted), shown
+    desperate = [entry(EP_CRIT_CHANCE, 3, 2.0, owner=[cond(GET_HEALTH_PERCENT, 0.25, op=LT)]),
+                 entry(EP_CRIT_CHANCE, 3, 1.5, owner=[cond(GET_HEALTH_PERCENT, 0.25, op=GE),
+                                                      cond(GET_HEALTH_PERCENT, 0.5, op=LT)])]
+    unseen = [entry(EP_CRIT_DAMAGE, 3, 2.0, owner=[cond(IS_SNEAKING, 1)]),
+              [Subrecord(b"PRKE", bytes([2, 0, 0])), Subrecord(b"DATA", bytes([EP_SKILL_POINTS, 2, 1])),
+               Subrecord(b"EPFT", b"\1"), Subrecord(b"EPFD", struct.pack("<f", 1.0)), Subrecord(b"PRKF", b"")]]
+    perks = [
+        perk_rec("CODesperateMeasures", "Desperate Measures",
+                 "Backed into a corner, you start finding the soft spots. Below half health your chance of a "
+                 "critical hit is x1.5, below a quarter x2.", reward, [], desperate,
+                 "interface\\icons\\pipboyimages\\perks\\perk_challenge.dds"),
+        perk_rec("COUnseenHand", "Unseen Hand",
+                 "They never see it coming. Sneak attack critical hits do double damage. The last step of the "
+                 "Critical Path: +1 skill point every level-up.", reward, [], unseen,
+                 "interface\\icons\\pipboyimages\\perks\\perk_challenge.dds"),
+    ]
+    return chals, perks
 
 
 # ---- Endurance and Agility sections: armor (docs/mods/special-sections.md, 2026-11-30) ----
@@ -1551,7 +1611,7 @@ def check(dst):
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
     assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,
-                    "COHeavyArmorEnd": 24, "CODayTripperAddiction": 1, **({"CONvfXP": 1, "CONvfSkillPoints": 1} if NVF else {})}, mine
+                    "COHeavyArmorEnd": 24, "CODayTripperAddiction": 1, "CODesperateMeasures": 2, "COUnseenHand": 2, **({"CONvfXP": 1, "CONvfSkillPoints": 1} if NVF else {})}, mine
     for r in by[b"MGEF"]:
         d = next(s.data for s in r.subrecords if s.type == b"DATA")
         if r.form_id == ID["CONightEye"]:

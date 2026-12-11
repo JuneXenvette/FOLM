@@ -117,6 +117,8 @@ SetGameMainLoopCallback (CompileScript "CoreOut\Senses.gek") 1 30 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Needs.gek") 1 30 3
 SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Goodsprings.gek") 1 300 1
+SetGameMainLoopCallback (CompileScript "CoreOut\CritChain.gek") 1 120 1
+SetOnCriticalHitEventHandler (CompileScript "CoreOut\SneakCrit.gek") 1 XMarker PlayerREF
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
@@ -983,6 +985,74 @@ Begin Function {}
     endif
 End
 """
+
+# ---- The critical-hit chain (perk stage A5, 2026-12-11; make_coreout_esp.py CRIT_CHAIN has the challenges) ----
+CRIT_REWARDS = [  # (challenge, reward perk as GetFormFromMod, its name for the message)
+    ("COChalCrit1", esp_form("CODesperateMeasures"), "Desperate Measures"),
+    ("COChalCrit2", 'GetFormFromMod "FalloutNV.esm" "094EC1"', "Finesse"),
+    ("COChalCrit3", 'GetFormFromMod "FalloutNV.esm" "031DBB"', "Better Criticals"),
+    ("COChalCrit4", 'GetFormFromMod "FalloutNV.esm" "099834"', "Grim Reaper's Sprint"),
+    ("COChalSneakCrit", esp_form("COUnseenHand"), "Unseen Hand"),
+]
+
+
+def critchain_gek():
+    out = ["""; Every 120 frames: the critical-hit chain (perk stage A5). When a step's challenge is done, its perk is granted and
+; the next step unlocked, once per save (player aux vars COCrit1-5). A perk the player already has (picked before
+; CoreOut took it off the level-up screen) isn't given twice; the next step still opens.
+ref rChal
+ref rPerk
+
+Begin Function {}
+    if MenuMode
+        return
+    endif
+    if eval (player.AuxVarGetFlt "COCrit5") == 1
+        return
+    endif"""]
+    for n, (chal, perk, name) in enumerate(CRIT_REWARDS, 1):
+        nxt = CRIT_REWARDS[n][0] if n < len(CRIT_REWARDS) else None
+        out.append(f"""    if eval (player.AuxVarGetFlt "COCrit{n}") == 0
+        let rChal := {esp_form(chal)}
+        if eval (GetChallengeCompleted rChal) == 0
+            return
+        endif
+        player.AuxVarSetFlt "COCrit{n}" 1
+        let rPerk := {perk}
+        if eval (player.HasPerk rPerk) == 0
+            player.AddPerk rPerk
+        endif""" + (f"""
+        let rChal := {esp_form(nxt)}
+        UnlockChallenge rChal
+        MessageEx "Critical Path, step {n} of 5: you earned {name}. The next step is open in your Pip-Boy."
+""" if nxt else f"""
+        MessageEx "Critical Path complete: you earned {name}, and +1 skill point every level-up."
+""") + "        return\n    endif")
+    out.append("End\n")
+    return "\n".join(out)
+
+
+UDF["SneakCrit.gek"] = """; JIP critical-hit event, the player's hits only (gr_coreout.txt): a sneak attack critical (the player sneaking and the
+; target not aware of them) counts toward Critical Path V once that step is open (the engine counts nothing on a
+; locked challenge). GetSelf is the target.
+ref rSource
+ref rWeapon
+ref rTarget
+ref rChal
+
+Begin Function {rSource, rWeapon}
+    if eval (player.IsSneaking) == 0
+        return
+    endif
+    let rTarget := GetSelf
+    if eval (rTarget.GetDetected PlayerREF)
+        return
+    endif
+    let rChal := {sneak}
+    IncrementScriptedChallenge rChal
+End
+""".replace("{sneak}", esp_form("COChalSneakCrit"))
+
 
 UDF["ReadUse.gek"] = """; JIP: a skill magazine was used (1.13). Too dim to read it (Intelligence 4 or lower): it's handed back.
 ref rItem
@@ -2909,6 +2979,7 @@ def main():
     UDF["Meds.gek"] = meds_gek()
     UDF["ReadLoop.gek"] = readloop_gek()
     UDF["Compass.gek"] = compass_gek()
+    UDF["CritChain.gek"] = critchain_gek()
     UDF["TrapHit.gek"] = traphit_gek()
     UDF["TrapNear.gek"] = trapnear_gek()
     UDF["TrapAdd.gek"] = trapadd_gek()
