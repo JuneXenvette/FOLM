@@ -41,7 +41,11 @@ number change after all:
   and Camel have no perk entries (their effects are scripted), so the per-rank numbers go in with A5 too.
 - **Karmic Payback:** comes from TTW Perks Expanded, not from CoreOut's masters, so CoreOut.esp can't override it
   (same limit as Black Cat and Silent Assassin): it waits for the master patch or a CoreOut-own perk.
-- **Day Tripper:** today x1.33 chem duration (one entry). "Addiction comes easier" still needs numbers.
+- **Day Tripper (built 2026-12-11, untested):** chems still last x1.33, and addiction chance x1.25 (user's numbers).
+  The addiction part is CoreOut's own hidden perk `CODayTripperAddiction` (Perks.gek gives it on load; it works
+  only while you have Day Tripper), because VK's Extra Icons DLC plugin overrides Day Tripper and loads after
+  CoreOut, which would undo an entry added to Day Tripper itself. Day Tripper's description gets the line too (shown
+  when no icon mod replaces it).
 
 ## B. System packages (system + its perks together)
 

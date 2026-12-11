@@ -1587,6 +1587,12 @@ Begin Function {}
             player.AddPerk rP 1
         endif
     endif
+    let rP := {DAYTRIP}           ; Day Tripper's addiction x1.25 (only while you have Day Tripper; 2026-12-11)
+    if eval (IsFormValid rP)
+        if eval (player.HasPerk rP) == 0
+            player.AddPerk rP
+        endif
+    endif
     let rP := GetFormFromMod "CoreOut.esp" "00080F"           ; heavy armor by Endurance (Endurance section)
     if eval (IsFormValid rP)
         if eval (player.HasPerk rP) == 0
@@ -1606,7 +1612,7 @@ Begin Function {}
     ; Speed = 1 + (Agility - fAgilityReloadBase) x fAgilityReloadModifier, for both; perks still apply on top.
     SetNumericGameSetting fAgilityReloadModifier 0
 End
-"""
+""".replace("{DAYTRIP}", esp_form("CODayTripperAddiction"))
 
 UDF["TTWPerks.gek"] = """; TTW only (called when TaleOfTwoWastelands.esm is loaded): TTW's Hardcore handler resets iLevelsPerPerk from
 ; its global TTWHardcoreLevelsPerPerk, so that has to say 3 as well.

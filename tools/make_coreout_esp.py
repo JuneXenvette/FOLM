@@ -125,7 +125,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      # the doctor's cure line in the other two doctor quests (2026-12-10)
      "COSickCureInfoV", "COSickCureInfoSL",
      # the NVForever build: no places on the compass (iMapMarkerVisibleDistance 0, 2026-12-10)
-     "COMapMarkerRange"])}
+     "COMapMarkerRange",
+     # Day Tripper's addiction part, on CoreOut's own hidden perk (2026-12-11: icon mods override Day Tripper itself)
+     "CODayTripperAddiction"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -430,6 +432,14 @@ INTENSE_TRAINING_RANKS = 5
 # "everyone hates these"; stage A4). Its three entries are x1.1, x1.2, x1.3 by rank.
 DNAVENGER = "NVDLC03DNAvengerPerk"
 DNAVENGER_MULTS = (1.2, 1.4, 1.6)
+# Day Tripper (challenge perk): chems still last x1.33, and addiction comes easier: x1.25 addiction chance (user,
+# 2026-12-11). Same entry as Chem Resistant's x0.5 (entry point 0x17, multiply). It lives on CoreOut's own hidden perk
+# CODayTripperAddiction (works only while the player has Day Tripper), because icon mods (VK's Extra Icons DLC)
+# override Day Tripper and load after CoreOut. Day Tripper itself only gets the line in its description.
+DAY_TRIPPER = "ChemChallengePerk"
+DAY_TRIPPER_ID = 0x15EAD8                     # FalloutNV.esm
+EP_ADDICTION_CHANCE = 0x17
+DAY_TRIPPER_ADDICTION = 1.25
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -555,6 +565,13 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs)
             c._subs = None
             perk.append(c)
+        elif r.type == b"PERK" and edid(r) == DAY_TRIPPER:
+            c, subs = copy(r, fid)
+            i = next(i for i, s in enumerate(subs) if s.type == b"DESC")
+            subs[i] = Subrecord(b"DESC", subs[i].data.rstrip(b"\0") + b" The catch: you get hooked more easily.\0")
+            c.raw = build_subrecords(subs)
+            c._subs = None
+            perk.append(c)
         elif r.type == b"PERK" and edid(r) == "Comprehension":
             c, subs = copy(r, fid)
             i = next(i for i, s in enumerate(subs) if s.type == b"EPFD")
@@ -576,14 +593,15 @@ def perk_pass(data_dir):
     assert sum(edid(r) == "Comprehension" for r in perk) == 1, "Comprehension not found"
     assert sum(edid(r) == "IntenseTraining" for r in perk) == 1, "Intense Training not found"
     assert sum(edid(r) == DNAVENGER for r in perk) == 1, "DNAvenger not found"
-    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining", DNAVENGER}
+    assert sum(edid(r) == DAY_TRIPPER for r in perk) == 1, "Day Tripper not found"
+    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining", DNAVENGER, DAY_TRIPPER}
     if NV_ONLY:                               # Fallout 3's perks aren't there to cut
         print(f"New Vegas only: not in these masters, left out: {sorted(CUT_PERKS - found)}")
         found |= CUT_PERKS - found
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
-          f"cut {len(perk) - 3} perks, DNAvenger x{DNAVENGER_MULTS}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
+          f"cut {len(perk) - 4} perks, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
     traps = trap_lists(win)
@@ -828,7 +846,10 @@ def strength_perks():
                 weapon=melee_or_unarmed()) for s in range(1, 11)]
     qh = [entry(EP_ATTACK_SPEED, 2, 1 + QUICK_HANDS_PER_POINT * s, owner=[cond(GET_AV, s, AV_STR)],
                 weapon=melee_or_unarmed()) for s in range(1, 11)]
+    addiction = [entry(EP_ADDICTION_CHANCE, 1, DAY_TRIPPER_ADDICTION, owner=[cond(HAS_PERK, 1, DAY_TRIPPER_ID)])]
     return [
+        perk_rec("CODayTripperAddiction", "CoreOut: Day Tripper (addiction)",
+                 "With Day Tripper, addiction chance x1.25.", hidden, [], addiction),
         perk_rec("COUnarmedStrength", "CoreOut: Strength (unarmed)", "Unarmed damage +0.2% per point of Strength.",
                  hidden, [], unarmed),
         perk_rec("COTeamDamage", "CoreOut: companion damage",
@@ -1530,7 +1551,7 @@ def check(dst):
     mine = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
             sum(1 for s in r.subrecords if s.type == b"PRKE") for r in by[b"PERK"] if r.form_id >> 24 == len(MASTERS)}
     assert mine == {"COUnarmedStrength": 10, "COTeamDamage": 10, "COHeavyHitter": 10, "COQuickHands": 10,
-                    "COHeavyArmorEnd": 24, **({"CONvfXP": 1, "CONvfSkillPoints": 1} if NVF else {})}, mine
+                    "COHeavyArmorEnd": 24, "CODayTripperAddiction": 1, **({"CONvfXP": 1, "CONvfSkillPoints": 1} if NVF else {})}, mine
     for r in by[b"MGEF"]:
         d = next(s.data for s in r.subrecords if s.type == b"DATA")
         if r.form_id == ID["CONightEye"]:
