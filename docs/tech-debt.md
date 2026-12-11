@@ -9,10 +9,7 @@ to "Paid off" with a line on what changed. (Problems *other* managers have are i
 
 ### FOLM bugs
 
-- **A removed mod's plugins stay in NVForever's plugins.txt** (2026-12-09): `nvforever.write_plugins` keeps lines
-  it doesn't manage (the launcher's own mods), and once a mod is removed from the profile its plugins aren't
-  "managed" any more, so they stay ticked with no file behind them. Seen removing Canvas Backpacks; the two lines
-  were taken out by hand. Fix: remember which plugins FOLM wrote last time and drop those that left the profile.
+None open (2026-12-11).
 
 ### Speed with big mod setups
 Found November 2026: with TTW plus a full generated LOD (about 120,000 mod files), every refresh of the
@@ -141,6 +138,9 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 ## Paid off
 
+- **A removed mod's plugins stayed in NVForever's plugins.txt (paid off 2026-12-11).** FOLM now keeps the list of
+  plugins it wrote last time (`plugins.txt.folm-written`) and drops those that left the profile, unless a mod
+  installed with NVForever's launcher has that plugin.
 - **Windows installers and tools in the Flatpak (paid off 2026-12-11).** They had only run test programs. The
   Flatpak test week (2026-12-07 to 12-11) ran the TTW installer end to end, BOG's FOMM script installer, the BSA
   decompressor and FNVEdit from the installed Flatpak; see [flatpak-windows-tools.md](flatpak-windows-tools.md).

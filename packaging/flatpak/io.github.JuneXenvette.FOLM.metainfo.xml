@@ -19,14 +19,14 @@
       <li>FOMOD and BAIN installers, including BAIN wizard scripts</li>
       <li>Profiles, file conflicts, load order sorting and a pre-play check</li>
       <li>Mod health check, requirement lists and update check</li>
-      <li>An NVForever edition for the open-source New Vegas engine, with its own mods</li>
+      <li>An NVForever edition for the open-source New Vegas engine, sharing one mod list with its launcher</li>
+      <li>Import of a Mod Organizer 2 profile</li>
     </ul>
     <p>
-      Windows installers and modding tools (the TTW installer, patchers, xEdit, GECK) run with
-      Proton's Wine in Flatpak's own sub-sandbox, without network access and without changing the
-      game folder. Old FOMM script installers and the crash watch are not available in the Flatpak,
-      because the sandbox has no Mono and cannot see the game's process. The AppImage on the
-      project's releases page has them.
+      Windows installers and modding tools (the TTW installer, patchers, xEdit, GECK) and old FOMM
+      script installers run with Proton's Wine in Flatpak's own sub-sandbox, without network access and
+      without changing the game folder. The crash watch is not available in the Flatpak, because the
+      sandbox cannot see the game's process; the AppImage on the project's releases page has it.
     </p>
     <p>
       Unofficial fan-made tool. Not affiliated with or endorsed by Bethesda Softworks, Obsidian

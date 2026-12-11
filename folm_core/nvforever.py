@@ -153,12 +153,44 @@ def write_plugins(rows, nvf_home=None, managed=()):
         if not text.startswith(HEADER[:40]) and not os.path.exists(bak):
             with open(bak, "w", encoding="utf-8") as fh:
                 fh.write(text)
+    # plugins FOLM wrote last time that left the profile (a removed mod) go too, unless a mod of the launcher's
+    # own (a real folder in NVForever's mods folder, not one of FOLM's links) has that plugin
+    known = {n.lower() for n, _ in rows} | {n.lower() for n in managed}
+    theirs = _launcher_plugins(nvf_home)
+    gone = [n for n in _last_written(path) if n not in known and n not in theirs]
     os.makedirs(nvf_home, exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(render(rows, existing, managed))
+        fh.write(render(rows, existing, [*managed, *gone]))
     os.replace(tmp, path)
+    with open(path + ".folm-written", "w", encoding="utf-8") as fh:
+        fh.write("".join(n + "\n" for n in sorted(known)))
     return path
+
+
+def _last_written(path):
+    try:
+        with open(path + ".folm-written", encoding="utf-8") as fh:
+            return [l.strip() for l in fh if l.strip()]
+    except OSError:
+        return []
+
+
+def _launcher_plugins(nvf_home):
+    """Lower-case names of the plugins in the real folders of NVForever's mods folder (the launcher's own mods)."""
+    out, d = set(), os.path.join(nvf_home, "mods")
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return out
+    for n in names:
+        p = os.path.join(d, n)
+        if os.path.isdir(p) and not os.path.islink(p):
+            try:
+                out |= {f.lower() for f in os.listdir(p) if f.lower().endswith((".esp", ".esm", ".esl"))}
+            except OSError:
+                pass
+    return out
 
 
 def link_mods(mods_dir, enabled, nvf_home=None):

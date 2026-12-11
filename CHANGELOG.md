@@ -54,6 +54,7 @@ What changed in each FOLM release. The newest is on top.
 - **Readme files are no longer file conflicts.** A mod list install checks requirements once at the end, not after
   every mod.
 - **The conflict scan is 8× faster** with nothing deployed.
+- **NVForever: a removed mod's plugins stayed ticked** in NVForever's plugin list, with no file behind them.
 - **NVForever:** plugins in FOLM's mod folders were skipped (TTW loaded as plain New Vegas, stuck at the
   Vit-o-matic); a turned-off mod's plugins stayed active.
 - `folm.py health` runs again.

@@ -1903,6 +1903,16 @@ class NVForever(Temp):
         nvforever.write_plugins([("FalloutNV.esm", True)], home, managed=["mine.ESP"])
         self.assertEqual(nvforever.parse(open(own).read()), [("FalloutNV.esm", True), ("OwnPage.esp", True)])
 
+    def test_removed_mods_plugins_leave_the_list(self):
+        from folm_core import nvforever
+        home = os.path.join(self.tmp, "nvf-home4")
+        own = self.write("nvf-home4/plugins.txt", "*FalloutNV.esm\n*OwnPage.esp\n")
+        self.write("nvf-home4/mods/Launcher Mod/Shared.esp", "x")             # a mod of the launcher's own
+        nvforever.write_plugins([("FalloutNV.esm", True), ("Backpacks.esp", True), ("Shared.esp", True)], home)
+        nvforever.write_plugins([("FalloutNV.esm", True)], home)              # Backpacks' mod left the profile
+        self.assertEqual(nvforever.parse(open(own).read()),
+                         [("FalloutNV.esm", True), ("Shared.esp", True), ("OwnPage.esp", True)])
+
     def test_enabled_mods_are_linked_into_nvforevers_mods_folder(self):
         from folm_core import nvforever
         mods = os.path.join(self.tmp, "folm-mods")
