@@ -595,9 +595,10 @@ def script_lines(r):
             "A function NVForever doesn't have yet does nothing there, so that part of the mod won't work."]
 
 
-def launch(launcher, extra=()):
+def launch(launcher, extra=(), guard=True):
     """Start NVForever from its own folder (nvforever.sh finds its schemas beside itself). Returns the
-    process. With no arguments NVForever opens on its main menu and reads its own plugins.txt."""
+    process. With no arguments NVForever opens on its main menu and reads its own plugins.txt. FOLM's memory
+    guard watches it while FOLM runs (guard=False: not)."""
     folder = os.path.dirname(os.path.abspath(launcher))
     out = subprocess.DEVNULL
     try:                                    # what NVForever prints, for when it stops before its own log
@@ -606,8 +607,12 @@ def launch(launcher, extra=()):
     except OSError:
         pass
     try:
-        return subprocess.Popen([launcher, *extra], cwd=folder, stdout=out, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen([launcher, *extra], cwd=folder, stdout=out, stderr=subprocess.STDOUT,
                                 start_new_session=True)
+        if guard:               # closes the game before a runaway one freezes the PC (folm_core/memguard.py)
+            from . import memguard, memwatch
+            memguard.Guard(proc, log_dir=home(), notify=memwatch.notify).start()
+        return proc
     finally:
         if out is not subprocess.DEVNULL:
             out.close()

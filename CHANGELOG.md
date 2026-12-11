@@ -24,6 +24,11 @@ What changed in each FOLM release. The newest is on top.
   free-space check on another, then FOLM offers to delete the old copy). NVForever's links follow the move. If
   the moved folder's drive isn't plugged in, FOLM says so at start instead of starting empty. From a terminal:
   `folders` shows all three; `folders game|move|nvforever FOLDER` changes one. New FAQ entries explain each.
+- **Memory guard for NVForever:** a game stuck taking memory used to fill the RAM and swap until the whole PC
+  froze and had to be switched off. While FOLM runs, it now closes the game first, when the game takes more than
+  the PC's RAM less 1.5 GB for the desktop, or when the PC is nearly out of RAM for 3 seconds. You lose what you
+  did since your last save, not the PC. A desktop notification and `folm-memory-guard.log` in NVForever's folder
+  say why. (The original game is 32-bit and stops at about 4 GB, so it can't do this.)
 - **⚙ Profiles** (new, rename, delete) next to the Profile box is now a proper button like Deploy and Play;
   it was easy to miss.
 
