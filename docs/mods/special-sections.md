@@ -530,14 +530,34 @@ gives anyone awake within 150 units Perception +10: at 150 units the close actor
   iSneakLevelBonus / iSneakStartBonus 0 (restored to the session's own values afterwards). Game settings aren't
   saved, so a reload never keeps them at 0.
 - Side effect, accepted with e: while someone is that close, every other detector also sees you as unsneaking.
-## 7. Luck  — status: audited (formulas found)
+## 7. Luck  — status: audited; crit + skill halving built (Perks.gek); casinos traced 2026-12-11, waiting for a decision
 - **Body:** pure chance, tied to the world, not a skill. **Luck stays 1-10, effects halved** (decided, user; no cap; crit + skill settings built 2026-11-29, Perks.gek): crit
   `fAVDCritLuckMult` 1.0 -> 0.5, skill bonus `fAVDSkillLuckBonusMult` 0.5 -> 0.25, blackjack and roulette
-  corrected while their menus are open. Table in `coreout.md`.
+  corrected while their menus are open (not built yet: see Casinos below). Table in `coreout.md`.
 - **World:** capture (planned), trade-good drop chance from cleared dungeons (proposal), casinos.
 - **Perks:** the critical-hit chain (Black Cat 25, Finesse 75, Better Criticals 150, Grim Reaper's Sprint 300,
   Silent Assassin 100 sneak crits). Cut: Mysterious Stranger, Miss Fortune (built).
-- **Open:** `fActorLuckSkillMult` and `fWortcraftChanceLuckDenom` still to trace.
+- ~~**Open:** `fActorLuckSkillMult` and `fWortcraftChanceLuckDenom` still to trace.~~ Traced 2026-12-11 (fnv_decomp):
+  both settings exist but nothing in the engine reads them (left over from Oblivion's formulas: GamePlayFormulas and
+  Oblivion-style ingredients). Nothing to do.
+
+### Casinos (traced 2026-12-11; not built: needs a decision)
+The decision said "blackjack and roulette corrected while their menus are open". Two things the trace changed:
+1. **Both menus read Luck once, while the menu is being created** (`BlackJackMenu::Create`, `RouletteMenu::Create`),
+   not later. A script's menu-open event may come too late. Whether it does can only be seen in game.
+2. **Luck works around 5 there, not from 0.** Blackjack draws extra cards to pick from by Luck minus 5 (above 5 helps
+   you, below 5 hurts you); roulette checks Luck minus 5 the same way. So "halved" means half as far from 5:
+   Luck 10 plays as 8 (7.5 rounded up), Luck 1 as 3, Luck 5 stays 5. Plain halving (10 -> 5) would make every
+   character unlucky at the tables.
+Ways to do it:
+- a. **Menu-open event** (as decided): lower Luck by (Luck - 5) / 2 when the menu opens, restore it when it closes
+  (and on load, in case the game quit mid-game). Smallest; one game test shows whether it's in time.
+- b. **Table activation:** do the same when the player activates one of the casino tables (6 blackjack, 6 roulette
+  tables in FalloutNV.esm, plus the stools and dealer markers), restore on menu close. Sure to be in time; more
+  pieces to list and keep up with.
+- c. **Inside the casinos:** apply it while the player is in a casino cell. Simple, but crits and skills inside the
+  casino are halved twice (the Tops shootout, for one).
+Proposal: a, with b as the fallback if the game test shows it comes too late.
 
 ## 0. Character creation (user, 2026-11-30)
 - **Grim preset only (user, 2026-12-09): every S.P.E.C.I.A.L. starts at 3** instead of 5; Core keeps 5: "this is not a cake walk". Vanilla: 5 each + 5 points = 40.
