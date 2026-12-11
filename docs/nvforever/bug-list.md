@@ -48,6 +48,14 @@ let a mod INI win over a default.
   memory. Most likely the game thread got stuck and kept taking memory until the system swapped itself solid. Need a
   repeat (bash right after a wait) before it goes upstream.
 
+- **Killing an attacker counted as a crime, 2026-12-10 21:55** (same run log): the player fought a Mojave Wildlife
+  creature (MoWildSpawnWastelandValleyRoad 0x14002B01). A The Living Desert Travelers Mr. Handy (0x1802003C) "helps"
+  the creature against the player (`provocation:` line), opens fire, and is killed. The kill then gives
+  `crime: infamy with NCR 0 -> 30`, so NCR goes to Distrusted. Two questions:
+  - Should a traveler side with a wild creature at all? Check the provocation rule against the decompilation.
+  - Should killing an actor who is already fighting the player count as murder?
+  Repeat it before sending.
+
 ## Our side until these land
 - Our NVForever.ini fixes are made by hand, with a backup in ~/FOLM-personal: no fast travel, no enemies, repair any
   armour, quest marker reach 1, pips only in danger, hardcore tweaks.
