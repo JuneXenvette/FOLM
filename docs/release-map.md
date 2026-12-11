@@ -9,6 +9,9 @@ The order things go public in. It decides what we work on: whatever the next rel
 | 2 | **CoreOut** | Nexus | Second Wind (early release) and TTW as requirements; one full test session (CHECKLIST); the perk rework; a plain mod list and Stewie settings on the page | when finished |
 | 3 | **GrimOut** (CoreOut's harsher version) | to decide | CoreOut | when finished |
 
+**2026-12-11: CoreOut/GrimOut work officially started (user).** CoreOut and GrimOut are now the main focus. Second
+Wind is still a CoreOut requirement on the map (row 1, no date yet), so it has to ship before CoreOut does.
+
 **Lists:** [mods/coreout-release-list.md](mods/coreout-release-list.md) (CoreOut).
 
 **Later, not on the map yet:** NPC Perks (its own plugin; staged bosses), FOLM Camera, the CoreOut master patch (built by FOLM on each player's PC), Professions as its own release. (Home Sweet Home is no longer its own release: it's part of CoreOut, 2026-11-28.)
