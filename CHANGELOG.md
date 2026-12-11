@@ -5,6 +5,10 @@ What changed in each FOLM release. The newest is on top.
 ## Next version (not released yet)
 
 ### New
+- **Import from Mod Organizer 2** (Settings → Folders → Import from MO2…, or `folm.py import-mo2`): an
+  MO2 profile becomes a new FOLM profile, with its mods in MO2's order, on/off, separators as tags, MO2's
+  Overwrite and plugin ticks. Files are hard-linked on the same drive (no extra space); MO2's folder is only
+  read, never changed.
 - **NVForever's launcher and FOLM share one mod list.** Deploy links every mod folder of the profile into
   NVForever's mods folder and writes the launcher's `mod-order.txt` (FOLM's order, on/off ticks; mods
   installed with the launcher keep their place). Turning mods on or off, moving them or changing the plugin

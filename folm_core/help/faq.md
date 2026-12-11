@@ -32,6 +32,13 @@ you're using. **Rename** changes its name. **Delete a profile…** removes only 
 list of mods: the mods stay installed, its saves stay where they are, and files it caught become the
 mod "Caught files from …". The Default profile keeps its name. Switch between profiles with the **Profile** list next to the menu.
 
+## I use Mod Organizer 2. Can FOLM use my setup?
+Yes. **Settings → Folders → Import from MO2…**: pick MO2's folder (the one with ModOrganizer.ini, mods and
+profiles), choose an MO2 profile, and FOLM shows what comes over: its mods in MO2's order, on or off, its
+separators as tags, MO2's Overwrite folder, and which plugins are off. FOLM makes a **new profile** from it.
+The files are hard-linked when both are on the same drive, so it takes no extra space. MO2's folder isn't
+changed, so MO2 keeps working. Afterwards, switch to the new profile, press **Sort**, and play.
+
 # Your Linux
 
 ## Which Linux can I use?

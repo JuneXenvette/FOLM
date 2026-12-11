@@ -514,6 +514,34 @@ def cmd_nvforever(a, m):
     print("Play:  folm.py --edition nvforever play")
 
 
+def cmd_import_mo2(a, m):
+    from folm_core import mo2import
+    try:
+        if not a.profile:
+            info = mo2import.instance_info(a.instance)
+            print(f"MO2 profiles in {info['instance']}:")
+            for n in info["profiles"]:
+                print("  " + n)
+            print("Import one:  folm.py import-mo2 FOLDER --profile NAME")
+            return
+        s = mo2import.scan(a.instance, a.profile)
+        if a.dry_run:
+            for x in s["mods"][::-1]:
+                print(f"  {'+' if x['on'] else '-'} {x['name']}" + ("" if x["exists"] else "   (folder missing)"))
+            print(f"{len(s['mods'])} mods, {sum(x['on'] for x in s['mods'])} on; Overwrite: {s['overwrite_files']} files")
+            return
+        r = mo2import.run(m, a.instance, a.profile, a.name, only_enabled=a.only_enabled,
+                          include_overwrite=not a.no_overwrite, keep_plugin_state=not a.no_plugin_state,
+                          link=not a.copy, log=print)
+    except mo2import.Mo2Error as e:
+        raise FolmError(str(e))
+    print(f"Made profile {r['profile']!r}: {r['mods']} mods ({r['on']} on), {r['linked']} linked, {r['copied']} copied"
+          + (f", {len(r['reused'])} already in FOLM's library" if r["reused"] else ""))
+    if r["missing"]:
+        print("Not brought over (no folder in MO2's mods folder): " + ", ".join(r["missing"]))
+    print(f"Next:  folm.py profile switch {r['profile']!r}, then sort and deploy. MO2's folder wasn't changed.")
+
+
 def cmd_folders(a, m):
     from folm_core import location
     from folm_core.manager import home, move_home, use_home
@@ -664,6 +692,15 @@ def main(argv=None):
     g.add_argument("--not-needed", metavar="REQUIREMENT", help="MOD doesn't need this here: stop naming it")
     g.add_argument("--needed", metavar="REQUIREMENT", help="check this requirement of MOD again")
     sub.add_parser("updates", help="check for a newer FOLM and newer files for your Nexus mods")
+    s = sub.add_parser("import-mo2", help="make a FOLM profile from a Mod Organizer 2 profile (MO2's folder isn't changed)")
+    s.add_argument("instance", help="MO2's folder (the one with ModOrganizer.ini, mods and profiles)")
+    s.add_argument("--profile", help="MO2 profile to import; leave out to list them")
+    s.add_argument("--name", help="name of the new FOLM profile (default: 'PROFILE (from MO2)')")
+    s.add_argument("--only-enabled", action="store_true", help="leave out mods that are off in MO2")
+    s.add_argument("--no-overwrite", action="store_true", help="leave out MO2's Overwrite folder")
+    s.add_argument("--no-plugin-state", action="store_true", help="don't copy which plugins are off")
+    s.add_argument("--copy", action="store_true", help="copy files instead of hard-linking them")
+    s.add_argument("--dry-run", action="store_true", help="only show what would come over")
     s = sub.add_parser("folders", help="where the game, FOLM's own folder and NVForever are; change them")
     s.add_argument("action", nargs="?", default="show", choices=["show", "game", "move", "nvforever"],
                    help="show (default); game FOLDER: use the game in another folder (this --edition); "
@@ -709,7 +746,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "import-mo2": cmd_import_mo2, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

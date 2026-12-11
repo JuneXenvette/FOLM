@@ -676,6 +676,107 @@ def build_palette(base_palette, look, game):
     return p
 
 
+class Mo2ImportDialog(QDialog):
+    """Settings → Import from MO2: pick an MO2 profile, see what comes over, choose what to bring."""
+
+    def __init__(self, parent, instance):
+        super().__init__(parent)
+        from folm_core import mo2import
+        self.mo2, self.instance, self.scanned = mo2import, instance, None
+        self.info = mo2import.instance_info(instance)            # Mo2Error goes to the caller
+        self.setWindowTitle("Import from Mod Organizer 2")
+        self.resize(680, 560)
+        v = QVBoxLayout(self)
+        v.addWidget(QLabel(f"MO2 folder: <b>{html.escape(self.info['instance'])}</b><br>"
+                           "FOLM makes a <b>new profile</b> from it. MO2's folder isn't changed, so MO2 keeps "
+                           "working as before."))
+        f = QFormLayout()
+        self.profile = QComboBox()
+        self.profile.addItems(self.info["profiles"])
+        self.profile.currentTextChanged.connect(self.rescan)
+        f.addRow("MO2 profile:", self.profile)
+        self.name = QLineEdit()
+        f.addRow("New FOLM profile:", self.name)
+        v.addLayout(f)
+        self.summary = QLabel()
+        self.summary.setWordWrap(True)
+        v.addWidget(self.summary)
+        self.list = QTreeWidget()
+        self.list.setHeaderLabels(["Mod (winner on top, as in MO2)", "Files", "Group"])
+        self.list.setRootIsDecorated(False)
+        self.list.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        v.addWidget(self.list, 1)
+        self.only_on = QCheckBox("Only the mods that are on in MO2 (leave the ticked-off ones behind)")
+        self.overwrite = QCheckBox()
+        self.overwrite.setChecked(True)
+        self.overwrite.setToolTip("Files tools and the game wrote while running through MO2: generated LOD, "
+                                  "Bashed or merged patches, configs. Becomes one mod, last in the list.")
+        self.plugins = QCheckBox("Keep which plugins are off (from MO2's plugins.txt)")
+        self.plugins.setChecked(True)
+        self.link = QCheckBox("Hard-link the files (no extra space on the same drive; copied otherwise)")
+        self.link.setChecked(True)
+        self.link.setToolTip("A hard link is the same file in two folders: it takes no extra space, and "
+                             "MO2's copy stays where it is. Untick to make real copies.")
+        for b in (self.only_on, self.overwrite, self.plugins, self.link):
+            b.toggled.connect(self.update_summary)
+            v.addWidget(b)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Import")
+        self.ok = bb.button(QDialogButtonBox.Ok)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self.rescan(self.profile.currentText())
+
+    def rescan(self, profile):
+        self.name.setText(f"{profile} (from MO2)")
+        try:
+            self.scanned = self.mo2.scan(self.instance, profile)
+        except (self.mo2.Mo2Error, OSError) as e:
+            self.scanned = None
+            self.summary.setText(f"<b>Can't read that profile:</b> {html.escape(str(e))}")
+            self.list.clear()
+            self.ok.setEnabled(False)
+            return
+        self.list.clear()
+        grey = self.palette().color(QPalette.Disabled, QPalette.Text)
+        for x in self.scanned["mods"][::-1]:
+            it = QTreeWidgetItem([x["name"], str(x["files"]) if x["exists"] else "missing", x["group"] or ""])
+            if not x["on"] or not x["exists"]:
+                for c in range(3):
+                    it.setForeground(c, grey)
+            if not x["exists"]:
+                it.setToolTip(0, "No folder for this mod in MO2's mods folder: it can't come over.")
+            self.list.addTopLevelItem(it)
+        n = self.scanned["overwrite_files"]
+        self.overwrite.setText(f"Bring MO2's Overwrite folder ({n} file{'' if n == 1 else 's'})")
+        self.overwrite.setEnabled(bool(self.scanned["overwrite_files"]))
+        self.update_summary()
+
+    def update_summary(self, *_):
+        s = self.scanned
+        if not s:
+            return
+        mods = [x for x in s["mods"] if x["exists"] and (x["on"] or not self.only_on.isChecked())]
+        missing = [x["name"] for x in s["mods"] if not x["exists"]]
+        size = sum(x["bytes"] for x in mods) / 2**30
+        text = (f"<b>{len(mods)}</b> mod{'' if len(mods) == 1 else 's'} will come over ({sum(x['on'] for x in mods)} on), "
+                f"{size:.1f} GB" + (" (hard links: no extra space on the same drive)" if self.link.isChecked()
+                                     else " of copies") + ".")
+        if missing:
+            text += (f"<br>{len(missing)} listed in MO2 ha{'s' if len(missing) == 1 else 've'} no folder "
+                     "and can't come over (shown as missing).")
+        text += "<br>Plugin order isn't copied: use Sort after the import, as for any profile."
+        self.summary.setText(text)
+        self.ok.setEnabled(bool(mods))
+
+    def options(self):
+        return {"profile": self.profile.currentText(), "new_name": self.name.text().strip(),
+                "only_enabled": self.only_on.isChecked(),
+                "include_overwrite": self.overwrite.isChecked() and self.overwrite.isEnabled(),
+                "keep_plugin_state": self.plugins.isChecked(), "link": self.link.isChecked()}
+
+
 class PersonalizeDialog(QDialog):
     """Settings → Personalize…: FOLM's colors and font, shown live; Cancel puts the old look back.
     Every color can be a fixed one or one of the game's own (Pip-Boy, HUD…), which then follows the
@@ -1004,6 +1105,45 @@ class Main(QMainWindow):
         self.nvf_label.setText("<b>NVForever</b>: " + (html.escape(os.path.dirname(nvf)) if nvf else
                                "<i>not found</i> (only needed for the NVForever edition)"))
 
+    def import_mo2(self):
+        from folm_core import mo2import
+        d = QFileDialog.getExistingDirectory(self, "Where is Mod Organizer 2's folder? (the one with "
+                                             "ModOrganizer.ini, mods and profiles)", os.path.expanduser("~"))
+        if not d:
+            return
+        try:
+            dlg = Mo2ImportDialog(self, d)
+        except (mo2import.Mo2Error, OSError) as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return
+        if dlg.exec() != QDialog.Accepted:
+            return
+        o = dlg.options()
+
+        def job(log):
+            try:
+                return mo2import.run(self.m, d, o["profile"], o["new_name"], only_enabled=o["only_enabled"],
+                                     include_overwrite=o["include_overwrite"],
+                                     keep_plugin_state=o["keep_plugin_state"], link=o["link"], log=log)
+            except mo2import.Mo2Error as e:
+                raise FolmError(str(e))
+
+        def done(r):
+            msg = (f"Made profile “{r['profile']}”: {r['mods']} mods ({r['on']} on), "
+                   f"{r['linked']} linked, {r['copied']} copied.")
+            if r["reused"]:
+                msg += f"\n{len(r['reused'])} were already in FOLM's library and were reused."
+            if r["missing"]:
+                msg += "\n\nLeft out (no folder in MO2): " + ", ".join(r["missing"])
+            self.say(msg.replace("\n", " "))
+            if QMessageBox.question(self, APP_NAME, msg + "\n\nSwitch to it now? Then press Sort, and "
+                                    "Play as usual.") == QMessageBox.Yes:
+                self.run(self.m.switch_profile, r["profile"])
+            else:
+                self.refresh()
+
+        self.run(job, then=done)
+
     def change_nvforever_folder(self):
         cur = self.m.nvforever_launcher()
         d = QFileDialog.getExistingDirectory(self, "Where is NVForever? (the folder you unpacked it in)",
@@ -1265,6 +1405,14 @@ class Main(QMainWindow):
         b.clicked.connect(self.change_nvforever_folder)
         fg.addWidget(self.nvf_label, 2, 0)
         fg.addWidget(b, 2, 1)
+        lb = QLabel("Bring a Mod Organizer 2 setup over as a new profile (MO2 itself isn't changed).")
+        lb.setWordWrap(True)
+        b = QPushButton("Import from MO2…")
+        b.setToolTip("Pick MO2's folder (the one with ModOrganizer.ini, mods and profiles), then choose which "
+                     "MO2 profile and what to bring: its mods in MO2's order, on/off, Overwrite, plugin ticks.")
+        b.clicked.connect(self.import_mo2)
+        fg.addWidget(lb, 3, 0)
+        fg.addWidget(b, 3, 1)
         fg.setColumnStretch(0, 1)
         v.addWidget(folders)
         app = QGroupBox("FOLM")
