@@ -36,11 +36,24 @@ Pacifist) are not covered: they need their own patch or a script.
 x1.4 / x1.6 against cazadores and its description says +20% per rank (CoreOut.esp, `DNAVENGER_MULTS`; installed in
 the NVF CoreOut; no other plugin there overrides it, so the patches stay as they are). What's left isn't a plain
 number change after all:
-- **Free Radical, Tough Guy, Camel of the Wastes:** each is a 1-rank challenge perk today (one challenge, one
-  AddPerk); their 5 / 5 / 10 ranks need challenges that repeat and grant the next rank: A5's machinery. Free Radical
-  and Camel have no perk entries (their effects are scripted), so the per-rank numbers go in with A5 too.
+- **Free Radical and Tough Guy (built 2026-12-11, untested):** 5 ranks each, one per completion of their challenge,
+  which now repeats every 10 (10 RadAways / 10 crippled limbs a rank: the old 50 over five ranks). Free Radical:
+  RadAway removes 5% more per rank (2.5 rads a rank, rounded: +3/5/8/10/13 at once, or 1/s for 3/5/8/10/13 s on
+  Hardcore), written into RadAway itself on the new global `COFreeRadRank`. Tough Guy: limb damage x0.985 / 0.97 /
+  0.955 / 0.94 / 0.94 by rank (vanilla was x0.8 at once; rank 5's crippled-limb recovery is A6c). Rank 5 of each: +1
+  skill point every level-up. Scripts: `ChalCount.gek` (JohnnyGuitar challenge-complete event) counts completions,
+  `Ranks.gek` (every 120 frames) tops the rank up to the count after the reward script ran (Free Radical's TTW script
+  adds only rank 1, Tough Guy's adds one each time), stops the repeating at rank 5 and keeps the global in step.
+  Old saves that already finished the 1-rank challenge stay at rank 1.
+- **Camel of the Wastes (next):** NOT in TTW NVSE after all (that note was wrong): it's FalloutNV.esm's
+  `WaterChallengePerk` 167E26, granted by `ChallengeWaterSCRIPT` from the challenge "Not a Drop"
+  (`NVChallengeNotADrop`, 100 drinks), and its effect is a HasPerk-gated extra effect on 14 drinks (7 water items,
+  7 water spells). Same build as Free Radical: 10 ranks at 100 drinks each (1000 total), a rank global, per-rank
+  effects on the 14 drinks.
 - **Karmic Payback:** comes from TTW Perks Expanded, not from CoreOut's masters, so CoreOut.esp can't override it
   (same limit as Black Cat and Silent Assassin): it waits for the master patch or a CoreOut-own perk.
+- **CoreOut wins over later plugins (built 2026-12-11):** `tools/make_coreout_priority.py` builds "FOLM CoreOut
+  Priority.esp" from a load order (installed last in the NVF profile); see docs/tech-debt.md, CoreOut.
 - **Day Tripper (built 2026-12-11, untested):** chems still last x1.33, and addiction chance x1.25 (user's numbers).
   The addiction part is CoreOut's own hidden perk `CODayTripperAddiction` (Perks.gek gives it on load; it works
   only while you have Day Tripper), because VK's Extra Icons DLC plugin overrides Day Tripper and loads after

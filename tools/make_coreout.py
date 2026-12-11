@@ -119,6 +119,8 @@ SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Goodsprings.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\CritChain.gek") 1 120 1
 SetOnCriticalHitEventHandler (CompileScript "CoreOut\SneakCrit.gek") 1 XMarker PlayerREF
+SetJohnnyOnChallengeCompleteEventHandler 1 (CompileScript "CoreOut\ChalCount.gek")
+SetGameMainLoopCallback (CompileScript "CoreOut\Ranks.gek") 1 120 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
@@ -1035,6 +1037,68 @@ Begin Function {}
     return "\n".join(out)
 
 
+RANKED = [  # (challenge, perk, its name, aux counter): challenge perks with 5 ranks, one per completion (stage A4)
+    ("15EAF2", "15EADA", "Free Radical", "COFreeRad"),
+    ("15EAEA", "15EAD6", "Tough Guy", "COTough"),
+]
+RANKED_MAX = 5
+
+
+def chalcount_gek():
+    out = ["""; JohnnyGuitar challenge-complete event (gr_coreout.txt): counts each completion of a ranked challenge perk's
+; challenge (they repeat now, stage A4), in a player aux var. Ranks.gek turns the count into ranks.
+ref rChal
+ref rWant
+
+Begin Function {rChal}"""]
+    for chal, _, _, aux in RANKED:
+        out.append(f"""    let rWant := GetFormFromMod "FalloutNV.esm" "{chal}"
+    if eval (rChal == rWant)
+        player.AuxVarSetFlt "{aux}" ((player.AuxVarGetFlt "{aux}") + 1)
+        return
+    endif""")
+    out.append("End\n")
+    return "\n".join(out)
+
+
+def ranks_gek():
+    out = [f"""; Every 120 frames: ranked challenge perks (stage A4). Their challenges repeat; each completion is a rank, up to
+; {RANKED_MAX} (ChalCount.gek counts them). Their own reward scripts add the first rank (Free Radical's only that one,
+; Tough Guy's one each time), so this only tops the rank up to the count, after the reward script has run. At the
+; last rank the challenge stops repeating. Free Radical's rank goes to a global for RadAway's effects (Glob.gek).
+ref rChal
+ref rPerk
+int iRank
+
+Begin Function {{}}
+    if MenuMode
+        return
+    endif"""]
+    for chal, perk, name, aux in RANKED:
+        out.append(f"""    let rPerk := GetFormFromMod "FalloutNV.esm" "{perk}"
+    let iRank := player.GetPerkRank rPerk
+    if eval (iRank < (player.AuxVarGetFlt "{aux}")) && (iRank < {RANKED_MAX})
+        player.AddPerk rPerk
+        let iRank += 1
+        if iRank < {RANKED_MAX}
+            MessageEx "{name}: rank %.0f of {RANKED_MAX}." iRank
+        else
+            MessageEx "{name} rank {RANKED_MAX} of {RANKED_MAX}: +1 skill point every level-up."
+        endif
+    endif
+    if eval (iRank >= {RANKED_MAX}) && ((player.AuxVarGetFlt "{aux}Max") == 0)
+        let rChal := GetFormFromMod "FalloutNV.esm" "{chal}"
+        RemoveRecurringFromChallenge rChal
+        player.AuxVarSetFlt "{aux}Max" 1
+    endif
+    if eval (iRank != (player.AuxVarGetFlt "{aux}Seen"))
+        player.AuxVarSetFlt "{aux}Seen" iRank
+        Call (CompileScript "CoreOut\\Glob.gek")
+    endif""")
+    out.append("End\n")
+    return "\n".join(out)
+
+
 UDF["SneakCrit.gek"] = """; JIP critical-hit event, the player's hits only (gr_coreout.txt): a sneak attack critical (the player sneaking and the
 ; target not aware of them) counts toward Critical Path V once that step is open (the engine counts nothing on a
 ; locked challenge). GetSelf is the target.
@@ -1492,10 +1556,14 @@ End
 
 UDF["Glob.gek"] = """; Keep CoreOut.esp's globals in step with this save (1.0): the NPC abilities follow them. In its own file:
 ; without CoreOut.esp only this one fails to compile.
+ref rPerk
+
 Begin Function {}
     let COPreset := player.AuxVarGetFlt "COPreset"
     let CONoSex := AuxStringMapGetFlt "CoreOut" "nosex"
     let COSick := player.AuxVarGetFlt "COSick"
+    let rPerk := GetFormFromMod "FalloutNV.esm" "15EADA"        ; Free Radical: RadAway's per-rank effects read this
+    let COFreeRadRank := player.GetPerkRank rPerk
     let COMailRumor := 0                                        ; easter egg: Johnson Nash's rumor line (Mail.gek)
     if eval (player.AuxVarGetFlt "COMail") == 1
         let COMailRumor := 1
@@ -2983,6 +3051,8 @@ def main():
     UDF["ReadLoop.gek"] = readloop_gek()
     UDF["Compass.gek"] = compass_gek()
     UDF["CritChain.gek"] = critchain_gek()
+    UDF["ChalCount.gek"] = chalcount_gek()
+    UDF["Ranks.gek"] = ranks_gek()
     UDF["TrapHit.gek"] = traphit_gek()
     UDF["TrapNear.gek"] = trapnear_gek()
     UDF["TrapAdd.gek"] = trapadd_gek()

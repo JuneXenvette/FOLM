@@ -130,7 +130,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "CODayTripperAddiction",
      # the critical-hit chain (perk stage A5, 2026-12-11): five challenges, CoreOut's own steps 1 and 5
      "COChalCrit1", "COChalCrit2", "COChalCrit3", "COChalCrit4", "COChalSneakCrit",
-     "CODesperateMeasures", "COUnseenHand"])}
+     "CODesperateMeasures", "COUnseenHand",
+     # Free Radical's rank, for RadAway's per-rank effects (stage A4, 2026-12-11; scripts keep it in step)
+     "COFreeRadRank"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -321,7 +323,7 @@ def build(nv_path, ttw_path, dst):
         g.children.append(rec(b"GMST", ID["COMapMarkerRange"], [Subrecord(b"EDID", z("iMapMarkerVisibleDistance")),
                                                                  Subrecord(b"DATA", struct.pack("<i", 0))]))
     g = Group(b"GLOB", 0, 0, 0, 0, 0)
-    g.children += [glob("COPreset"), glob("CONoSex")]
+    g.children += [glob("COPreset"), glob("CONoSex"), glob("COFreeRadRank")]
     groups.append(g)
 
     abilities = ["CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CoreOutArmorAbility",
@@ -381,6 +383,8 @@ def build(nv_path, ttw_path, dst):
     groups.append(g)
 
     scpt, perk, chal, cont, lists, win = perk_pass(os.path.dirname(os.path.abspath(nv_path)))
+    radaway = [r for r in perk if r.type == b"ALCH"]   # RadAway rides along with the perk pass (Free Radical's ranks)
+    perk = [r for r in perk if r.type != b"ALCH"]
     book = perk_book(src[MAGAZINE])
     books = [book, point_book(src[MAGAZINE])]
     npcs, repair_dial = [repairer(src[GIBSON])], []
@@ -407,7 +411,7 @@ def build(nv_path, ttw_path, dst):
     g.children += sick["SPEL"]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
-                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
+                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"] + radaway, b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
                              (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE"),
                              (b"SOUN", [muted(src[LEVEL_UP_SOUNDS[1]])], b"RACE"),
@@ -447,6 +451,19 @@ DAY_TRIPPER = "ChemChallengePerk"
 DAY_TRIPPER_ID = 0x15EAD8                     # FalloutNV.esm
 EP_ADDICTION_CHANCE = 0x17
 DAY_TRIPPER_ADDICTION = 1.25
+# Free Radical and Tough Guy: 5 ranks, one per completion of their challenge, which repeats now (10 RadAways / 10
+# crippled limbs a rank: the old 50 over five ranks). The scripts' Ranks.gek tops ranks up and stops the repeating at
+# rank 5 (stage A4, 2026-12-11). Rank 5 of each: +1 skill point every level-up (the 4+ ranks rule).
+RANKED_PERKS = {"RadAwayChallengePerk": 5, "SelfLimbDamageChallengePerk": 5}
+RANKED_CHALLENGES = {"NVChallengeFreeRadical": "Free Radical", "NVChallengeTough": "Tough Guy"}
+RANKED_GOAL, RANKED_INTERVAL, CHAL_RECURRING = 10, 5, 0x02
+TOUGH_GUY_MULTS = (0.985, 0.97, 0.955, 0.94, 0.94)  # limb damage taken by rank: ~1.5% tougher a rank for ranks 1-4
+EP_SKILL_POINTS_PER_LEVEL = 10
+# RadAway (FalloutNV.esm 015167): rads removed 50 at once, or 5/s for 10 s on Hardcore. Free Radical was +10 / +1/s
+# for 10 s (+20%) on HasPerk; now +5% a rank on the global COFreeRadRank: 2.5 rads a rank, rounded (magnitudes and
+# durations are whole numbers). Written whole, with YUPTTW's IsHardcore condition on every effect.
+RADAWAY, RESTORE_RADS, AV_RADS, IS_HARDCORE_FN, FREE_RADICAL_ID = 0x015167, 0x01517A, 54, 586, 0x15EADA
+FREE_RADICAL_BONUS = (3, 5, 8, 10, 13)
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -494,6 +511,21 @@ def perk_pass(data_dir):
         scri = next((s.data for s in r.subrecords if s.type == b"SCRI"), None)
         if scri:
             reward[remap(scri, own)] = reward.get(remap(scri, own), 0) + 1
+        if edid(r) in RANKED_CHALLENGES:
+            c, subs = copy(r, fid)
+            assert own == list(range(len(own))) or not any(s.type == b"SCRI" for s in subs), \
+                f"{edid(r)}: copy needs form id remapping"
+            for i, sub in enumerate(subs):
+                if sub.type == b"DATA":
+                    d = list(struct.unpack("<IIIIHHI", sub.data))
+                    d[1], d[2], d[3] = RANKED_GOAL, d[2] | CHAL_RECURRING, RANKED_INTERVAL
+                    subs[i] = Subrecord(b"DATA", struct.pack("<IIIIHHI", *d))
+                elif sub.type == b"DESC":
+                    subs[i] = Subrecord(b"DESC", sub.data.rstrip(b"\0") + f" Every {RANKED_GOAL} is a rank of "
+                                        f"{RANKED_CHALLENGES[edid(r)]}, up to 5.".encode() + b"\0")
+            c.raw = build_subrecords(subs)
+            c._subs = None
+            chal.append(c)
         if edid(r) in CUT_CHALLENGES:
             c, subs = copy(r, fid)
             for i, s in enumerate(subs):      # every form id inside must use CoreOut's master numbering
@@ -572,6 +604,61 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs)
             c._subs = None
             perk.append(c)
+        elif r.type == b"PERK" and edid(r) in RANKED_PERKS:
+            c, subs = copy(r, fid)
+            assert own == list(range(len(own))), f"{edid(r)}: copy needs form id remapping"
+            first = next((i for i, s in enumerate(subs) if s.type == b"PRKE"), len(subs))
+            head, old_entries = subs[:first], subs[first:]
+            i = next(i for i, s in enumerate(head) if s.type == b"DATA")
+            d = bytearray(head[i].data)
+            d[2] = RANKED_PERKS[edid(r)]
+            head[i] = Subrecord(b"DATA", bytes(d))
+            i = next(i for i, s in enumerate(head) if s.type == b"DESC")
+            if edid(r) == "RadAwayChallengePerk":
+                assert not old_entries, "Free Radical has perk entries now"
+                desc, entries = (b"RadAway removes 5% more radiation per rank (25% at rank 5). Rank 5: +1 skill "
+                                 b"point every level-up.\0"), []
+            else:
+                assert [s.type for s in old_entries] == [b"PRKE", b"DATA", b"EPFT", b"EPFD", b"PRKF"], \
+                    "Tough Guy's entry changed"
+                assert struct.unpack("<f", next(s.data for s in old_entries if s.type == b"EPFD"))[0] == \
+                    struct.unpack("<f", struct.pack("<f", 0.8))[0], "Tough Guy's number changed"
+                desc = head[i].data.rstrip(b"\0") + (b" Your limbs take 1.5% less damage per rank (6% at rank 4). "
+                                                     b"Rank 5: +1 skill point every level-up.\0")
+                entries = []
+                for rank, mult in enumerate(TOUGH_GUY_MULTS):
+                    for sub in old_entries:
+                        if sub.type == b"PRKE":
+                            sub = Subrecord(b"PRKE", bytes([sub.data[0], rank, sub.data[2]]))
+                        elif sub.type == b"EPFD":
+                            sub = Subrecord(b"EPFD", struct.pack("<f", mult))
+                        entries.append(sub)
+            head[i] = Subrecord(b"DESC", desc)
+            entries += [Subrecord(b"PRKE", bytes([2, 4, 1])), Subrecord(b"DATA", bytes([EP_SKILL_POINTS_PER_LEVEL, 2, 1])),
+                        Subrecord(b"EPFT", b"\1"), Subrecord(b"EPFD", struct.pack("<f", 1.0)), Subrecord(b"PRKF", b"")]
+            c.raw = build_subrecords(head + entries)
+            c._subs = None
+            perk.append(c)
+        elif r.type == b"ALCH" and fid == RADAWAY:
+            c, subs = copy(r, fid)
+            first = next(i for i, s in enumerate(subs) if s.type == b"EFID")
+            efits = [struct.unpack("<IIIIi", s.data) for s in subs if s.type == b"EFIT"]
+            assert [e[0] for e in efits[:2]] == [50, 5] and efits[1][2] == 10, f"RadAway's effects changed: {efits}"
+            assert all(struct.unpack("<I", s.data)[0] == RESTORE_RADS for s in subs if s.type == b"EFID")
+
+            def rads(mag, dur, hardcore, rank=0):
+                out = [Subrecord(b"EFID", struct.pack("<I", RESTORE_RADS)),
+                       Subrecord(b"EFIT", struct.pack("<IIIIi", mag, 0, dur, 0, AV_RADS)),
+                       cond(IS_HARDCORE_FN, 1 if hardcore else 0)]
+                if rank:
+                    out += [cond(HAS_PERK, 1, FREE_RADICAL_ID), cond(GET_GLOBAL, rank, ID["COFreeRadRank"])]
+                return out
+            effs = rads(50, 0, False) + rads(5, 10, True)
+            for rank, bonus in enumerate(FREE_RADICAL_BONUS, 1):
+                effs += rads(bonus, 0, False, rank) + rads(1, bonus, True, rank)
+            c.raw = build_subrecords(subs[:first] + effs)
+            c._subs = None
+            perk.append(c)
         elif r.type == b"PERK" and edid(r) == DAY_TRIPPER:
             c, subs = copy(r, fid)
             i = next(i for i, s in enumerate(subs) if s.type == b"DESC")
@@ -601,14 +688,17 @@ def perk_pass(data_dir):
     assert sum(edid(r) == "IntenseTraining" for r in perk) == 1, "Intense Training not found"
     assert sum(edid(r) == DNAVENGER for r in perk) == 1, "DNAvenger not found"
     assert sum(edid(r) == DAY_TRIPPER for r in perk) == 1, "Day Tripper not found"
-    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining", DNAVENGER, DAY_TRIPPER}
+    assert {edid(r) for r in perk} >= set(RANKED_PERKS) | {"RadAway"}, "Free Radical, Tough Guy or RadAway not found"
+    assert {edid(r) for r in chal} >= set(RANKED_CHALLENGES), "Free Radical's or Tough Guy's challenge not found"
+    found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining", DNAVENGER, DAY_TRIPPER, "RadAway",
+                                       *RANKED_PERKS}
     if NV_ONLY:                               # Fallout 3's perks aren't there to cut
         print(f"New Vegas only: not in these masters, left out: {sorted(CUT_PERKS - found)}")
         found |= CUT_PERKS - found
-    if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES):
+    if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES) + len(RANKED_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
-          f"cut {len(perk) - 4} perks, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
+          f"cut {len(perk) - 7} perks, Free Radical/Tough Guy at 5 ranks, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
     traps = trap_lists(win)

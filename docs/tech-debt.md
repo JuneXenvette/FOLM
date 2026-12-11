@@ -82,11 +82,17 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   carries Day Tripper's vanilla record, so CoreOut's change to it is lost (worked around with a hidden CoreOut perk).
   To build (user): a patch that corrects these, **CoreOut always wins** unless the other change is super important;
   keep the later mod's harmless parts (an icon) on top of CoreOut's record. Likely in the Conflict Patch builder.
-  Found 2026-12-11 while giving Free Radical and Tough Guy their ranks (blocked on this): after CoreOut in the NVF
-  profile, VK's Extra Icons DLC changes only the ICON of Tough Guy and Free Radical, and "Forno VK Icons - TTW Patch"
-  the ICON and DESC of Free Radical. Before CoreOut, YUPTTW.esm fixes RadAway's effects (CTDA/EFID/EFIT) and Free
-  Radical's DESC: CoreOut overriding RadAway from FalloutNV.esm would undo that fix, so the patch should merge from
-  the earlier fix too. Camel of the Wastes has no records to change: its effect and challenge live in TTW NVSE.
+  BUILT 2026-12-11 for the NVF profile: tools/make_coreout_priority.py -> "FOLM CoreOut Priority.esp" (FOLM
+  CoreOut Priority mod, loads last, after the Conflict Patch; log in work/patches-coreout/priority.log). For each record
+  CoreOut overrides that another plugin also overrides, part by part (subrecord type; a perk entry or an item effect
+  each by position): CoreOut's part where CoreOut changed it, else the last plugin's change, else the base. Lists
+  parts both changed (CoreOut kept). Leaves the Conflict Patch's and Merge Fix's types to them. First build fixed:
+  the 5 water spells (TTW Additional Perks loaded after CoreOut and dropped CoreOut's water effect), and kept VK's
+  icons on Day Tripper, Free Radical and Tough Guy. Still to do:
+  - Courier profile: build it there with the Courier CoreOut rebuild.
+  - FOLM should rebuild it by itself when the load order changes (with the Merge Fix / Conflict Patch, recipes).
+  - Players without FOLM (Windows, the Nexus page) don't get it: say "load CoreOut after icon mods" there, or ship
+    an xEdit-made patch for the common icon mods. Day Tripper keeps its hidden-perk workaround for them.
 
 ## Planned features
 
