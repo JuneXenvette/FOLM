@@ -60,3 +60,14 @@ let a mod INI win over a default.
 - Our NVForever.ini fixes are made by hand, with a backup in ~/FOLM-personal: no fast travel, no enemies, repair any
   armour, quest marker reach 1, pips only in danger, hardcore tweaks.
 - ~/FOLM-personal/tools/fix_nvf_save_nan.py repairs saves hit by bug 1.
+
+## Barter menu ignores perk and script price changes (found 2026-12-11)
+- **What:** the trade screen's prices (engine/nvf-play/src/menu/barter.rs) come only from the four fBarter*
+  settings and ShowBarterMenu's discount. Two price sources the original game applies are missing:
+  1. Perk entry point "Calculate Buy Price" (0x11), e.g. Master Trader (x0.75 vanilla), Fallout 3's Scoundrel,
+     TTW's Barter Town: the multiplier never reaches the menu (only GetCalculatedItemValue mentions it).
+  2. JIP's SetBarterPriceMult: stored in jip12.price_mults and read by GetCalculatedItemValue, but the menu's own
+     prices don't use it.
+- **Expected:** both change what the player pays/gets in the open trade, as in the original game.
+- **Seen with:** any vendor after taking Master Trader (console: player.addperk MasterTrader); a script calling
+  SetBarterPriceMult 0 1.0 during a trade.

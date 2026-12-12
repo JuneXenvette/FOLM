@@ -250,3 +250,9 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   with mod files × game files. Now built once per scan; one refresh shares one scan
   (`Manager.reusing_conflicts`); the LOOT masterlist is parsed with libyaml and kept in memory until the
   file changes. 17 s → 1.3 s per refresh on TTW + generated LOD, same results. (1.2.0)
+
+## CoreOut Economy package leftovers (2026-12-11)
+- Master Trader: +10% more off with your best-reputation faction (needs a vendor -> reputation faction map).
+- Barter Town: vendors carry 10% more caps (needs the vendor's merchant container from a script).
+- Haggle: Fallout 3 percent-style speech checks aren't counted as skill checks either (Mojave first).
+- NVForever: the trade screen ignores "Calculate Buy Price" perk entries and SetBarterPriceMult (bug list).

@@ -64,6 +64,21 @@ number change after all:
   completion still pays the challenge's 500 XP (100 x5).
 - **Karmic Payback:** comes from TTW Perks Expanded, not from CoreOut's masters, so CoreOut.esp can't override it
   (same limit as Black Cat and Silent Assassin): it waits for the master patch or a CoreOut-own perk.
+- **Economy package (built 2026-12-11, untested):**
+  - Haggling: when a trade screen opens, once a day per vendor, a box offers "Haggle / Just trade" (either uses up
+    the day's try). The roll is perk-rework.md's (crit success -5%, success -3%, fail +5%, crit fail +10%; Scoundrel's
+    ranks and Barter Town each move 5 points from crit fail to success). A passed haggle is a skill check (25 XP).
+    The day's result is applied by reopening the trade with `ShowBarterMenu <discount>` (markup = negative
+    discount): the one price hook both engines honour (`Haggle.gek`, `HagglePick.gek`, `HaggleOpen.gek`).
+  - The chain: every haggle counts; Scoundrel I-III at 10 / 25 / 50 haggles in all (one rank each), then Master
+    Trader at 100 (challenges `COChalHaggle1-4`, rewards in `Ranks.gek`). Cumulative totals are Claude's reading of
+    "10, 25, 50, then 100".
+  - Scoundrel: 3 ranks of +5 Barter (abilities `COScoundrel1-3`; TTW's 10/20/30% off gone, its quest-stage entries
+    kept), off the level-up screen. Master Trader: 10% off at every vendor (was 25%), +1 skill point every level-up,
+    off the level-up screen. Barter Town: 1 rank, better haggle odds (TTW's 10/20/30% off gone).
+  - Not built (debt list): Master Trader's extra 10% with your best-reputation faction; Barter Town's 10% more vendor
+    caps. Thief moves to the Stealth package. NVForever's trade screen doesn't apply perk "buy price" entries yet
+    (Master Trader's 10%): upstream bug list.
 - **CoreOut wins over later plugins (built 2026-12-11):** `tools/make_coreout_priority.py` builds "FOLM CoreOut
   Priority.esp" from a load order (installed last in the NVF profile); see docs/tech-debt.md, CoreOut.
 - **Day Tripper (built 2026-12-11, untested):** chems still last x1.33, and addiction chance x1.25 (user's numbers).

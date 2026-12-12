@@ -126,6 +126,7 @@ SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1055
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1014
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1055
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\Haggle.gek") 1 1053
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
@@ -1137,6 +1138,19 @@ Begin Function {{}}
             UnlockChallenge rChal
         endif
     endif""")
+    for n, (chal, perk, msg) in enumerate(HAGGLE_REWARDS):
+        nxt = HAGGLE_REWARDS[n + 1][0] if n + 1 < len(HAGGLE_REWARDS) else None
+        out.append(f"""    if eval (player.AuxVarGetFlt "{chal}") == 0
+        let rChal := {esp_form(chal)}
+        if eval (GetChallengeCompleted rChal)
+            player.AuxVarSetFlt "{chal}" 1
+            let rPerk := {perk}
+            player.AddPerk rPerk""" + (f"""
+            let rChal := {esp_form(nxt)}
+            UnlockChallenge rChal""" if nxt else "") + f"""
+            MessageEx "Haggling pays off: {msg}."
+        endif
+    endif""")
     for chal, perk, name in SPEECH_PERKS:
         out.append(f"""    if eval (player.AuxVarGetFlt "{chal}") == 0
         let rChal := {esp_form(chal)}
@@ -1153,6 +1167,12 @@ Begin Function {{}}
     return "\n".join(out)
 
 
+HAGGLE_REWARDS = [  # (challenge, perk as GetFormFromMod, message): Economy package, the haggle chain
+    ("COChalHaggle1", 'GetFormFromMod "Fallout3.esm" "044CA6"', "Scoundrel, rank 1 of 3"),
+    ("COChalHaggle2", 'GetFormFromMod "Fallout3.esm" "044CA6"', "Scoundrel, rank 2 of 3"),
+    ("COChalHaggle3", 'GetFormFromMod "Fallout3.esm" "044CA6"', "Scoundrel, rank 3 of 3. One more step is open"),
+    ("COChalHaggle4", 'GetFormFromMod "Fallout3.esm" "031DB8"', "Master Trader, and +1 skill point every level-up"),
+]
 SPEECH_PERKS = [  # (challenge, perk in FalloutNV.esm, name): Skill checks package
     ("COChalBlackWidow", "094EB8", "Black Widow"),
     ("COChalLadyKiller", "094EB9", "Lady Killer"),
@@ -1197,6 +1217,134 @@ Begin Function {{rInfo}}
         let rChal := {esp_form("COChalBachelor")}
         IncrementScriptedChallenge rChal
     endif
+End
+"""
+
+
+HAGGLE_TEXT = ("Ask for a better price?%rHaggling is a Barter check. A good roll takes 3-5%% off this vendor's prices "
+               "for today, a bad one adds 5-10%%. Once a day per vendor.|Haggle|Just trade")
+
+
+def haggle_gek():
+    return f"""; Trade screen opened (Economy package): once a day per vendor, offer a haggle (HagglePick.gek). After that, today's
+; price change is applied by reopening the trade with ShowBarterMenu's discount (HaggleOpen.gek): the one price
+; hook both the original game and NVForever honour. Our own reopen is let through (*COReopen).
+int iMenuID
+ref rV
+int iDay
+
+Begin Function {{iMenuID}}
+    if eval (player.AuxVarGetFlt "*COReopen") == 1
+        player.AuxVarSetFlt "*COReopen" 0
+        return
+    endif
+    let rV := GetMenuTargetRef 1053
+    if eval (IsFormValid rV) == 0
+        return
+    endif
+    let iDay := GameDaysPassed + 1
+    player.AuxVarSetRef "*COHaggleV" rV
+    if eval (AuxVarGetFlt "COHaggleDay" 0 rV) != iDay
+        CloseActiveMenu 1053
+        MessageBoxExAlt (CompileScript "CoreOut\\HagglePick.gek") "{HAGGLE_TEXT}"
+        return
+    endif
+    if eval (AuxVarGetFlt "COHagglePct" 0 rV) != 0
+        CloseActiveMenu 1053
+        CallAfterFrames 2 (CompileScript "CoreOut\\HaggleOpen.gek")
+    endif
+End
+"""
+
+
+def hagglepick_gek():
+    return f"""; The haggle box (Economy package): 0 haggle, 1 just trade. Either uses up today's try with this vendor. The roll
+; (perk-rework.md, Haggle; s = Barter / 100): critical success 33.3%*s (-5%), success 15% + 18.3%*s (-3%),
+; critical fail 40% - 23.3%*s (+10%), fail the rest (+5%). Scoundrel's ranks and Barter Town move 5 points each from
+; critical fail to success. A passed haggle is a skill check (25 XP); every haggle counts toward the chain.
+int iButton
+int iDay
+int iPct
+ref rV
+ref rPerk
+ref rChal
+float fS
+float fBonus
+float fCS
+float fSu
+float fCF
+float fR
+
+Begin Function {{iButton}}
+    let rV := player.AuxVarGetRef "*COHaggleV"
+    if eval (IsFormValid rV) == 0
+        return
+    endif
+    let iDay := GameDaysPassed + 1
+    AuxVarSetFlt "COHaggleDay" iDay 0 rV
+    AuxVarSetFlt "COHagglePct" 0 0 rV
+    if iButton == 0
+        let fS := (player.GetAV Barter) / 100
+        if fS > 1
+            let fS := 1
+        endif
+        let rPerk := GetFormFromMod "Fallout3.esm" "044CA6"
+        let fBonus := 0.05 * (player.GetPerkRank rPerk)
+        let rPerk := GetFormFromMod "TaleOfTwoWastelands.esm" "007B62"
+        if eval (player.HasPerk rPerk)
+            let fBonus += 0.05
+        endif
+        let fCS := 0.333 * fS
+        let fSu := 0.15 + (0.183 * fS) + fBonus
+        let fCF := 0.40 - (0.233 * fS) - fBonus
+        if fCF < 0
+            let fCF := 0
+        endif
+        let fR := (GetRandomPercent) / 100
+        if fR < fCS
+            let iPct := -5
+            MessageEx "Critical success: 5%% off today."
+        elseif fR < (fCS + fSu)
+            let iPct := -3
+            MessageEx "The vendor gives a little: 3%% off today."
+        elseif fR < (1 - fCF)
+            let iPct := 5
+            MessageEx "That didn't land: prices are 5%% higher today."
+        else
+            let iPct := 10
+            MessageEx "You insulted them: prices are 10%% higher today."
+        endif
+        AuxVarSetFlt "COHagglePct" iPct 0 rV
+        if iPct < 0
+            RewardXP 25
+        endif
+        let rChal := {esp_form("COChalHaggle1")}
+        IncrementScriptedChallenge rChal
+        let rChal := {esp_form("COChalHaggle2")}
+        IncrementScriptedChallenge rChal
+        let rChal := {esp_form("COChalHaggle3")}
+        IncrementScriptedChallenge rChal
+        let rChal := {esp_form("COChalHaggle4")}
+        IncrementScriptedChallenge rChal
+    endif
+    Call (CompileScript "CoreOut\\HaggleOpen.gek")
+End
+"""
+
+
+UDF["HaggleOpen.gek"] = """; Open the trade with this vendor again at today's haggle result (Economy package): ShowBarterMenu's discount
+; lowers what they sell at and raises what they pay, so a markup is a negative discount.
+ref rV
+int iDisc
+
+Begin Function {}
+    let rV := player.AuxVarGetRef "*COHaggleV"
+    if eval (IsFormValid rV) == 0
+        return
+    endif
+    let iDisc := 0 - (AuxVarGetFlt "COHagglePct" 0 rV)
+    player.AuxVarSetFlt "*COReopen" 1
+    rV.ShowBarterMenu iDisc
 End
 """
 
@@ -3190,6 +3338,8 @@ def main():
     UDF["ChalCount.gek"] = chalcount_gek()
     UDF["Ranks.gek"] = ranks_gek()
     UDF["SkillCheck.gek"] = skillcheck_gek()
+    UDF["Haggle.gek"] = haggle_gek()
+    UDF["HagglePick.gek"] = hagglepick_gek()
     UDF["TrapHit.gek"] = traphit_gek()
     UDF["TrapNear.gek"] = trapnear_gek()
     UDF["TrapAdd.gek"] = trapadd_gek()

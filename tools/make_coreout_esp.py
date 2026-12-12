@@ -137,7 +137,10 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "COSkillCheckInfos", "COSpeechCheckInfos", "COChalBlackWidow", "COChalLadyKiller", "COChalBachelor",
      "COChalCherchez",
      # Camel of the Wastes' rank, for the drinks' per-rank effects (2026-12-11)
-     "COCamelRank"])}
+     "COCamelRank",
+     # the Economy package (2026-12-11): the haggle chain (Scoundrel I-III, Master Trader) and Scoundrel's Barter
+     "COChalHaggle1", "COChalHaggle2", "COChalHaggle3", "COChalHaggle4", "COScoundrel1", "COScoundrel2",
+     "COScoundrel3"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -403,7 +406,7 @@ def build(nv_path, ttw_path, dst):
     chal, perk = chal + crit_chals, perk + crit_perks
     checks, speech = skill_check_infos(os.path.dirname(os.path.abspath(nv_path)))
     lists = lists + [formlist("COSkillCheckInfos", checks), formlist("COSpeechCheckInfos", speech)]
-    chal = chal + speech_chals()
+    chal = chal + speech_chals() + haggle_chals()
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
     sick = sickness(win)
@@ -417,7 +420,7 @@ def build(nv_path, ttw_path, dst):
     g = next(x for x in groups if x.label == b"GLOB")
     g.children += [glob("COSick"), glob("COMailRumor")]
     g = next(x for x in groups if x.label == b"SPEL")
-    g.children += sick["SPEL"] + [r for r in camel if r.type == b"SPEL"]
+    g.children += sick["SPEL"] + [r for r in camel if r.type == b"SPEL"] + scoundrel_spells()
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
                              (b"ALCH", books + sick["ALCH"] + eggs["ALCH"] + radaway + [r for r in camel if r.type == b"ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
@@ -481,6 +484,18 @@ EP_SKILL_POINTS_PER_LEVEL = 10
 # durations are whole numbers). Written whole, with YUPTTW's IsHardcore condition on every effect.
 RADAWAY, RESTORE_RADS, AV_RADS, IS_HARDCORE_FN, FREE_RADICAL_ID = 0x015167, 0x01517A, 54, 586, 0x15EADA
 FREE_RADICAL_BONUS = (3, 5, 8, 10, 13)
+# Economy package (2026-12-11): haggling is the road to Master Trader. Scoundrel (TTW: 10/20/30% off) becomes 3 ranks
+# of +5 Barter each (+ better haggle odds, in the scripts); Master Trader (25% off) becomes 10% off, granted at the
+# chain's end; Barter Town (TTW challenge perk, 10/20/30% off) becomes one rank of better haggle odds. Scoundrel and
+# Master Trader leave the level-up screen.
+EP_BUY_PRICE, INC_BARTER, AV_BARTER = 0x11, 0x031D6A, 32
+MASTER_TRADER_MULT, SCOUNDREL_BARTER = 0.9, 5
+HAGGLE_CHAIN = [  # (id, name, description, haggles): cumulative 10 / 25 / 50 / 100; rewards in the scripts' Ranks.gek
+    ("COChalHaggle1", "Scoundrel I", "Haggle with vendors 10 times.", 10),
+    ("COChalHaggle2", "Scoundrel II", "Haggle with vendors 15 more times.", 15),
+    ("COChalHaggle3", "Scoundrel III", "Haggle with vendors 25 more times.", 25),
+    ("COChalHaggle4", "Master Trader", "Haggle with vendors 50 more times.", 50),
+]
 # Friendly Help and Fast Times are challenge perks (never playable): their challenges get the plain 50 XP reward
 # script instead (x5 below = 250 XP), so finishing one still pays but grants no perk.
 CUT_CHALLENGES = {"NVChallengeFast", "NVChallengeMysterious", "NVChallengeMissFort"}
@@ -684,6 +699,44 @@ def perk_pass(data_dir):
             c.raw = build_subrecords(subs[:first] + effs)
             c._subs = None
             perk.append(c)
+        elif r.type == b"PERK" and edid(r) in ("Scoundrel", "MasterTrader", "TTWBarterTownChallengePerk"):
+            c, subs = copy(r, fid)
+            assert own == list(range(len(own))), f"{edid(r)}: copy needs form id remapping"
+            first = next((i for i, x in enumerate(subs) if x.type == b"PRKE"), len(subs))
+            head, old_entries = subs[:first], subs[first:]
+            blocks = []
+            for x in old_entries:
+                if x.type == b"PRKE":
+                    blocks.append([])
+                blocks[-1].append(x)
+            i = next(i for i, x in enumerate(head) if x.type == b"DATA")
+            d = bytearray(head[i].data)
+            entries = []
+            if edid(r) == "Scoundrel":
+                d[2], d[3] = 3, 0                        # 3 ranks, granted by the haggle chain
+                desc = (b"You've got a way with a sales pitch. Each rank: +5 Barter and better odds when you haggle. "
+                        b"Earned by haggling with vendors, and it leads somewhere.\0")
+                for rank in range(3):                    # TTW's quest-stage entries stay; the price cut goes
+                    entries += [x for b in blocks if b[0].data[0] == 0 and b[0].data[1] == rank for x in b]
+                    entries += [Subrecord(b"PRKE", bytes([1, rank, 0])),
+                                Subrecord(b"DATA", struct.pack("<I", ID[f"COScoundrel{rank + 1}"])), Subrecord(b"PRKF", b"")]
+            elif edid(r) == "MasterTrader":
+                d[3] = 0
+                desc = (b"Every vendor sells to you for 10% less. The last step of the Scoundrel haggling challenges: "
+                        b"+1 skill point every level-up.\0")
+                assert len(blocks) == 1 and blocks[0][1].data[0] == EP_BUY_PRICE, "Master Trader's entry changed"
+                entries = [x if x.type != b"EPFD" else Subrecord(b"EPFD", struct.pack("<f", MASTER_TRADER_MULT))
+                           for x in blocks[0]]
+                entries += [Subrecord(b"PRKE", bytes([2, 0, 1])), Subrecord(b"DATA", bytes([EP_SKILL_POINTS_PER_LEVEL, 2, 1])),
+                            Subrecord(b"EPFT", b"\1"), Subrecord(b"EPFD", struct.pack("<f", 1.0)), Subrecord(b"PRKF", b"")]
+            else:
+                d[2] = 1
+                desc = b"Your business sense pays off at the counter: better odds when you haggle.\0"
+            head[i] = Subrecord(b"DATA", bytes(d))
+            j = next(i for i, x in enumerate(head) if x.type == b"DESC")
+            head[j] = Subrecord(b"DESC", desc)
+            c.raw, c._subs = build_subrecords(head + entries), None
+            perk.append(c)
         elif r.type == b"PERK" and edid(r) == DAY_TRIPPER:
             c, subs = copy(r, fid)
             i = next(i for i, s in enumerate(subs) if s.type == b"DESC")
@@ -714,16 +767,18 @@ def perk_pass(data_dir):
     assert sum(edid(r) == DNAVENGER for r in perk) == 1, "DNAvenger not found"
     assert sum(edid(r) == DAY_TRIPPER for r in perk) == 1, "Day Tripper not found"
     assert {edid(r) for r in perk} >= set(RANKED_PERKS) | {"RadAway"}, "Free Radical, Tough Guy or RadAway not found"
+    economy = {"Scoundrel", "MasterTrader", "TTWBarterTownChallengePerk"}
+    assert NV_ONLY or {edid(r) for r in perk} >= economy, "Scoundrel, Master Trader or Barter Town not found"
     assert {edid(r) for r in chal} >= set(RANKED_CHALLENGES), "Free Radical's or Tough Guy's challenge not found"
     found = {edid(r) for r in perk} - {"Comprehension", "IntenseTraining", DNAVENGER, DAY_TRIPPER, "RadAway",
-                                       *RANKED_PERKS}
+                                       *RANKED_PERKS, *economy}
     if NV_ONLY:                               # Fallout 3's perks aren't there to cut
         print(f"New Vegas only: not in these masters, left out: {sorted(CUT_PERKS - found)}")
         found |= CUT_PERKS - found
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES) + len(RANKED_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
-          f"cut {len(perk) - 8} perks, Free Radical/Tough Guy at 5 ranks, Camel at 10, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
+          f"cut {len(perk) - 8 - sum(edid(r) in economy for r in perk)} perks, Scoundrel/Master Trader/Barter Town reworked, Free Radical/Tough Guy at 5 ranks, Camel at 10, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
     traps = trap_lists(win)
@@ -1127,6 +1182,21 @@ def skill_check_infos(data_dir):
     assert len(checks) > 400 and len(speech) > 100, (len(checks), len(speech))
     print(f"skill checks: {len(checks)} pass responses, {len(speech)} of them Speech")
     return checks, speech
+
+
+def haggle_chals():
+    out = []
+    for n, (name, full, desc, goal) in enumerate(HAGGLE_CHAIN):
+        flags = CHAL_SHOW_ZERO | (CHAL_START_DISABLED if n else 0)
+        data = struct.pack("<IIIIHHI", CHAL_SCRIPTED, goal, flags, 5, 0, 0, 0)
+        out.append(rec(b"CHAL", ID[name], [Subrecord(b"EDID", z(name)), Subrecord(b"FULL", z(full)),
+                                            Subrecord(b"DESC", z(desc)), Subrecord(b"DATA", data)]))
+    return out
+
+
+def scoundrel_spells():
+    return [spel(f"COScoundrel{n}", f"Scoundrel ({n})", effect(INC_BARTER, SCOUNDREL_BARTER * n, AV_BARTER, []))
+            for n in (1, 2, 3)]
 
 
 def speech_chals():
@@ -1823,7 +1893,7 @@ def check(dst):
         counts[name] = sum(1 for s in subs if s.type == b"EFID")
     assert counts == {"CoreOutSexAbility": 10, "CoreOutStrengthAbility": 9, "CoreOutGrimAbility": 27,
                       "CoreOutArmorAbility": 2, "COSensesAbility": 3, "COSickStage1": 2, "COSickStage2": 4,
-                      "COSickStage3": 5}, counts
+                      "COSickStage3": 5, "COScoundrel1": 1, "COScoundrel2": 1, "COScoundrel3": 1}, counts
     lists = {next(s.data for s in r.subrecords if s.type == b"EDID").rstrip(b"\0").decode():
              sum(1 for s in r.subrecords if s.type == b"LNAM") for r in by[b"FLST"]}
     assert lists["COHeavyArmorList"] > 20 and lists["COMediumArmorList"] > 20, lists
