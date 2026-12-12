@@ -1043,9 +1043,10 @@ Begin Function {}
     return "\n".join(out)
 
 
-RANKED = [  # (challenge, perk, its name, aux counter): challenge perks with 5 ranks, one per completion (stage A4)
-    ("15EAF2", "15EADA", "Free Radical", "COFreeRad"),
-    ("15EAEA", "15EAD6", "Tough Guy", "COTough"),
+RANKED = [  # (challenge, perk, its name, aux counter, ranks): challenge perks, a rank per completion (stage A4)
+    ("15EAF2", "15EADA", "Free Radical", "COFreeRad", 5),
+    ("15EAEA", "15EAD6", "Tough Guy", "COTough", 5),
+    ("15EAF8", "167E26", "Camel of the Wastes", "COCamel", 10),
 ]
 RANKED_MAX = 5
 
@@ -1057,7 +1058,7 @@ ref rChal
 ref rWant
 
 Begin Function {rChal}"""]
-    for chal, _, _, aux in RANKED:
+    for chal, _, _, aux, _ in RANKED:
         out.append(f"""    let rWant := GetFormFromMod "FalloutNV.esm" "{chal}"
     if eval (rChal == rWant)
         player.AuxVarSetFlt "{aux}" ((player.AuxVarGetFlt "{aux}") + 1)
@@ -1069,7 +1070,7 @@ Begin Function {rChal}"""]
 
 def ranks_gek():
     out = [f"""; Every 120 frames: ranked challenge perks (stage A4). Their challenges repeat; each completion is a rank, up to
-; {RANKED_MAX} (ChalCount.gek counts them). Their own reward scripts add the first rank (Free Radical's only that one,
+; their last (ChalCount.gek counts them). Their own reward scripts add the first rank (Free Radical's only that one,
 ; Tough Guy's one each time), so this only tops the rank up to the count, after the reward script has run. At the
 ; last rank the challenge stops repeating. Free Radical's rank goes to a global for RadAway's effects (Glob.gek).
 ref rChal
@@ -1080,19 +1081,19 @@ Begin Function {{}}
     if MenuMode
         return
     endif"""]
-    for chal, perk, name, aux in RANKED:
+    for chal, perk, name, aux, top in RANKED:
         out.append(f"""    let rPerk := GetFormFromMod "FalloutNV.esm" "{perk}"
     let iRank := player.GetPerkRank rPerk
-    if eval (iRank < (player.AuxVarGetFlt "{aux}")) && (iRank < {RANKED_MAX})
+    if eval (iRank < (player.AuxVarGetFlt "{aux}")) && (iRank < {top})
         player.AddPerk rPerk
         let iRank += 1
-        if iRank < {RANKED_MAX}
-            MessageEx "{name}: rank %.0f of {RANKED_MAX}." iRank
+        if iRank < {top}
+            MessageEx "{name}: rank %.0f of {top}." iRank
         else
-            MessageEx "{name} rank {RANKED_MAX} of {RANKED_MAX}: +1 skill point every level-up."
+            MessageEx "{name} rank {top} of {top}: +1 skill point every level-up."
         endif
     endif
-    if eval (iRank >= {RANKED_MAX}) && ((player.AuxVarGetFlt "{aux}Max") == 0)
+    if eval (iRank >= {top}) && ((player.AuxVarGetFlt "{aux}Max") == 0)
         let rChal := GetFormFromMod "FalloutNV.esm" "{chal}"
         RemoveRecurringFromChallenge rChal
         player.AuxVarSetFlt "{aux}Max" 1
@@ -1697,6 +1698,8 @@ Begin Function {}
     let COSick := player.AuxVarGetFlt "COSick"
     let rPerk := GetFormFromMod "FalloutNV.esm" "15EADA"        ; Free Radical: RadAway's per-rank effects read this
     let COFreeRadRank := player.GetPerkRank rPerk
+    let rPerk := GetFormFromMod "FalloutNV.esm" "167E26"        ; Camel of the Wastes: the drinks' per-rank effects
+    let COCamelRank := player.GetPerkRank rPerk
     let COMailRumor := 0                                        ; easter egg: Johnson Nash's rumor line (Mail.gek)
     if eval (player.AuxVarGetFlt "COMail") == 1
         let COMailRumor := 1

@@ -57,11 +57,11 @@ number change after all:
   - Black Widow, Lady Killer, Confirmed Bachelor, Cherchez La Femme leave the level-up screen; each is a challenge of
     25 Speech checks won (by your sex and the speaker's). Only your sex's two challenges are unlocked; `Ranks.gek`
     grants the perk when one completes.
-- **Camel of the Wastes (next):** NOT in TTW NVSE after all (that note was wrong): it's FalloutNV.esm's
-  `WaterChallengePerk` 167E26, granted by `ChallengeWaterSCRIPT` from the challenge "Not a Drop"
-  (`NVChallengeNotADrop`, 100 drinks), and its effect is a HasPerk-gated extra effect on 14 drinks (7 water items,
-  7 water spells). Same build as Free Radical: 10 ranks at 100 drinks each (1000 total), a rank global, per-rank
-  effects on the 14 drinks.
+- **Camel of the Wastes (built 2026-12-11, untested):** FalloutNV.esm's `WaterChallengePerk` 167E26 at 10 ranks, one
+  per 100 drinks ("Not a Drop" repeats; 1000 in all), +2% hydration a rank (20% at rank 10; vanilla ~15% at once),
+  rank 10 +1 skill point every level-up. Its HasPerk-gated effect on each of the 14 drinks becomes rank 1 in place
+  (global `COCamelRank`), ranks 2-10 go at the end (`camel_pass`). The Vault 13 canteen isn't counted yet. Each
+  completion still pays the challenge's 500 XP (100 x5).
 - **Karmic Payback:** comes from TTW Perks Expanded, not from CoreOut's masters, so CoreOut.esp can't override it
   (same limit as Black Cat and Silent Assassin): it waits for the master patch or a CoreOut-own perk.
 - **CoreOut wins over later plugins (built 2026-12-11):** `tools/make_coreout_priority.py` builds "FOLM CoreOut

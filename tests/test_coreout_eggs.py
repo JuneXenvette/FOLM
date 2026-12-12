@@ -29,7 +29,7 @@ class Records(unittest.TestCase):
         self.assertEqual(names[eggs + 5:], ["COPerkPointBook", "COStrReqLabel", "COChetRepair", "COChetRepairInfo",
                                                 "CONvfXP", "CONvfSkillPoints", "COBookPoints", "COSickCureInfoV", "COSickCureInfoSL", "COMapMarkerRange",
                                                 "CODayTripperAddiction", "COChalCrit1", "COChalCrit2", "COChalCrit3",
-                                                "COChalCrit4", "COChalSneakCrit", "CODesperateMeasures", "COUnseenHand", "COFreeRadRank", "COSkillCheckInfos", "COSpeechCheckInfos", "COChalBlackWidow", "COChalLadyKiller", "COChalBachelor", "COChalCherchez"])   # newer ones only after them
+                                                "COChalCrit4", "COChalSneakCrit", "CODesperateMeasures", "COUnseenHand", "COFreeRadRank", "COSkillCheckInfos", "COSpeechCheckInfos", "COChalBlackWidow", "COChalLadyKiller", "COChalBachelor", "COChalCherchez", "COCamelRank"])   # newer ones only after them
 
     def test_items(self):
         mag = src_rec(b"ALCH", esp.MAGAZINE, (b"EDID", b"Mag\0"), (b"OBND", b"\0" * 12), (b"FULL", b"Mag\0"),

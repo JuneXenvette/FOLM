@@ -135,7 +135,9 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "COFreeRadRank",
      # the Skill checks package (2026-12-11): passed-check responses, and the speech-check perks' challenges
      "COSkillCheckInfos", "COSpeechCheckInfos", "COChalBlackWidow", "COChalLadyKiller", "COChalBachelor",
-     "COChalCherchez"])}
+     "COChalCherchez",
+     # Camel of the Wastes' rank, for the drinks' per-rank effects (2026-12-11)
+     "COCamelRank"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -326,7 +328,7 @@ def build(nv_path, ttw_path, dst):
         g.children.append(rec(b"GMST", ID["COMapMarkerRange"], [Subrecord(b"EDID", z("iMapMarkerVisibleDistance")),
                                                                  Subrecord(b"DATA", struct.pack("<i", 0))]))
     g = Group(b"GLOB", 0, 0, 0, 0, 0)
-    g.children += [glob("COPreset"), glob("CONoSex"), glob("COFreeRadRank")]
+    g.children += [glob("COPreset"), glob("CONoSex"), glob("COFreeRadRank"), glob("COCamelRank")]
     groups.append(g)
 
     abilities = ["CoreOutSexAbility", "CoreOutStrengthAbility", "CoreOutGrimAbility", "CoreOutArmorAbility",
@@ -405,6 +407,7 @@ def build(nv_path, ttw_path, dst):
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
     sick = sickness(win)
+    camel = camel_pass(win, sick["SPEL"] + sick["ALCH"] + radaway)
     start_scpt, start_qust = char_creation(win)
     scpt = scpt + start_scpt
     if NVF and not NV_ONLY:
@@ -414,10 +417,10 @@ def build(nv_path, ttw_path, dst):
     g = next(x for x in groups if x.label == b"GLOB")
     g.children += [glob("COSick"), glob("COMailRumor")]
     g = next(x for x in groups if x.label == b"SPEL")
-    g.children += sick["SPEL"]
+    g.children += sick["SPEL"] + [r for r in camel if r.type == b"SPEL"]
     for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
-                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"] + radaway, b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
+                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"] + radaway + [r for r in camel if r.type == b"ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
                              (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE"),
                              (b"SOUN", [muted(src[LEVEL_UP_SOUNDS[1]])], b"RACE"),
@@ -462,9 +465,15 @@ DAY_TRIPPER_ADDICTION = 1.25
 # Free Radical and Tough Guy: 5 ranks, one per completion of their challenge, which repeats now (10 RadAways / 10
 # crippled limbs a rank: the old 50 over five ranks). The scripts' Ranks.gek tops ranks up and stops the repeating at
 # rank 5 (stage A4, 2026-12-11). Rank 5 of each: +1 skill point every level-up (the 4+ ranks rule).
-RANKED_PERKS = {"RadAwayChallengePerk": 5, "SelfLimbDamageChallengePerk": 5}
-RANKED_CHALLENGES = {"NVChallengeFreeRadical": "Free Radical", "NVChallengeTough": "Tough Guy"}
-RANKED_GOAL, RANKED_INTERVAL, CHAL_RECURRING = 10, 5, 0x02
+RANKED_PERKS = {"RadAwayChallengePerk": 5, "SelfLimbDamageChallengePerk": 5, "WaterChallengePerk": 10}
+RANKED_CHALLENGES = {"NVChallengeFreeRadical": ("Free Radical", 10, 5), "NVChallengeTough": ("Tough Guy", 10, 5),
+                     "NVChallengeNotADrop": ("Camel of the Wastes", 100, 10)}   # name, count a rank, ranks
+RANKED_INTERVAL, CHAL_RECURRING = 5, 0x02
+# Camel of the Wastes (FalloutNV.esm 167E26): 10 ranks, one per 100 drinks ("Not a Drop" repeats; 1000 in all), +2%
+# hydration a rank (20% at rank 10; vanilla was about 15% at once). Its effect is a HasPerk-gated extra "Restore
+# Dehydration" on every drink (14 in the TTW masters); that effect becomes rank 1 (global COCamelRank == 1) where it is,
+# and ranks 2-10 are added at the end, so other plugins' fixes to the other effects still merge by position.
+CAMEL_ID, CAMEL_RANKS, CAMEL_PER_RANK = 0x167E26, 10, 0.02
 TOUGH_GUY_MULTS = (0.985, 0.97, 0.955, 0.94, 0.94)  # limb damage taken by rank: ~1.5% tougher a rank for ranks 1-4
 EP_SKILL_POINTS_PER_LEVEL = 10
 # RadAway (FalloutNV.esm 015167): rads removed 50 at once, or 5/s for 10 s on Hardcore. Free Radical was +10 / +1/s
@@ -526,11 +535,13 @@ def perk_pass(data_dir):
             for i, sub in enumerate(subs):
                 if sub.type == b"DATA":
                     d = list(struct.unpack("<IIIIHHI", sub.data))
-                    d[1], d[2], d[3] = RANKED_GOAL, d[2] | CHAL_RECURRING, RANKED_INTERVAL
+                    pname, goal, top = RANKED_CHALLENGES[edid(r)]
+                    d[1], d[2], d[3] = goal, d[2] | CHAL_RECURRING, min(d[3] or RANKED_INTERVAL, goal // 2)
                     subs[i] = Subrecord(b"DATA", struct.pack("<IIIIHHI", *d))
                 elif sub.type == b"DESC":
-                    subs[i] = Subrecord(b"DESC", sub.data.rstrip(b"\0") + f" Every {RANKED_GOAL} is a rank of "
-                                        f"{RANKED_CHALLENGES[edid(r)]}, up to 5.".encode() + b"\0")
+                    pname, goal, top = RANKED_CHALLENGES[edid(r)]
+                    subs[i] = Subrecord(b"DESC", sub.data.rstrip(b"\0") + f" Every {goal} is a rank of "
+                                        f"{pname}, up to {top}.".encode() + b"\0")
             c.raw = build_subrecords(subs)
             c._subs = None
             chal.append(c)
@@ -622,7 +633,12 @@ def perk_pass(data_dir):
             d[2] = RANKED_PERKS[edid(r)]
             head[i] = Subrecord(b"DATA", bytes(d))
             i = next(i for i, s in enumerate(head) if s.type == b"DESC")
-            if edid(r) == "RadAwayChallengePerk":
+            if edid(r) == "WaterChallengePerk":
+                assert not old_entries, "Camel has perk entries now"
+                desc, entries = (b"Your frequent water consumption has led to improved benefits from drinking "
+                                 b"hydrating fluids: +2% hydration per rank (20% at rank 10). Rank 10: +1 skill point "
+                                 b"every level-up.\0"), []
+            elif edid(r) == "RadAwayChallengePerk":
                 assert not old_entries, "Free Radical has perk entries now"
                 desc, entries = (b"RadAway removes 5% more radiation per rank (25% at rank 5). Rank 5: +1 skill "
                                  b"point every level-up.\0"), []
@@ -643,7 +659,7 @@ def perk_pass(data_dir):
                             sub = Subrecord(b"EPFD", struct.pack("<f", mult))
                         entries.append(sub)
             head[i] = Subrecord(b"DESC", desc)
-            entries += [Subrecord(b"PRKE", bytes([2, 4, 1])), Subrecord(b"DATA", bytes([EP_SKILL_POINTS_PER_LEVEL, 2, 1])),
+            entries += [Subrecord(b"PRKE", bytes([2, RANKED_PERKS[edid(r)] - 1, 1])), Subrecord(b"DATA", bytes([EP_SKILL_POINTS_PER_LEVEL, 2, 1])),
                         Subrecord(b"EPFT", b"\1"), Subrecord(b"EPFD", struct.pack("<f", 1.0)), Subrecord(b"PRKF", b"")]
             c.raw = build_subrecords(head + entries)
             c._subs = None
@@ -707,7 +723,7 @@ def perk_pass(data_dir):
     if found != CUT_PERKS or len(chal) != len(CUT_CHALLENGES) + len(RANKED_CHALLENGES):
         sys.exit(f"cut perks/challenges missing: {CUT_PERKS - found}, challenges found {len(chal)}")
     print(f"challenge XP: {len(scpt)} reward scripts changed, by old value {dict(sorted(changes.items()))}; "
-          f"cut {len(perk) - 7} perks, Free Radical/Tough Guy at 5 ranks, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
+          f"cut {len(perk) - 8} perks, Free Radical/Tough Guy at 5 ranks, Camel at 10, DNAvenger x{DNAVENGER_MULTS}, Day Tripper addiction x{DAY_TRIPPER_ADDICTION}, Intense Training at {INTENSE_TRAINING_RANKS} ranks, {len(chal)} challenges re-pointed")
     heavy, medium = armor_classes(win)
     print(f"armor lists: {len(heavy)} heavy, {len(medium)} medium (playable, winning records)")
     traps = trap_lists(win)
@@ -1011,6 +1027,79 @@ SPEECH_CHALS = [  # (id, name, description): 25 speech checks won, by your sex a
     ("COChalCherchez", "Cherchez La Femme", "As a woman, win 25 speech checks against women."),
 ]
 SPEECH_GOAL = 25
+
+
+def camel_effects(subs, own):
+    """A drink's subrecords with Camel's HasPerk-gated effect made per-rank, or None if it has none. `own` maps the
+    source plugin's master indexes to CoreOut's (form ids in EFID and conditions are rewritten with it)."""
+    def fix(sub):
+        if sub.type == b"EFID" or (sub.type == b"SCRI"):
+            v = struct.unpack("<I", sub.data)[0]
+            return Subrecord(sub.type, struct.pack("<I", (own[v >> 24] << 24) | (v & 0xFFFFFF)))
+        if sub.type == b"CTDA":
+            d = bytearray(sub.data)
+            for o in (12, 16):
+                v = struct.unpack_from("<I", d, o)[0]
+                if 0 < v >> 24 < len(own):
+                    struct.pack_into("<I", d, o, (own[v >> 24] << 24) | (v & 0xFFFFFF))
+            return Subrecord(b"CTDA", bytes(d))
+        return sub
+    subs = [fix(x) for x in subs]
+    first = next((i for i, x in enumerate(subs) if x.type == b"EFID"), None)
+    if first is None:
+        return None
+    head, effects = subs[:first], []
+    for x in subs[first:]:
+        if x.type == b"EFID":
+            effects.append([])
+        effects[-1].append(x)
+    def is_camel(e):
+        return any(x.type == b"CTDA" and struct.unpack_from("<H", x.data, 8)[0] == HAS_PERK
+                   and struct.unpack_from("<I", x.data, 12)[0] == CAMEL_ID for x in e)
+    if not any(is_camel(e) for e in effects):
+        return None
+    extra = []
+    for k, e in enumerate(effects):
+        if not is_camel(e):
+            continue
+        efit = next(x for x in e if x.type == b"EFIT")
+        mag = struct.unpack_from("<I", efit.data)[0]
+        base = max(25, round(mag / 0.15 / 25) * 25)          # the bonus was ~15% of the drink's base hydration
+        def rank(n):
+            d = bytearray(efit.data)
+            struct.pack_into("<I", d, 0, max(1, round(base * CAMEL_PER_RANK * n)))
+            return [x if x.type != b"EFIT" else Subrecord(b"EFIT", bytes(d)) for x in e] + \
+                [cond(GET_GLOBAL, n, ID["COCamelRank"])]
+        effects[k] = rank(1)
+        for n in range(2, CAMEL_RANKS + 1):
+            extra.append(rank(n))
+    return head + [x for e in effects + extra for x in e]
+
+
+def camel_pass(win, built):
+    """Camel's per-rank effects: edits records CoreOut already writes (`built`, e.g. the water spells), returns
+    copies of the other drinks that have the effect."""
+    have = {r.form_id: r for r in built}
+    new = []
+    for fid, (r, own) in sorted(win.items()):
+        if r.type not in (b"ALCH", b"SPEL", b"INGR"):
+            continue
+        if fid in have:
+            c = have[fid]
+            subs = camel_effects(list(c.subrecords), list(range(len(MASTERS) + 1)))
+            if subs:
+                c.raw, c._subs = build_subrecords(subs), None
+            continue
+        subs = camel_effects(list(r.subrecords), own)
+        if subs:
+            c, _ = copy(r, fid)
+            c.raw, c._subs = build_subrecords(subs), None
+            new.append(c)
+    n = sum(1 for r in built if any(x.type == b"CTDA" and struct.unpack_from("<I", x.data, 12)[0] == ID["COCamelRank"]
+                                    for x in r.subrecords)) + len(new)
+    assert n >= 10, f"Camel: only {n} drinks"
+    print(f"Camel of the Wastes: {n} drinks get per-rank effects")
+    return new
 
 
 def skill_check_infos(data_dir):
@@ -1718,8 +1807,11 @@ def check(dst):
     counts = {}
     mine_id = lambda r: r.form_id >> 24 == len(MASTERS)
     drink = [r for r in by[b"SPEL"] if not mine_id(r)]
-    assert len(drink) >= 4 and all(struct.unpack("<I", [s.data for s in r.subrecords if s.type == b"EFID"][-1])[0]
-                                   == ID["COSickDrinkMark"] for r in drink), "dirty drink spells"
+    efids = lambda r: [struct.unpack("<I", s.data)[0] for s in r.subrecords if s.type == b"EFID"]
+    camel = lambda r: any(s.type == b"CTDA" and struct.unpack_from("<I", s.data, 12)[0] == ID["COCamelRank"]
+                          for s in r.subrecords)
+    assert sum(ID["COSickDrinkMark"] in efids(r) for r in drink) >= 4 and \
+        all(ID["COSickDrinkMark"] in efids(r) or camel(r) for r in drink), "dirty drink spells"
     for r in by[b"SPEL"]:
         if not mine_id(r):
             continue
@@ -1744,7 +1836,7 @@ def check(dst):
     assert lists["COSickWaterList"] == 2 and lists["COSickMeatList"] == len(SICK_MEAT), lists
     assert lists["COSickVerminList"] > 50 and lists["COSickGhoulList"] > 50 and lists["COGroundBedList"] > 5, lists
     assert lists["COSickHealTopics"] == len(HEAL_TOPICS), lists
-    assert lists["COSickDrinkSpells"] == len(drink) and lists["COCleanCells"] > 80, lists
+    assert lists["COSickDrinkSpells"] == sum(ID["COSickDrinkMark"] in efids(r) for r in drink) and lists["COCleanCells"] > 80, lists
     assert len(by[b"RCPE"]) == 3
     boil = by[b"RCPE"][0].subrecords
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
