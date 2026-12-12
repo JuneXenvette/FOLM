@@ -256,3 +256,10 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - Barter Town: vendors carry 10% more caps (needs the vendor's merchant container from a script).
 - Haggle: Fallout 3 percent-style speech checks aren't counted as skill checks either (Mojave first).
 - NVForever: the trade screen ignores "Calculate Buy Price" perk entries and SetBarterPriceMult (bug list).
+
+## CoreOut: later design items (user, 2026-12-11)
+- Triumph of the Bear store and free repairs: decided, not built (docs/mods/bear-store.md, bear-store.tsv).
+- Wrath of the Bull: a matching Legion store with Legion gear plus the "grey" uniques (list to draw up).
+- NCR dollars / Legion coins worth 1000 caps each, NCR quests paying 50-500 NCR dollars, the Sunset Sarsaparilla plant
+  as the endgame hook (docs/mods/currency.md).
+
