@@ -32,3 +32,21 @@ Weekly reset is Friday; the heavy rows go right after it. Sizes are % of a Pro w
 | 16 | later | **CoreOut release on Nexus** (release-map.md), then GrimOut | — | — | — | — | no |
 
 After the whole project (user): bounty hunter mod patch, look for a contract-killing mod.
+
+## User decisions, 2026-12-11 (evening)
+- **Tough Guy rank 5** (crippled limbs back to 1 point outside combat): build it if cheap, else the debt list.
+- **Skill checks package: go** (25 XP per passed lock, terminal and dialogue check; Black Widow, Lady Killer,
+  Confirmed Bachelor, Cherchez La Femme).
+- **Economy/haggle: most of the next session**, haggling included unless it turns out huge (then the debt list).
+- **Moonlighting: Mojave first** (our focus): fingers and ears turned in at the Mojave givers (Cottonwood Cove,
+  Camp Golf); the Capital Wasteland turn-ins come later.
+- **Stealth/Thief, Professions, Traits (Certified Tech, Quantum Chemist, Seasoned, Pyrotechnics -> Pyromaniac):
+  must get done**, not dropped.
+- **The CoreOut Priority patch is ours only for now** (it needs this exact build and load order); FOLM rebuilding
+  it and players without FOLM are not goals.
+- **CoreOut release on Nexus, then GrimOut: later down the line.**
+- **CoreOut's changes are for CoreOut alone** (with TTW and FO3): before release, a full playthrough on a plain game
+  with only CoreOut's requirements (NVSE, Classic Weapons, ...) to prove it runs on a regular setup.
+- **Courier CoreOut rebuild: when we can.**
+- **More earned perks (user wish):** about 65 perks on the level-up screen and a LOT of earned/discovered ones,
+  e.g. kill with revolvers / cowboy weapons -> a cowboy perk. The "keep" perks are candidates for new challenges.
