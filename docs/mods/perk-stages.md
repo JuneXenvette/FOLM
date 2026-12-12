@@ -79,6 +79,10 @@ number change after all:
   - Not built (debt list): Master Trader's extra 10% with your best-reputation faction; Barter Town's 10% more vendor
     caps. Thief moves to the Stealth package. NVForever's trade screen doesn't apply perk "buy price" entries yet
     (Master Trader's 10%): upstream bug list.
+- **Factions package (started 2026-12-11):** Wrath of the Bull and Triumph of the Bear are TTW Perks Expanded's
+  records (not a CoreOut master), so their rewards are scripts keyed on having the perk. Built: Bull, Dale Barton
+  (Fort trader, ref 11FBC4) gets Repair 100 (`Ranks.gek`). Open: Bear's free repairs at the Mojave Outpost and Major
+  Knight's (ref 140DA7) full store need the item list and the repair-cost route decided.
 - **CoreOut wins over later plugins (built 2026-12-11):** `tools/make_coreout_priority.py` builds "FOLM CoreOut
   Priority.esp" from a load order (installed last in the NVF profile); see docs/tech-debt.md, CoreOut.
 - **Day Tripper (built 2026-12-11, untested):** chems still last x1.33, and addiction chance x1.25 (user's numbers).

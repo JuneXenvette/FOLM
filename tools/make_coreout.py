@@ -1138,6 +1138,15 @@ Begin Function {{}}
             UnlockChallenge rChal
         endif
     endif""")
+    out.append("""    if eval (player.AuxVarGetFlt "COBull") == 0 && (IsModLoaded "TTW Perks Expanded.esp")   ; Wrath of the Bull
+        let rPerk := GetFormFromMod "TTW Perks Expanded.esp" "02578D"
+        if eval (player.HasPerk rPerk)
+            player.AuxVarSetFlt "COBull" 1
+            let rChal := GetFormFromMod "FalloutNV.esm" "11FBC4"        ; Dale Barton, the Fort's trader
+            rChal.SetAV Repair 100
+            MessageEx "Wrath of the Bull: Dale Barton at the Fort now repairs your gear to full."
+        endif
+    endif""")
     for n, (chal, perk, msg) in enumerate(HAGGLE_REWARDS):
         nxt = HAGGLE_REWARDS[n + 1][0] if n + 1 < len(HAGGLE_REWARDS) else None
         out.append(f"""    if eval (player.AuxVarGetFlt "{chal}") == 0
