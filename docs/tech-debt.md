@@ -261,6 +261,6 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - Triumph of the Bear store and free repairs: decided, not built (docs/mods/bear-store.md, bear-store.tsv).
 - Wrath of the Bull: the Legion twin of the NCR store (everything Legion + grey + extra uniques; list to generate).
 - Vendors refusing the other side's money (faction vendor lists), and the fake Sunset Sarsaparilla caps raider hole.
-- NCR dollars / Legion denarii worth 100 caps (aureus 1000), NCR and Legion quests paying 50-500 in their money, the Sunset Sarsaparilla plant
+- NCR dollars / Legion coins worth 100 caps each (aureus too), NCR and Legion quests paying 50-500 in their money, the Sunset Sarsaparilla plant
   as the endgame hook (docs/mods/currency.md).
 

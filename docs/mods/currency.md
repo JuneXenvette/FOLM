@@ -4,7 +4,8 @@
 - **1 NCR dollar = 100 caps** at vendors (user shaved a zero off the first 1000). The game's NCR money is bills,
   so the $5 bill is worth 500 caps, the $20 bill 2,000, the $100 bill 10,000.
 - **1 Legion denarius = 100 caps**, the same as a dollar.
-- **The aureus: 1,000 caps** (user: "500 = 500000", i.e. 10 denarii; vanilla has it at 25 denarii).
+- **The aureus: 100 caps too.** One flat scale for every unit of both currencies (user, 2026-12-11): 1 = 100 caps,
+  10 = 1,000, 100 = 10,000, 500 = 50,000.
 - Both warring sides bring a lot of money into the Strip, which is why their money is worth so much.
 
 ## Quest rewards
