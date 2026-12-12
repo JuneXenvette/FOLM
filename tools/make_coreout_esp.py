@@ -132,7 +132,10 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "COChalCrit1", "COChalCrit2", "COChalCrit3", "COChalCrit4", "COChalSneakCrit",
      "CODesperateMeasures", "COUnseenHand",
      # Free Radical's rank, for RadAway's per-rank effects (stage A4, 2026-12-11; scripts keep it in step)
-     "COFreeRadRank"])}
+     "COFreeRadRank",
+     # the Skill checks package (2026-12-11): passed-check responses, and the speech-check perks' challenges
+     "COSkillCheckInfos", "COSpeechCheckInfos", "COChalBlackWidow", "COChalLadyKiller", "COChalBachelor",
+     "COChalCherchez"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -396,6 +399,9 @@ def build(nv_path, ttw_path, dst):
     perk = perk + strength_perks() + [heavy_armor_perk()]
     crit_chals, crit_perks = crit_chain()
     chal, perk = chal + crit_chals, perk + crit_perks
+    checks, speech = skill_check_infos(os.path.dirname(os.path.abspath(nv_path)))
+    lists = lists + [formlist("COSkillCheckInfos", checks), formlist("COSpeechCheckInfos", speech)]
+    chal = chal + speech_chals()
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
     sick = sickness(win)
@@ -434,6 +440,8 @@ CUT_PERKS = {"MysteriousStranger", "MissFortunePerk", "DLC03NoWeakness", "DLC03P
 CUT_PERKS |= {"DaddysBoy", "DaddysGirl"}
 # Tag! leaves too: every character tags 4 skills at creation instead (perk-rework.md; user, 2026-12-09)
 CUT_PERKS |= {"Tag"}
+# The speech-check perks leave the level-up screen: 25 speech checks won against a sex grant them (Skill checks package)
+CUT_PERKS |= {"BlackWidow", "LadyKiller", "ConfirmedBachelor", "CherchezLaFemme"}
 # The critical-hit chain's vanilla steps leave the level-up screen too: challenges grant them (stage A5, 2026-12-11)
 CUT_PERKS |= {"Finesse", "BetterCriticals", "GrimReaperSprint"}
 # Intense Training stays, at 5 ranks instead of 10: S.P.E.C.I.A.L. books (placed drops and quest rewards) are the
@@ -624,7 +632,8 @@ def perk_pass(data_dir):
                 assert struct.unpack("<f", next(s.data for s in old_entries if s.type == b"EPFD"))[0] == \
                     struct.unpack("<f", struct.pack("<f", 0.8))[0], "Tough Guy's number changed"
                 desc = head[i].data.rstrip(b"\0") + (b" Your limbs take 1.5% less damage per rank (6% at rank 4). "
-                                                     b"Rank 5: +1 skill point every level-up.\0")
+                                                     b"Rank 5: crippled limbs mend enough to work once a fight is "
+                                                     b"over, and +1 skill point every level-up.\0")
                 entries = []
                 for rank, mult in enumerate(TOUGH_GUY_MULTS):
                     for sub in old_entries:
@@ -986,6 +995,56 @@ CRIT_CHAIN = [  # (id, name, description, threshold); rewards are in make_coreou
     ("COChalCrit4", "Critical Path IV", "Score 300 more Critical Hits.", 300),
     ("COChalSneakCrit", "Critical Path V", "Score 100 Sneak Attack Critical Hits.", 100),
 ]
+
+
+# ---- Skill checks package (perk-stages.md, 2026-12-11) ----
+# A passed dialogue skill check is a response (INFO) whose condition is "the player's skill >= N": New Vegas writes a
+# check as a pass response (>=) and a fail response (<) in the same topic. Every such response goes in
+# COSkillCheckInfos (25 XP once each, SkillCheck.gek on JIP's dialog-topic event); Speech ones also in
+# COSpeechCheckInfos (they count toward the four perks below). Fallout 3's percent speech challenges aren't
+# conditions and aren't counted (Mojave first).
+AV_SKILLS, AV_SPEECH, RUN_TARGET = range(32, 46), 43, 1
+SPEECH_CHALS = [  # (id, name, description): 25 speech checks won, by your sex and theirs; the scripts grant the perk
+    ("COChalBlackWidow", "Black Widow", "As a woman, win 25 speech checks against men."),
+    ("COChalLadyKiller", "Lady Killer", "As a man, win 25 speech checks against women."),
+    ("COChalBachelor", "Confirmed Bachelor", "As a man, win 25 speech checks against men."),
+    ("COChalCherchez", "Cherchez La Femme", "As a woman, win 25 speech checks against women."),
+]
+SPEECH_GOAL = 25
+
+
+def skill_check_infos(data_dir):
+    """Pass responses of skill checks in the winning dialogue (last master wins), in CoreOut's numbering."""
+    win = {}
+    for idx, name in enumerate(MASTERS):
+        path = os.path.join(data_dir, name)
+        own = [MASTERS.index(m) for m in read_masters(path)] + [idx]
+        for r in scan(path, types=(b"INFO",)):
+            win[(own[r.form_id >> 24] << 24) | (r.form_id & 0xFFFFFF)] = r
+    checks, speech = [], []
+    for fid, r in sorted(win.items()):
+        avs = set()
+        for sub in r.subrecords:
+            if sub.type != b"CTDA" or len(sub.data) < 24:
+                continue
+            op, fn, av = sub.data[0] & 0xE0, struct.unpack_from("<H", sub.data, 8)[0], struct.unpack_from("<I", sub.data, 12)[0]
+            run, ref = struct.unpack_from("<I", sub.data, 20)[0], struct.unpack_from("<I", sub.data, 24)[0] if len(sub.data) >= 28 else 0
+            if fn == GET_AV and op == GE and av in AV_SKILLS and (run == RUN_TARGET or (run == RUN_REF and ref == PLAYER_REF)):
+                avs.add(av)
+        if avs:
+            checks.append(fid)
+            if AV_SPEECH in avs:
+                speech.append(fid)
+    assert len(checks) > 400 and len(speech) > 100, (len(checks), len(speech))
+    print(f"skill checks: {len(checks)} pass responses, {len(speech)} of them Speech")
+    return checks, speech
+
+
+def speech_chals():
+    data = struct.pack("<IIIIHHI", CHAL_SCRIPTED, SPEECH_GOAL, CHAL_SHOW_ZERO | CHAL_START_DISABLED, 5, 0, 0, 0)
+    return [rec(b"CHAL", ID[name], [Subrecord(b"EDID", z(name)), Subrecord(b"FULL", z(full)),
+                                    Subrecord(b"DESC", z(desc)), Subrecord(b"DATA", data)])
+            for name, full, desc in SPEECH_CHALS]
 
 
 def crit_chain():

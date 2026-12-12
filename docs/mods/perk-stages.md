@@ -45,6 +45,18 @@ number change after all:
   `Ranks.gek` (every 120 frames) tops the rank up to the count after the reward script ran (Free Radical's TTW script
   adds only rank 1, Tough Guy's adds one each time), stops the repeating at rank 5 and keeps the global in step.
   Old saves that already finished the 1-rank challenge stay at rank 1.
+- **Tough Guy rank 5 (A6c, built 2026-12-11, untested):** in `Ranks.gek`: out of combat, any crippled limb (condition
+  0) gets 1 point back, enough to work again.
+- **Skill checks package (built 2026-12-11, untested):** 25 XP per passed check, once per lock, terminal or
+  response per save (on top of the game's own lock/hack XP).
+  - Dialogue: CoreOut.esp lists every pass response (a condition "player's skill >= N" on the response: 735 in the
+    TTW masters, 336 of them Speech) in `COSkillCheckInfos` / `COSpeechCheckInfos`; `SkillCheck.gek` runs on JIP's
+    dialog-topic event filtered to that list. Fallout 3's percent speech challenges aren't counted (Mojave first).
+  - Locks and terminals: `CheckOpen.gek` remembers the target when the lockpick (1014) or hacking (1055) menu opens;
+    `CheckClose.gek` pays if it's unlocked when the menu closes.
+  - Black Widow, Lady Killer, Confirmed Bachelor, Cherchez La Femme leave the level-up screen; each is a challenge of
+    25 Speech checks won (by your sex and the speaker's). Only your sex's two challenges are unlocked; `Ranks.gek`
+    grants the perk when one completes.
 - **Camel of the Wastes (next):** NOT in TTW NVSE after all (that note was wrong): it's FalloutNV.esm's
   `WaterChallengePerk` 167E26, granted by `ChallengeWaterSCRIPT` from the challenge "Not a Drop"
   (`NVChallengeNotADrop`, 100 drinks), and its effect is a HasPerk-gated extra effect on 14 drinks (7 water items,

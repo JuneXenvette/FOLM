@@ -121,6 +121,11 @@ SetGameMainLoopCallback (CompileScript "CoreOut\CritChain.gek") 1 120 1
 SetOnCriticalHitEventHandler (CompileScript "CoreOut\SneakCrit.gek") 1 XMarker PlayerREF
 SetJohnnyOnChallengeCompleteEventHandler 1 (CompileScript "CoreOut\ChalCount.gek")
 SetGameMainLoopCallback (CompileScript "CoreOut\Ranks.gek") 1 120 1
+SetOnDialogTopicEventHandler (CompileScript "CoreOut\SkillCheck.gek") 1 (GetFormFromMod "CoreOut.esp" "{checks}")
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1014
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1055
+SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1014
+SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1055
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
@@ -154,7 +159,8 @@ SetGameMainLoopCallback (CompileScript "CoreOut\Winter.gek") 1 300 1
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\Package.gek") 1 (GetFormFromMod "CoreOut.esp" "{pkg}")
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\Purify.gek") 1 (GetFormFromMod "CoreOut.esp" "{pur}")
 """.replace("{pkg}", f"{esp.ID['COMailPackage'] & 0xFFFFFF:06X}").replace("{pur}", f"{esp.ID['COWaterPurifier'] & 0xFFFFFF:06X}").replace(
-    "{pointbook}", f"{esp.ID['COPerkPointBook'] & 0xFFFFFF:06X}")
+    "{pointbook}", f"{esp.ID['COPerkPointBook'] & 0xFFFFFF:06X}").replace(
+    "{checks}", f"{esp.ID['COSkillCheckInfos'] & 0xFFFFFF:06X}")
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
 Call (CompileScript "CoreOut\DeathReset.gek")
@@ -1095,8 +1101,135 @@ Begin Function {{}}
         player.AuxVarSetFlt "{aux}Seen" iRank
         Call (CompileScript "CoreOut\\Glob.gek")
     endif""")
+    out.append(f"""    let rPerk := GetFormFromMod "FalloutNV.esm" "15EAD6"         ; Tough Guy rank 5: crippled limbs mend to 1 point
+    if eval (player.GetPerkRank rPerk) >= {RANKED_MAX} && (player.IsInCombat == 0)
+        if eval (player.GetAV PerceptionCondition) <= 0
+            player.RestoreAV PerceptionCondition 1
+        endif
+        if eval (player.GetAV EnduranceCondition) <= 0
+            player.RestoreAV EnduranceCondition 1
+        endif
+        if eval (player.GetAV LeftAttackCondition) <= 0
+            player.RestoreAV LeftAttackCondition 1
+        endif
+        if eval (player.GetAV RightAttackCondition) <= 0
+            player.RestoreAV RightAttackCondition 1
+        endif
+        if eval (player.GetAV LeftMobilityCondition) <= 0
+            player.RestoreAV LeftMobilityCondition 1
+        endif
+        if eval (player.GetAV RightMobilityCondition) <= 0
+            player.RestoreAV RightMobilityCondition 1
+        endif
+    endif
+    if eval (player.AuxVarGetFlt "COSpeechOpen") == 0             ; only your sex's two speech challenges show
+        player.AuxVarSetFlt "COSpeechOpen" 1
+        if player.GetIsSex Female
+            let rChal := {esp_form("COChalBlackWidow")}
+            UnlockChallenge rChal
+            let rChal := {esp_form("COChalCherchez")}
+            UnlockChallenge rChal
+        else
+            let rChal := {esp_form("COChalLadyKiller")}
+            UnlockChallenge rChal
+            let rChal := {esp_form("COChalBachelor")}
+            UnlockChallenge rChal
+        endif
+    endif""")
+    for chal, perk, name in SPEECH_PERKS:
+        out.append(f"""    if eval (player.AuxVarGetFlt "{chal}") == 0
+        let rChal := {esp_form(chal)}
+        if eval (GetChallengeCompleted rChal)
+            player.AuxVarSetFlt "{chal}" 1
+            let rPerk := GetFormFromMod "FalloutNV.esm" "{perk}"
+            if eval (player.HasPerk rPerk) == 0
+                player.AddPerk rPerk
+            endif
+            MessageEx "25 speech checks won: you earned {name}."
+        endif
+    endif""")
     out.append("End\n")
     return "\n".join(out)
+
+
+SPEECH_PERKS = [  # (challenge, perk in FalloutNV.esm, name): Skill checks package
+    ("COChalBlackWidow", "094EB8", "Black Widow"),
+    ("COChalLadyKiller", "094EB9", "Lady Killer"),
+    ("COChalBachelor", "1361B4", "Confirmed Bachelor"),
+    ("COChalCherchez", "1361B3", "Cherchez La Femme"),
+]
+CHECK_XP = 25
+
+
+def skillcheck_gek():
+    return f"""; JIP dialog-topic event, filtered to CoreOut.esp's list of passed skill checks (the pass response of every
+; "skill >= N" check, Skill checks package): {CHECK_XP} XP, once per response per save. A Speech check also counts toward
+; the speech-check perks, by your sex and the speaker's (GetSelf). Only your sex's two challenges are open, and the
+; engine counts nothing on a locked one, so both are simply incremented.
+ref rInfo
+ref rSpeaker
+ref rChal
+ref rList
+
+Begin Function {{rInfo}}
+    if eval (AuxVarGetFlt "COChk" 0 rInfo) == 1
+        return
+    endif
+    AuxVarSetFlt "COChk" 1 0 rInfo
+    RewardXP {CHECK_XP}
+    let rList := {esp_form("COSpeechCheckInfos")}
+    if eval (ListGetFormIndex rList rInfo) < 0
+        return
+    endif
+    let rSpeaker := GetSelf
+    if eval (IsFormValid rSpeaker) == 0
+        return
+    endif
+    if rSpeaker.GetIsSex Female
+        let rChal := {esp_form("COChalLadyKiller")}
+        IncrementScriptedChallenge rChal
+        let rChal := {esp_form("COChalCherchez")}
+        IncrementScriptedChallenge rChal
+    else
+        let rChal := {esp_form("COChalBlackWidow")}
+        IncrementScriptedChallenge rChal
+        let rChal := {esp_form("COChalBachelor")}
+        IncrementScriptedChallenge rChal
+    endif
+End
+"""
+
+
+UDF["CheckOpen.gek"] = """; Lockpicking or hacking opened (Skill checks package): remember the lock or terminal for CheckClose.gek.
+int iMenuID
+ref rT
+
+Begin Function {iMenuID}
+    let rT := GetMenuTargetRef iMenuID
+    if eval (IsFormValid rT)
+        player.AuxVarSetRef "*COChkT" rT
+    endif
+End
+"""
+
+UDF["CheckClose.gek"] = """; Lockpicking or hacking closed (Skill checks package): the lock or terminal is open now, so the check passed:
+; 25 XP, once per lock per save (on top of the game's own XP).
+int iMenuID
+ref rT
+
+Begin Function {iMenuID}
+    let rT := player.AuxVarGetRef "*COChkT"
+    player.AuxVarErase "*COChkT"
+    if eval (IsFormValid rT) == 0
+        return
+    endif
+    if eval (rT.GetLocked) || (AuxVarGetFlt "COChk" 0 rT) == 1
+        return
+    endif
+    AuxVarSetFlt "COChk" 1 0 rT
+    RewardXP 25
+End
+"""
 
 
 UDF["SneakCrit.gek"] = """; JIP critical-hit event, the player's hits only (gr_coreout.txt): a sneak attack critical (the player sneaking and the
@@ -3053,6 +3186,7 @@ def main():
     UDF["CritChain.gek"] = critchain_gek()
     UDF["ChalCount.gek"] = chalcount_gek()
     UDF["Ranks.gek"] = ranks_gek()
+    UDF["SkillCheck.gek"] = skillcheck_gek()
     UDF["TrapHit.gek"] = traphit_gek()
     UDF["TrapNear.gek"] = trapnear_gek()
     UDF["TrapAdd.gek"] = trapadd_gek()
