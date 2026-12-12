@@ -1,15 +1,31 @@
 # NCR dollars and Legion coins as favoured currency (user, 2026-12-11; not built)
 
-- **1 NCR dollar = 1000 caps** at vendors (500 NCR dollars = 500,000 caps). The game's NCR money is bills
-  ($5, $20, $100), so a $5 bill is worth 5,000 caps and a $100 bill 100,000.
-- **The Legion's coins: the same values** (a denarius = 1000 caps; the aureus's value to set: vanilla has it at 25
-  denarii). Both warring sides bring a lot of money into the Strip, which is why their money is worth so much.
-- **Every NCR-related quest pays 50-500 NCR dollars**, scaled to the quest (small errands 50, faction-defining
-  quests up to 500). The Legion's quests likewise in coins (to confirm).
-- **Why (lore hook): the Sunset Sarsaparilla plant.** Something to play with towards the end of CoreOut's
-  development (user): the plant is where the currency story comes together.
-- Ties in with: book and magazine prices (very expensive, perk-stages.md "Prices and trade goods"), perk books at
-  25,000-50,000 caps, the Economy package (haggling), and the NVForever code-mod layer (prices).
-- To work out at build time: vendor exchange (do vendors pay out caps for bills at that rate, or only take them as
-  payment), the quest list with amounts, and how much loose NCR money lies around the Mojave today (it becomes very
-  valuable loot).
+## Values
+- **1 NCR dollar = 100 caps** at vendors (user shaved a zero off the first 1000). The game's NCR money is bills,
+  so the $5 bill is worth 500 caps, the $20 bill 2,000, the $100 bill 10,000.
+- **1 Legion denarius = 100 caps**, the same as a dollar.
+- **The aureus: 1,000 caps** (user: "500 = 500000", i.e. 10 denarii; vanilla has it at 25 denarii).
+- Both warring sides bring a lot of money into the Strip, which is why their money is worth so much.
+
+## Quest rewards
+- **Every NCR quest pays 50-500 NCR dollars**, scaled to the quest (errands 50, faction-defining quests 500).
+- **Every Legion quest pays the same in Legion coins**: the two sides are parallels.
+
+## Merchants refusing money (user's question: "if not, that's chill")
+Doable: a vendor's faction has a buy/sell list (the faction's vendor form list, with "buy/sell everything not in
+the list"). A list holding the other side's money makes them refuse it. Plan: Legion vendors refuse NCR dollars,
+NCR vendors refuse Legion coins; everyone else takes both. To check at build time: how each vendor faction's list is
+set up today, so ours doesn't change what else they trade.
+
+## The Sunset Sarsaparilla plant (late-development hook)
+- Starts when the player has picked up 100 caps: some **Sunset Sarsaparilla caps** turn up in a bag, valued at 1
+  cap each. That leads to a **raider hole making fake caps**.
+- The user remembers a vanilla quest that touches this (likely "The Legend of the Star", the Sunset Sarsaparilla
+  headquarters quest with the star caps): to look up and tie in.
+- Something to play with towards the end of CoreOut's development (user).
+
+## Ties in with
+Book and magazine prices (very expensive, perk-stages.md "Prices and trade goods"), perk books at 25,000-50,000
+caps, the Economy package (haggling), the faction stores (bear-store.md) and the NVForever code-mod layer (prices).
+To work out at build time: whether vendors pay out caps for bills at that rate or only take them as payment, the
+quest list with amounts, and how much loose NCR/Legion money lies around the Mojave today (very valuable loot now).
