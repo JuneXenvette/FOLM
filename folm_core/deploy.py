@@ -166,13 +166,18 @@ def _restored_originals(m):
 def _untouched(rec):
     """The game folder still holds the very file deploy placed there (its inode, recorded at deploy), even if
     the mod's own copy was since replaced: a rebuild or reinstall writes a new file into the mod folder, and
-    that is the mod changing, not the game or a tool. A copy (not a link) is compared by size with the mod's
-    copy, as before: an edit made in place to a copy doesn't reach the mod's folder. Manifests from before
-    inodes were recorded compare with the mod's copy too."""
+    that is the mod changing, not the game or a tool. A copy (not a link) must still be the same file with the
+    size and time it had at deploy: an edit made in place to a copy doesn't reach the mod's folder, so an edited
+    copy is kept. Manifests from before that was recorded compare with the mod's copy, as before."""
     t = rec["target"]
     if rec["how"] == "link" and "ino" in rec:
         st = os.lstat(t)
         return (st.st_ino, st.st_dev) == (rec["ino"], rec["dev"])
+    if rec["how"] == "copy" and "size" in rec:
+        # the copy deploy made, as it made it: not compared with the mod's file, which may have been edited or
+        # removed since (audit, 2026-12-13: such a copy stayed in the game and became a "game file")
+        st = os.lstat(t)
+        return (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns) == (rec["ino"], rec["dev"], rec["size"], rec["mtime"])
     s = rec["source"]
     return os.path.exists(s) and (os.path.samefile(t, s) if rec["how"] == "link"
                                   else os.path.getsize(t) == os.path.getsize(s))
@@ -460,6 +465,8 @@ def deploy(game_dir, data_dir, mods_dir, enabled_mods, manifest_path, backup_dir
                 stats[how] += 1
                 st = os.lstat(dst)
                 rec = {"target": dst, "source": src, "mod": mod, "how": how, "ino": st.st_ino, "dev": st.st_dev}
+                if how == "copy":                 # what the copy looked like, to tell later whether it was edited
+                    rec.update(size=st.st_size, mtime=st.st_mtime_ns)
                 if entry is not None:
                     entry.update(rec)
                 else:

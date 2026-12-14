@@ -270,7 +270,17 @@ class Manager:
     backups = property(lambda s: os.path.join(s.dir, "backups", "overwritten"))
     overwrite_name = property(lambda s: f"{OVERWRITE} [{s.data['active']}]")
     overwrite_dir = property(lambda s: os.path.join(s.mods_dir, s.overwrite_name))
-    data_dir = property(lambda s: os.path.join(s.data["game_dir"], s.data["data_dir"]))
+    @property
+    def data_dir(self):
+        """The game's Data folder, whatever its case on disk (a "data" folder must not get a twin "Data")."""
+        g, name = self.data["game_dir"], self.data["data_dir"]
+        if not os.path.isdir(os.path.join(g, name)):
+            try:
+                name = next((d for d in os.listdir(g) if d.lower() == name.lower()
+                             and os.path.isdir(os.path.join(g, d))), name)
+            except OSError:
+                pass
+        return os.path.join(g, name)
     @property
     def plugins_txt(self):
         """The game's plugins.txt: the path set with `folm.py plugins-txt` if any, else the prefix's
@@ -1701,8 +1711,13 @@ class Manager:
             save_state()
 
         if self.setting("archive_invalidation"):
-            edit(custom if jip else game_ini, "Archive", self.ARCHIVE_KEYS)
-            done.append(f"archive invalidation ({'FalloutCustom.ini' if jip else 'Fallout.ini'})")
+            if jip or os.path.exists(game_ini):
+                edit(custom if jip else game_ini, "Archive", self.ARCHIVE_KEYS)
+                done.append(f"archive invalidation ({'FalloutCustom.ini' if jip else 'Fallout.ini'})")
+            else:
+                # no Fallout.ini yet (the game hasn't run in this prefix): one FOLM made would hold only these keys,
+                # and the game would then not write its full default one (audit, 2026-12-13)
+                done.append("archive invalidation waits: Fallout.ini isn't there until the game has run once")
         sub = self._profile_save_folder()
         if sub:
             os.makedirs(os.path.join(self.ini_dir(), "Saves", sub), exist_ok=True)

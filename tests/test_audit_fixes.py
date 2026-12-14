@@ -102,5 +102,85 @@ class NvfHome(Tmp):
         self.assertIn(".pdb", nvforever.DOCS)
 
 
+
+class CopiedFiles(Tmp):
+    """Mods on another drive are copied, not hard-linked. Undeploy must take those copies out even after the mod's
+    own file changed or the mod was removed (they used to stay, and the next deploy backed them up as game files)."""
+
+    def deploy_copies(self):
+        import errno
+        from unittest import mock
+        from folm_core import deploy
+        game = os.path.join(self.tmp, "game")
+        os.makedirs(os.path.join(game, "Data"))
+        self.src = self.write("mods/M/config/a.ini", "v=1")
+        man, bak = os.path.join(self.tmp, "deployed.json"), os.path.join(self.tmp, "bak")
+        with mock.patch("os.link", side_effect=OSError(errno.EXDEV, "cross-device")):
+            deploy.deploy(game, os.path.join(game, "Data"), os.path.join(self.tmp, "mods"), ["M"], man, bak,
+                          log=lambda *a: None)
+        self.target = os.path.join(game, "Data", "config", "a.ini")
+        self.assertTrue(os.path.isfile(self.target) and not os.path.samefile(self.target, self.src))
+        return lambda: deploy.undeploy(man, log=lambda *a: None)
+
+    def test_mod_file_edited_after_deploy(self):
+        undeploy = self.deploy_copies()
+        with open(self.src, "w") as fh:
+            fh.write("v=22")                                # the user edits the mod's INI: another size
+        undeploy()
+        self.assertFalse(os.path.exists(self.target))
+
+    def test_mod_removed_after_deploy(self):
+        undeploy = self.deploy_copies()
+        shutil.rmtree(os.path.join(self.tmp, "mods", "M"))
+        undeploy()
+        self.assertFalse(os.path.exists(self.target))
+
+    def test_copy_edited_in_the_game_is_kept(self):
+        undeploy = self.deploy_copies()
+        with open(self.target, "a") as fh:
+            fh.write("\nmine=1")                            # an edit made to the deployed copy: the user's work
+        undeploy()
+        self.assertTrue(os.path.exists(self.target))
+
+
+
+class GameFolders(Tmp):
+    def manager(self, data="Data"):
+        from unittest import mock
+        from folm_core.manager import Manager
+        env = mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp, "user"), "FOLM_OFFLINE": "1",
+                                           "XDG_DATA_HOME": os.path.join(self.tmp, "user", "share")})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("FOLM_HOME", None)
+        self.game = os.path.join(self.tmp, "steamapps", "common", "Fallout3")
+        self.write(f"steamapps/common/Fallout3/{data}/Fallout3.esm")
+        self.write("steamapps/common/Fallout3/Fallout3.exe")
+        m = Manager("wanderer")
+        return m
+
+    def test_lowercase_data_folder(self):
+        m = self.manager("data")
+        m.init(game_dir=self.game, prefix=os.path.join(self.tmp, "pfx"))
+        self.assertEqual(m.data_dir, os.path.join(self.game, "data"))
+
+    def test_relative_paths_are_made_full(self):
+        m = self.manager()
+        cwd = os.getcwd()
+        os.chdir(os.path.dirname(self.game))
+        try:
+            m.init(game_dir="Fallout3/", prefix="../pfx")
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(m.data["game_dir"], self.game)
+        self.assertEqual(m.data["prefix"], os.path.join(self.tmp, "steamapps", "pfx"))
+
+    def test_no_stub_fallout_ini(self):
+        m = self.manager()
+        m.init(game_dir=self.game, prefix=os.path.join(self.tmp, "pfx"))
+        m._game_settings_proton(True)
+        self.assertFalse(os.path.exists(os.path.join(m.ini_dir(), "Fallout.ini")))
+
+
 if __name__ == "__main__":
     unittest.main()
