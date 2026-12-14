@@ -2,6 +2,48 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## 1.4.1
+
+Fixes found by reports and a full review of FOLM after 1.4.0.
+
+### NVForever
+- **The Flatpak started NVForever without your mod list.** NVForever made an empty home of its own inside the
+  Flatpak's sandbox and started with the plain game. FOLM now tells NVForever where its home is every time it
+  starts it.
+- Mods ticked in NVForever's own launcher now load when ▶ Play starts the game directly too.
+- **A newer NVForever release unpacked next to the old one is used**, even when FOLM remembered the old folder.
+  FOLM also reads the version NVForever's own updater records, so a folder updated in place counts as the newer
+  release.
+- **An update that stopped part-way is noticed:** ▶ Play warns and says how to finish it.
+- **If NVForever stops right after ▶ Play, FOLM shows why** instead of saying it started. In the Flatpak, a FOLM
+  window left open across a graphics driver update can't start the game; FOLM now says to close and reopen it.
+
+### Lutris, Bottles and plain Wine
+- **plugins.txt and the game's INIs are found in any Wine prefix**, not only Steam's: FOLM finds the prefix from
+  a game folder inside it and the right user folder in it.
+- **Settings → Folders → Choose plugins.txt…** points FOLM at plugins.txt by hand for any other setup
+  (`folm.py plugins-txt FOLDER`, and `plugins-txt auto` to go back).
+- Deploy says so when the prefix's user folder isn't there yet.
+
+### Mods and deploy
+- A FOMOD installer can no longer write outside its mod's folder or copy files from outside its archive.
+- Mods on another drive (copied, not linked): files of a mod that changed or was removed now come out on undeploy.
+- Archives with "Error" in their name (such as Weapon Error Fix) install.
+- plugins.txt is written in the encoding the game reads, so plugins with accented names stay active.
+- FOLM no longer writes a stub Fallout.ini before the game has made its own.
+- A game with a lowercase `data` folder no longer gets a second `Data` folder.
+- Importing a New Vegas or Fallout 3 profile from Mod Organizer 2 keeps its plugins on.
+
+### The window
+- Closing FOLM during a deploy or install is refused until the job ends (it used to stop FOLM halfway).
+- F9, dropping a file or a download's Install can no longer start a second job on top of a running one.
+- Deploy and profile-switch output reaches the Log tab.
+- Optimize and Sort before setup offer setup instead of an error.
+- An error in a FOMOD dialog can no longer leave the install hanging.
+
+### Flatpak
+- Can see a Flatpak install of Steam (`~/.var/app/com.valvesoftware.Steam`).
+
 ## 1.4.0
 
 ### New
