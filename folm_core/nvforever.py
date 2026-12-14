@@ -99,10 +99,11 @@ def launcher_under(folder):
 
 
 def find_launcher(saved=None):
-    """The saved launcher if it's still there, else one found in the usual folders, else None."""
+    """The saved launcher if it's still there (or a newer release unpacked beside it), else one found in the usual
+    folders, else None. 2026-12-14: a saved 0.9.1 path kept winning after 0.9.2 was unpacked next to it."""
     p = launcher_in(saved)
     if p:
-        return p
+        return newer_beside(p) or p
     for folder in candidates():
         p = launcher_under(folder)
         if p:
@@ -114,6 +115,61 @@ def _version_key(name):
     """'NVForever-v0.10.2-x86_64…' sorts above 'NVForever-v0.9.1-…' (numbers compared as numbers)."""
     m = re.search(r"(\d+(?:\.\d+)+)", name)
     return tuple(int(x) for x in m.group(1).split(".")) if m else ()
+
+
+def release_dir(launcher):
+    """The release folder a launcher sits in (one up from bin/), or None."""
+    if not launcher:
+        return None
+    d = os.path.dirname(os.path.abspath(launcher))
+    return os.path.dirname(d) if os.path.basename(d) == "bin" else d
+
+
+def release_version(folder):
+    """A release folder's version: NVForever's own record (update/installed.json, kept by its updater, which
+    updates a folder in place without renaming it), else the version in the folder's name. () if neither."""
+    try:
+        with open(os.path.join(folder, "update", "installed.json"), encoding="utf-8") as fh:
+            v = json.load(fh).get("version", "")
+        key = _version_key(str(v))
+        if key:
+            return key
+    except (OSError, ValueError, AttributeError):
+        pass
+    return _version_key(os.path.basename(os.path.normpath(folder)))
+
+
+def newer_beside(launcher):
+    """The launcher of a newer release unpacked next to this launcher's release folder, or None."""
+    rel = release_dir(launcher)
+    if not rel:
+        return None
+    mine, parent = release_version(rel), os.path.dirname(rel)
+    if not mine:
+        return None
+    try:
+        names = [n for n in os.listdir(parent) if n.lower().startswith("nvforever")]
+    except OSError:
+        return None
+    best, best_v = None, mine
+    for n in names:
+        f = os.path.join(parent, n)
+        v = release_version(f)
+        if v > best_v:
+            p = launcher_in(f)
+            if p:
+                best, best_v = p, v
+    return best
+
+
+def staged_update(launcher):
+    """Files NVForever's updater left half-staged (`*.nvf-new`) in this launcher's release folder: an update
+    that stopped part-way (seen 2026-12-12: one staged binary cut short). [] when there are none."""
+    rel = release_dir(launcher)
+    try:
+        return sorted(n for n in os.listdir(rel) if n.endswith(".nvf-new")) if rel else []
+    except OSError:
+        return []
 
 
 # ------------------------------------------------------------ the plugin list

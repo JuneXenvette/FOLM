@@ -2882,6 +2882,12 @@ class Manager:
         if not self.nvforever_launcher():
             out.append(("error", "FOLM doesn't know where NVForever is: unpack a release (github.com/LootJunkieAzza/"
                                  "NVForever) and choose its folder (folm.py nvforever --set-path FOLDER)."))
+        staged = nvforever.staged_update(self.nvforever_launcher())
+        if staged:
+            out.append(("warn", f"NVForever's last update stopped part-way: {len(staged)} new file(s) are waiting in "
+                                f"{nvforever.release_dir(self.nvforever_launcher())} ({', '.join(staged[:3])}…). "
+                                "Open NVForever's own launcher and run its update again, or unpack the new release "
+                                "next to this one: FOLM uses the newest release it finds there."))
         gp = nvforever.game_path()
         if gp and os.path.normpath(gp) != os.path.normpath(self.data["game_dir"]):
             out.append(("error", f"NVForever is set to the game in {gp}, but this profile uses "
