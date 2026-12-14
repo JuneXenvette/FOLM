@@ -101,3 +101,17 @@ weapon	FalloutNV	15C881	WeapThermicLance	Thermic Lance	5500	soldiers carry it (2
 weapon	FalloutNV	14D2AC	WeapNVThrowingSpear	Throwing Spear	25	soldiers carry it (108)
 weapon	FalloutNV	0CD539	WeapNVTrailCarbine	Trail Carbine	3900	soldiers carry it (2)
 weapon	FalloutNV	07EA24	WeapNVVarmintRifle	Varmint Rifle	75	soldiers carry it (24)
+ammo	FalloutNV	07EA27	Ammo22LR	.22LR Round	1	for Silenced .22 SMG
+ammo	FalloutNV	06B53C	Ammo308	.308 Round	4	for Hunting Rifle, Paciencia (GRA), Sniper Rifle, This Machine
+ammo	FalloutNV	08ED02	Ammo357Magnum	.357 Magnum Round	2	for .357 Magnum Revolver, Cowboy Repeater, La Longue Carabine, Lucky
+ammo	FalloutNV	02937E	Ammo44magnum	.44 Magnum Round	3	for .44 Magnum, .44 Magnum Revolver, Mysterious Magnum, Trail Carbine
+ammo	FalloutNV	121133	Ammo4570	.45-70 Gov't	4	for Brush Gun, Hunting Revolver (GRA)
+ammo	FalloutNV	08ECFF	Ammo50MG	.50 MG	6	for Anti-Materiel Rifle (GRA)
+ammo	FalloutNV	004241	Ammo10mm	10mm Round	2	for 10mm Pistol, 10mm Submachine Gun
+ammo	FalloutNV	08ECF5	Ammo12Ga	12 Gauge Round	2	for Big Boomer, Hunting Shotgun, Riot Shotgun, Sawed-Off Shotgun
+ammo	FalloutNV	1429CF	Ammo127mm	12.7mm Round	3	for 12.7mm Pistol, 12.7mm Submachine Gun (GRA), Survivalist's Rifle
+ammo	FalloutNV	0E86F2	Ammo20Ga	20 Gauge Round	1	for Caravan Shotgun, Lever-Action Shotgun, Single Shotgun
+ammo	FalloutNV	07EA26	Ammo40mmGrenade	40mm Grenade	12	for Grenade Rifle, Thump-Thump
+ammo	FalloutNV	004240	Ammo556mm	5.56mm Round	2	for All-American, Light Machine Gun, Marksman Carbine, Service Rifle, Varmint Rifle
+ammo	FalloutNV	06B53D	Ammo5mm	5mm Round	1	for Assault Carbine (GRA), Minigun
+ammo	FalloutNV	08ED03	Ammo9mm	9mm Round	1	for 9mm Pistol, 9mm Submachine Gun

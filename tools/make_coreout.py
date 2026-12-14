@@ -1307,15 +1307,24 @@ def stock_gek(tsv):
     items = []
     for line in open(path):
         f = line.rstrip("\n").split("\t")
-        if len(f) >= 3 and not line.startswith(("#", "section")):
-            items.append((f[1] + ".esm", f[2], f[4]))
+        if len(f) >= 6 and not line.startswith(("#", "section")):
+            v = int(f[5] or 0)
+            count = (100 if v <= 2 else 50 if v <= 6 else 10) if f[0] == "ammo" else 0      # 0: by weapon type
+            items.append((f[1] + ".esm", f[2], f[4], count))
     out = [f"""; The weekly stock of a faction store, from docs/mods/{tsv} ({len(items)} items): one of each, grenades and mines
-; {STORE_THROWN}. Items from a DLC that isn't loaded are skipped.
+; {STORE_THROWN}, ammo for the guns it sells (100 cheap rounds, 50 mid-price, 10 heavy). Items from a DLC that isn't
+; loaded are skipped.
 ref rBox
 ref rI
 
 Begin Function {{rBox}}"""]
-    for mod, fid, name in items:
+    for mod, fid, name, count in items:
+        if count:
+            out.append(f"""    let rI := GetFormFromMod "{mod}" "{fid}"      ; {name}
+    if eval (IsFormValid rI)
+        rBox.AddItem rI {count} 1
+    endif""")
+            continue
         out.append(f"""    let rI := GetFormFromMod "{mod}" "{fid}"      ; {name}
     if eval (IsFormValid rI)
         if eval (GetWeaponType rI) >= 10

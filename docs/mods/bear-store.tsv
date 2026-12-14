@@ -121,3 +121,20 @@ weapon	FalloutNV	0289C3	WeapSwitchBlade	Switchblade	35	soldiers carry it (31)
 weapon	FalloutNV	004328	WeapTireIron	Tire Iron	40	soldiers carry it (31)
 weapon	FalloutNV	0CD539	WeapNVTrailCarbine	Trail Carbine	3900	soldiers carry it (27)
 weapon	FalloutNV	07EA24	WeapNVVarmintRifle	Varmint Rifle	75	soldiers carry it (10)
+ammo	FalloutNV	06B53C	Ammo308	.308 Round	4	for Gobi Campaign Scout Rifle, Hunting Rifle, Paciencia (GRA), Sniper Rifle, This Machine
+ammo	FalloutNV	08ED02	Ammo357Magnum	.357 Magnum Round	2	for .357 Magnum Revolver, Cowboy Repeater, La Longue Carabine, Lucky
+ammo	FalloutNV	02937E	Ammo44magnum	.44 Magnum Round	3	for .44 Magnum, Mysterious Magnum, Trail Carbine
+ammo	FalloutNV	121133	Ammo4570	.45-70 Gov't	4	for Brush Gun, Hunting Revolver (GRA), Ranger Sequoia
+ammo	FalloutNV	08ECFF	Ammo50MG	.50 MG	6	for Anti-Materiel Rifle (GRA)
+ammo	FalloutNV	004241	Ammo10mm	10mm Round	2	for 10mm Pistol, 10mm Submachine Gun
+ammo	FalloutNV	08ECF5	Ammo12Ga	12 Gauge Round	2	for Big Boomer, Hunting Shotgun, Riot Shotgun
+ammo	FalloutNV	1429CF	Ammo127mm	12.7mm Round	3	for 12.7mm Pistol, Survivalist's Rifle
+ammo	FalloutNV	0E86F2	Ammo20Ga	20 Gauge Round	1	for Caravan Shotgun, Single Shotgun
+ammo	FalloutNV	07EA26	Ammo40mmGrenade	40mm Grenade	12	for Great Bear Grenade Rifle, Thump-Thump
+ammo	FalloutNV	004240	Ammo556mm	5.56mm Round	2	for All-American, Light Machine Gun, Marksman Carbine, Service Rifle, Varmint Rifle
+ammo	FalloutNV	06B53D	Ammo5mm	5mm Round	1	for Assault Carbine (GRA), Minigun
+ammo	FalloutNV	08ED03	Ammo9mm	9mm Round	1	for 9mm Pistol, 9mm Submachine Gun
+ammo	FalloutNV	06B53E	AmmoElectronChargePack	Electron Charge Pack	1	for Gatling Laser
+ammo	FalloutNV	029371	AmmoFlamerFuel	Flamer Fuel	1	for Heavy Incinerator
+ammo	FalloutNV	004485	AmmoMicroFusionCell	Microfusion Cell	3	for Plasma Caster
+ammo	FalloutNV	029383	AmmoMissile	Missile	50	for Missile Launcher

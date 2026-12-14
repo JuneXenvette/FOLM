@@ -64,7 +64,7 @@ def load(folder):
         if not os.path.exists(p):
             continue
         ms = read_masters(p) + [f]
-        for r in scan(p, types=(b"ARMO", b"WEAP", b"LVLI", b"NPC_")):
+        for r in scan(p, types=(b"ARMO", b"WEAP", b"LVLI", b"NPC_", b"AMMO", b"FLST")):
             subs = {}
             for s in r.subrecords:
                 subs.setdefault(s.type, []).append(s.data)
@@ -135,8 +135,35 @@ def side_list(recs, side):
             note.append(f"soldiers carry it ({gear[k]})")
         value = struct.unpack_from("<i", s.get(b"DATA", [b"\0" * 4])[0], 0)[0]
         rows.append((sec, k[0][:-4], f"{k[1]:06X}", e, text(s, b"FULL"), value, "; ".join(note)))
-    rows.sort(key=lambda r: ({"unique": 0, "armor": 1, "weapon": 2}[r[0]], r[4], r[2]))
+    rows += ammo_rows(recs, rows)
+    rows.sort(key=lambda r: ({"unique": 0, "armor": 1, "weapon": 2, "ammo": 3}[r[0]], r[4], r[2]))
     return rows
+
+
+def ammo_rows(recs, rows):
+    """The standard ammo of every gun on the list (user, 2026-12-13: ammo, but only for the weapons it sells). A
+    weapon's ammo (NAM0) is an ammo record or a form list of the calibre's kinds: its first entry is the standard
+    kind (9mm Round, not JHP or +P)."""
+    fid_key = lambda ms, fid: (ms[min(fid >> 24, len(ms) - 1)], fid & 0xFFFFFF)
+    used = {}
+    for sec, plugin, fid, e, name, value, note in rows:
+        key = (plugin + ".esm", int(fid, 16))
+        t, s, ms = recs[key]
+        if t != b"WEAP" or not s.get(b"NAM0"):
+            continue
+        ammo = fid_key(ms, struct.unpack("<I", s[b"NAM0"][0])[0])
+        if ammo in recs and recs[ammo][0] == b"FLST":
+            lnam = recs[ammo][1].get(b"LNAM", [])
+            ammo = fid_key(recs[ammo][2], struct.unpack("<I", lnam[0])[0]) if lnam else None
+        if ammo in recs and recs[ammo][0] == b"AMMO" and text(recs[ammo][1], b"FULL"):
+            used.setdefault(ammo, []).append(name)
+    out = []
+    for k, guns in sorted(used.items()):
+        s = recs[k][1]
+        value = struct.unpack_from("<i", s[b"DATA"][0], 8)[0] if len(s[b"DATA"][0]) >= 12 else 0
+        out.append(("ammo", k[0][:-4], f"{k[1]:06X}", text(s, b"EDID"), text(s, b"FULL"), value,
+                    "for " + ", ".join(sorted(set(guns)))))
+    return out
 
 
 def main():

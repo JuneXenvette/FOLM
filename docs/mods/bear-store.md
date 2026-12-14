@@ -45,7 +45,7 @@ perk later upgrades the same store to 75% off with free repairs. A passed check 
 - **Lists:** `tools/make_store_lists.py` writes `bear-store.tsv` (NCR, 121 items) and `legion-store.tsv` (Legion,
   101 items) from the TTW masters. Rerun it when the rules change; `make_coreout.py` turns each list into a stock
   script (`BearStock.gek`, `BullStock.gek`): one of each item, 10 of each grenade/mine, DLC items skipped when that
-  DLC isn't loaded. No ammo is stocked.
+  DLC isn't loaded. Ammo: the standard kind for every gun on the list (100 cheap rounds, 50 mid-price, 10 heavy such as missiles), user 2026-12-13.
 - **Stock boxes:** neither NPC has a merchant container, so CoreOut.esp has its own interior cell (`COStoreCell`)
   with two persistent boxes (`COBearStockRef`, `COBullStockRef`).
 - **Access:** globals `COBearOK` / `COBullOK`: 0 none, 1 Speech 100 (full price), 2 the faction perk (`Ranks.gek`:
