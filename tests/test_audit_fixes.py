@@ -53,5 +53,33 @@ class FomodPaths(Tmp):
         self.assertFalse(os.path.exists(os.path.join(dest, "secret.txt")))
 
 
+
+class ArchiveErrors(unittest.TestCase):
+    def test_error_in_the_name_is_not_a_failure(self):
+        from unittest import mock
+        from folm_core import archive
+        out = "Extracting archive: /d/Weapon Error Fix-123.7z\nEverything is Ok\n"
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=out, stderr="")):
+            self.assertTrue(archive._run(["7z"])[0])
+        bad = "ERROR: Data Error : x.esp\n"
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=2, stdout=bad, stderr="")):
+            self.assertFalse(archive._run(["7z"])[0])
+
+
+
+class Mo2Plugins(Tmp):
+    def test_new_vegas_style_lists_only_active_plugins(self):
+        from folm_core import mo2import
+        self.write("p/plugins.txt", "FalloutNV.esm\r\nMyMod.esp\r\n")
+        self.write("p/loadorder.txt", "FalloutNV.esm\r\nOffMod.esp\r\nMyMod.esp\r\n")
+        self.assertEqual(mo2import._plugins(os.path.join(self.tmp, "p")),
+                         (["FalloutNV.esm", "MyMod.esp"], ["OffMod.esp"]))
+
+    def test_star_style(self):
+        from folm_core import mo2import
+        self.write("p/plugins.txt", "*A.esp\nB.esp\n")
+        self.assertEqual(mo2import._plugins(os.path.join(self.tmp, "p")), (["A.esp"], ["B.esp"]))
+
+
 if __name__ == "__main__":
     unittest.main()

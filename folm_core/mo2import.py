@@ -118,19 +118,26 @@ def _meta_note(folder):
     return ", ".join(bits)
 
 
-def _plugins(profile_dir):
-    """(on, off) plugin names from MO2's plugins.txt ('*Name.esp' on; a bare name off)."""
-    on, off = [], []
+def _read_list(path):
     try:
-        with open(os.path.join(profile_dir, "plugins.txt"), encoding="utf-8-sig", errors="replace") as fh:
-            for line in fh:
-                l = line.strip()
-                if not l or l.startswith("#"):
-                    continue
-                (on if l.startswith("*") else off).append(l.lstrip("*"))
+        with open(path, encoding="utf-8-sig", errors="replace") as fh:
+            return [l.strip() for l in fh if l.strip() and not l.strip().startswith("#")]
     except OSError:
-        pass
-    return on, off
+        return []
+
+
+def _plugins(profile_dir):
+    """(on, off) plugin names from an MO2 profile. Skyrim SE/Fallout 4 style: plugins.txt lists every plugin,
+    '*Name.esp' on and a bare name off. New Vegas/Fallout 3 style (no '*' anywhere): plugins.txt lists only the
+    active plugins, and loadorder.txt holds the full order, so what's only in loadorder.txt is off (audit,
+    2026-12-13: every plugin was imported as off)."""
+    lines = _read_list(os.path.join(profile_dir, "plugins.txt"))
+    if any(l.startswith("*") for l in lines):
+        on = [l[1:] for l in lines if l.startswith("*")]
+        return on, [l for l in lines if not l.startswith("*")]
+    on_lower = {l.lower() for l in lines}
+    off = [l for l in _read_list(os.path.join(profile_dir, "loadorder.txt")) if l.lower() not in on_lower]
+    return lines, off
 
 
 def scan(instance, profile):

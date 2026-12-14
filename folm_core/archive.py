@@ -34,7 +34,10 @@ def seven_zip():
 def _run(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
     msg = (r.stderr + r.stdout)
-    ok = r.returncode == 0 and "Unsupported Method" not in msg and "ERROR" not in msg.upper().split("ERRORS:")[0]
+    # 7-Zip's own error lines start with "ERROR"; the rest of its output names the archive, and a mod called
+    # "Weapon Error Fix" must not count as a failure (audit, 2026-12-13)
+    errors = [ln for ln in msg.splitlines() if ln.strip().upper().startswith("ERROR")]
+    ok = r.returncode == 0 and "Unsupported Method" not in msg and not errors
     return ok, msg
 
 

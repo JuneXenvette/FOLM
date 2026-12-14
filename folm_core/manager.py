@@ -324,6 +324,10 @@ class Manager:
     # ------------------------------------------------------------ setup
     def init(self, game_dir=None, prefix=None):
         g = game_info(self.game)
+        # full, clean paths: a relative one would point somewhere else from another folder, and a trailing slash
+        # broke the proxy-DLL check (audit, 2026-12-13)
+        game_dir = os.path.normpath(os.path.abspath(os.path.expanduser(game_dir))) if game_dir else None
+        prefix = os.path.normpath(os.path.abspath(os.path.expanduser(prefix))) if prefix else None
         lib = None
         if not game_dir:
             for lib in steam_libraries():

@@ -59,7 +59,8 @@ def cmd_init(a, m):
     print(f"{m.edition} ready (profile {m.active!r})\n  game:   {r['game_dir']}\n"
           f"  prefix: {r['prefix']}\n  mods:   {m.mods_dir}")
     if not r["prefix_exists"]:
-        print("  ! Proton prefix not found yet: launch the game once through Steam.")
+        print("  ! The game's Wine prefix isn't there yet: start the game once (Steam), or give its prefix with --prefix"
+              " (Lutris, Bottles, Wine).")
 
 
 def terminal_chooser(step, group):

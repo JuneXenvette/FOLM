@@ -78,7 +78,7 @@ def apply(data_dir, plugins_txt, preferred, disabled, edition, state_path, log=p
         state["plugins_txt_backup"] = bak
     dis = {d.lower() for d in disabled}
     active = [n for n in order if n.lower() not in dis]
-    with open(plugins_txt, "w", newline="\r\n") as fh:
+    with open(plugins_txt, "w", newline="\r\n", encoding="cp1252", errors="replace") as fh:   # the game reads ANSI
         fh.write("\n".join(active) + "\n")
 
     with open(state_path, "w") as fh:
