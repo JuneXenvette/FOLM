@@ -1,0 +1,103 @@
+# Dale Barton, Legion (Wrath of the Bull)'s store. Made by tools/make_store_lists.py from the TTW masters (user 2026-12-11: everything of the side incl. NPC gear, Lonesome Road and cut content; quest items out).
+section	plugin	id	editor id	name	value	note
+unique	FalloutNV	050F92	MysteriousStranger44Magnum	.44 Magnum	0	extra unique: both stores
+unique	FalloutNV	106FEB	WeapNVMarksmanCarbineUnique	All-American	5900	grey: both stores
+unique	FalloutNV	1673CD	WeapShotgunSawedOffUnique	Big Boomer	2500	extra unique: both stores
+unique	LonesomeRoad	009255	NVDLC04ArmorDusterNCR	Courier Duster	1700	grey: both stores
+unique	FalloutNV	13F3A3	DamWarEnclaveOfficer	DamWar Enclave Officer	8	cut/unused content; extra unique: both stores
+unique	FalloutNV	13F3A6	DamWarEnclaveScientist	DamWar Enclave Scientist	8	cut/unused content; extra unique: both stores
+unique	FalloutNV	13F3A9	DamWarGreatKhan	DamWar Great Khan	100	cut/unused content; extra unique: both stores
+unique	LonesomeRoad	00885B	NVDLC04ArmorRiotGearUnique	Elite Riot Gear	12500	grey: both stores
+unique	LonesomeRoad	00885A	NVDLC04HelmetRiotGearUnique	Elite Riot Gear Helmet	1500	grey: both stores
+unique	FalloutNV	0F56F5	WeapNVCowboyRepeaterUnique	La Longue Carabine	1500	extra unique: both stores
+unique	FalloutNV	0E2C86	WeapNV357RevolverUnique	Lucky	1500	extra unique: both stores
+unique	FalloutNV	127C6C	WeapNV44RevolverUnique	Mysterious Magnum	3200	extra unique: both stores
+unique	FalloutNV	06B467	OutfitMysteriousStrangerHat	Mysterious Stranger Hat	30	extra unique: both stores
+unique	FalloutNV	06696D	OutfitMysteriousStranger	Mysterious Stranger Outfit	40	extra unique: both stores
+unique	LonesomeRoad	0076E0	NVDLC04WeapFlagpole	Old Glory	2500	extra unique: both stores
+unique	GunRunnersArsenal	00080C	NVDLC05WeapHuntingRifleUnique	Paciencia (GRA)	12000	extra unique: both stores
+unique	HonestHearts	00DD79	NVDLC02WeapServiceRifleUnique	Survivalist's Rifle	5400	grey: both stores
+unique	FalloutNV	0F062B	WeapNVBattleRifleUnique	This Machine	2800	grey: both stores
+unique	FalloutNV	1429E2	WeapNVGrenadeRifleUnique	Thump-Thump	800	grey: both stores
+armor	LonesomeRoad	00C716	NVDLC04ArmorLegateCustom	Armor of the 87th Tribe	6500	soldiers carry it (1)
+armor	FalloutNV	13BF53	ArmorNVCaesar	Caesar's Armor	1500	soldiers carry it (2)
+armor	LonesomeRoad	009254	NVDLC04ArmorDusterLegion	Courier Duster	1700	
+armor	FalloutNV	13F3A5	DamWarCenturion	DamWar Centurion	800	cut/unused content; soldiers carry it (19)
+armor	FalloutNV	13F3AE	DamWarFaceMask	DamWar Face Mask	5	cut/unused content; soldiers carry it (42)
+armor	FalloutNV	13F3A4	DamWarLegion	DamWar Legion	800	cut/unused content; soldiers carry it (24)
+armor	FalloutNV	13F3AD	DamWarLegionHelm	DamWar Legion Helmet	50	cut/unused content; soldiers carry it (24)
+armor	FalloutNV	0EE482	HelmetNVCLExplorer	Explorer Hood	15	soldiers carry it (9)
+armor	FalloutNV	13E25A	HelmetNVLegate	Legate Helmet	250	soldiers carry it (2)
+armor	FalloutNV	1649DD	ArmorLegate	Legate's Armor	250	soldiers carry it (1)
+armor	FalloutNV	0EE481	ArmorNVCLCenturion	Legion Centurion Armor	800	soldiers carry it (14)
+armor	FalloutNV	0EE47B	ArmorNVCLExplorer	Legion Explorer Armor	120	soldiers carry it (9)
+armor	FalloutNV	0EE480	ArmorNVCLPraetorian	Legion Praetorian Armor	300	soldiers carry it (14)
+armor	FalloutNV	0EE47D	ArmorNVCLPrime	Legion Prime Armor	220	soldiers carry it (18)
+armor	FalloutNV	0EE47C	ArmorNVCLRecruit	Legion Recruit Armor	200	soldiers carry it (60)
+armor	FalloutNV	0EE47E	ArmorNVCLVeteran	Legion Veteran Armor	300	soldiers carry it (57)
+armor	FalloutNV	0EE47F	ArmorNVCLVexillarius	Legion Vexillarius Armor	600	soldiers carry it (6)
+armor	LonesomeRoad	0092EA	NVDLC04HelmetLegateHelm	Marked Beast Tribal Helmet	250	
+armor	FalloutNV	03307F	ArmorMetal	Metal Armor	1100	soldiers carry it (1)
+armor	FalloutNV	033080	ArmorMetalHelmet	Metal Helmet	200	soldiers carry it (1)
+armor	FalloutNV	0EE488	HelmetNVCLPrimeDecanus	Prime Decanus Helmet	110	soldiers carry it (8)
+armor	FalloutNV	0EE487	HelmetNVCLPrime	Prime Helmet	80	soldiers carry it (10)
+armor	FalloutNV	0EE486	HelmetNVCLRecruitDecanus	Recruit Decanus Helmet	90	soldiers carry it (7)
+armor	FalloutNV	0EE485	HelmetNVCLRecruit	Recruit Helmet	70	soldiers carry it (53)
+armor	FalloutNV	0EE48A	HelmetNVCLVeteranDecanus	Veteran Decanus Helmet	150	soldiers carry it (8)
+armor	FalloutNV	0EE489	HelmetNVCLVeteran	Veteran Helmet	100	soldiers carry it (40)
+armor	FalloutNV	0EE484	HelmetNVCLVexillarius	Vexillarius Helmet	250	soldiers carry it (6)
+weapon	FalloutNV	08F216	WeapNV357Revolver	.357 Magnum Revolver	110	soldiers carry it (40)
+weapon	FalloutNV	08F215	WeapNV44Revolver	.44 Magnum Revolver	2500	soldiers carry it (26)
+weapon	FalloutNV	00434F	Weap10mmPistol	10mm Pistol	750	soldiers carry it (42)
+weapon	FalloutNV	004321	Weap10mmSubmachineGun	10mm Submachine Gun	2375	soldiers carry it (10)
+weapon	FalloutNV	08F213	WeapNV127mmPistol	12.7mm Pistol	4000	soldiers carry it (4)
+weapon	FalloutNV	1429D1	WeapNV127mmSubmachineGun	12.7mm Submachine Gun (GRA)	5100	soldiers carry it (4)
+weapon	FalloutNV	0E3778	WeapNV9mmPistol	9mm Pistol	100	soldiers carry it (25)
+weapon	FalloutNV	08F217	WeapNV9mmSubmachineGun	9mm Submachine Gun	850	soldiers carry it (2)
+weapon	FalloutNV	08F21C	WeapNVAntiMaterielRifle	Anti-Materiel Rifle (GRA)	5600	soldiers carry it (2)
+weapon	FalloutNV	08F21E	WeapNVAssaultCarbine	Assault Carbine (GRA)	3950	soldiers carry it (1)
+weapon	FalloutNV	15BA03	WeapNVBallisticFist	Ballistic Fist	7800	soldiers carry it (13)
+weapon	FalloutNV	13E4DE	WeapNVLegateSword	Blade of the East	45	soldiers carry it (2)
+weapon	LonesomeRoad	0046C7	NVDLC04WeapBowieKnife	Bowie Knife	1000	soldiers carry it (1)
+weapon	FalloutNV	121148	WeapNVBrushGun	Brush Gun	4900	soldiers carry it (3)
+weapon	FalloutNV	1221C1	WeapNVC4PlasticExplosive	C-4 Plastic Explosive	1000	soldiers carry it (2)
+weapon	FalloutNV	0CD53A	WeapNVCaravanShotgun	Caravan Shotgun	675	soldiers carry it (22)
+weapon	FalloutNV	15FE44	WeapNVChainsaw	Chainsaw (GRA)	2800	soldiers carry it (18)
+weapon	FalloutNV	004326	WeapKnifeCombat	Combat Knife	500	soldiers carry it (24)
+weapon	FalloutNV	08F21A	WeapNVCowboyRepeater	Cowboy Repeater	800	soldiers carry it (45)
+weapon	FalloutNV	155E66	WeapNVDisplacerGlove	Displacer Glove	3500	soldiers carry it (1)
+weapon	FalloutNV	0BA0F3	WeapNVDynamite	Dynamite	25	soldiers carry it (22)
+weapon	FalloutNV	11A8B9	WeapNVFireaxe	Fire Axe	2500	soldiers carry it (24)
+weapon	FalloutNV	004330	WeapGrenadeFrag	Frag Grenade	150	soldiers carry it (24)
+weapon	FalloutNV	00433C	WeapMineFrag	Frag Mine	75	soldiers carry it (22)
+weapon	FalloutNV	0FF576	WeapNVGrenadeRifle	Grenade Rifle	300	soldiers carry it (18)
+weapon	FalloutNV	08F214	WeapNVHuntingRevolver	Hunting Revolver (GRA)	3500	soldiers carry it (1)
+weapon	FalloutNV	004333	WeapHuntingRifle	Hunting Rifle	2200	soldiers carry it (51)
+weapon	FalloutNV	08ED0B	WeapNVHuntingShotgun	Hunting Shotgun	3800	soldiers carry it (28)
+weapon	FalloutNV	14DDDE	WeapNVGrenadeIncendiary	Incendiary Grenade	200	soldiers carry it (2)
+weapon	FalloutNV	08ED0C	WeapNVLeverActionShotgun	Lever-Action Shotgun	2000	soldiers carry it (27)
+weapon	FalloutNV	0906DF	WeapNVLightMachineGun	Light Machine Gun	5200	soldiers carry it (1)
+weapon	FalloutNV	109A0C	WeapNVLongFuseDynamite	Long Fuse Dynamite	25	soldiers carry it (2)
+weapon	FalloutNV	0CE569	WeapNVMachete	Machete	50	soldiers carry it (117)
+weapon	FalloutNV	106FEA	WeapNVMarksmanCarbine	Marksman Carbine	5200	soldiers carry it (35)
+weapon	FalloutNV	00433F	WeapMinigun	Minigun	5500	soldiers carry it (1)
+weapon	FalloutNV	004332	WeapGrenadePlasma	Plasma Grenade	300	soldiers carry it (10)
+weapon	FalloutNV	00433D	WeapMinePlasma	Plasma Mine	300	soldiers carry it (2)
+weapon	FalloutNV	004345	WeapPoliceBaton	Police Baton	70	soldiers carry it (3)
+weapon	FalloutNV	004347	WeapPowerFist	Power Fist (GRA)	800	soldiers carry it (22)
+weapon	FalloutNV	004331	WeapGrenadePulse	Pulse Grenade	40	soldiers carry it (10)
+weapon	FalloutNV	00433E	WeapMinePulse	Pulse Mine	40	soldiers carry it (2)
+weapon	FalloutNV	08ED0A	WeapNVRiotShotgun	Riot Shotgun	5500	soldiers carry it (1)
+weapon	FalloutNV	004349	WeapRipper	Ripper (GRA)	1200	soldiers carry it (1)
+weapon	FalloutNV	00434C	WeapShotgunSawedOff	Sawed-Off Shotgun	1950	soldiers carry it (10)
+weapon	FalloutNV	0E9C3B	WeapNVServiceRifle	Service Rifle	540	soldiers carry it (1)
+weapon	FalloutNV	00434E	WeapShishkebab	Shishkebab	2500	soldiers carry it (2)
+weapon	FalloutNV	08F218	WeapNVSilenced22SMG	Silenced .22 SMG	1850	soldiers carry it (7)
+weapon	FalloutNV	0E393B	WeapNVSingleShotgun	Single Shotgun	175	soldiers carry it (44)
+weapon	FalloutNV	004351	WeapSledgehammer	Sledgehammer	130	soldiers carry it (21)
+weapon	FalloutNV	004353	WeapSniperRifle	Sniper Rifle	4100	soldiers carry it (4)
+weapon	FalloutNV	004352	WeapSuperSledge	Super Sledge	5800	soldiers carry it (21)
+weapon	FalloutNV	15C881	WeapThermicLance	Thermic Lance	5500	soldiers carry it (21)
+weapon	FalloutNV	14D2AC	WeapNVThrowingSpear	Throwing Spear	25	soldiers carry it (108)
+weapon	FalloutNV	0CD539	WeapNVTrailCarbine	Trail Carbine	3900	soldiers carry it (2)
+weapon	FalloutNV	07EA24	WeapNVVarmintRifle	Varmint Rifle	75	soldiers carry it (24)
