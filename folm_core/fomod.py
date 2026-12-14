@@ -13,6 +13,8 @@ unattended reinstalls (replaying saved choices).
 """
 
 import os
+import re
+import posixpath
 import shutil
 import xml.etree.ElementTree as ET
 
@@ -248,6 +250,20 @@ def run(module_root, chooser, ctx=None, log=lambda *a: None):
     return entries, choices, info
 
 
+def _safe_rel(path):
+    """A destination inside the mod, as a clean relative path ("" is the mod's top), or None when it would
+    leave the mod's folder (".." or an absolute path, a FOMOD written by mistake or on purpose)."""
+    p = path.replace("\\", "/").strip()
+    if re.match(r"^[A-Za-z]:", p):
+        return None
+    p = posixpath.normpath(p.strip("/")) if p.strip("/") else ""
+    if p in (".", ""):
+        return ""
+    if p == ".." or p.startswith("../"):
+        return None
+    return p
+
+
 def install_files(module_root, entries, dest, log=lambda *a: None):
     """Copy the chosen entries into dest. Higher priority wins; equal priority: later wins."""
     plan = {}                                   # dest lower -> (priority, seq, src, dest_rel)
@@ -257,7 +273,14 @@ def install_files(module_root, entries, dest, log=lambda *a: None):
         if src is None:
             missing.append(e["source"])
             continue
-        drel = e["destination"].replace("\\", "/").strip("/")
+        root = os.path.realpath(module_root)
+        if os.path.commonpath([root, os.path.realpath(src)]) != root:
+            log(f"  ! the installer points outside its archive ('{e['source']}'): skipped")
+            continue
+        drel = _safe_rel(e["destination"])
+        if drel is None:
+            log(f"  ! the installer puts a file outside the mod ('{e['destination']}'): skipped")
+            continue
         if e["kind"] == "file" or os.path.isfile(src):
             items = [(src, drel or os.path.basename(src))]
         else:
@@ -267,6 +290,8 @@ def install_files(module_root, entries, dest, log=lambda *a: None):
                     rel = os.path.relpath(os.path.join(dp, f), src).replace(os.sep, "/")
                     items.append((os.path.join(dp, f), f"{drel}/{rel}".strip("/")))
         for s, d in items:
+            if _safe_rel(d) is None:
+                continue
             key = d.lower()
             old = plan.get(key)
             if old is None or (e["priority"], seq) >= (old[0], old[1]):
