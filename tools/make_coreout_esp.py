@@ -310,7 +310,7 @@ def nvf_perks(quest_xp, skill_mult):
 
 def build(nv_path, ttw_path, dst):
     need = {PROMPT, MAGAZINE, *RACES, *(m[2] for m in NEW_MGEF), *EGG_SOURCES, NASH_NEWS, VENDOR_CHET, GS_CHET,
-            *LEVEL_UP_SOUNDS, GIBSON}
+            *LEVEL_UP_SOUNDS, GIBSON, DALE}
     src = {r.form_id: r for r in scan(nv_path, ids=need)}
     if ttw_path:
         ttw_masters = read_masters(ttw_path)
@@ -401,7 +401,7 @@ def build(nv_path, ttw_path, dst):
     perk = [r for r in perk if r.type != b"ALCH"]
     book = perk_book(src[MAGAZINE])
     books = [book, point_book(src[MAGAZINE])]
-    npcs, repair_dial = [repairer(src[GIBSON])], []
+    npcs, repair_dial = [repairer(src[GIBSON]), repair_service(src[DALE])], []
     if TEST_STOCK:
         cont = cont + [chet_test_stock(src[VENDOR_CHET])]
         chet, chet_dial = chet_repairs(src[GS_CHET])
@@ -1161,7 +1161,7 @@ def camel_pass(win, built):
             new.append(c)
     n = sum(1 for r in built if any(x.type == b"CTDA" and struct.unpack_from("<I", x.data, 12)[0] == ID["COCamelRank"]
                                     for x in r.subrecords)) + len(new)
-    assert n >= 10, f"Camel: only {n} drinks"
+    assert n >= (9 if NV_ONLY else 10), f"Camel: only {n} drinks"     # NV-only: 9 (audit, 2026-12-13)
     print(f"Camel of the Wastes: {n} drinks get per-rank effects")
     return new
 
@@ -1508,6 +1508,20 @@ def repairer(npc):
     return c
 
 
+def repair_service(npc):
+    """The NPC's record with the Repair service on and nothing else changed (his skill stays his own): Dale
+    Barton's repair line (faction stores). Wrath of the Bull raises his Repair to 100 by script."""
+    c, subs = copy(npc)
+    for i, s in enumerate(subs):
+        if s.type == b"AIDT":
+            d = bytearray(s.data)
+            struct.pack_into("<I", d, 8, struct.unpack_from("<I", d, 8)[0] | SERVICE_REPAIR)
+            subs[i] = Subrecord(s.type, bytes(d))
+    c.raw = build_subrecords(subs)
+    c._subs = None
+    return c
+
+
 def chet_repairs(npc):
     return npc_repairs(npc, "COChetRepair", "COChetRepairInfo", GS_DIALOGUE, REPAIR_REPLY)
 
@@ -1536,9 +1550,10 @@ def npc_repairs(npc, topic_name, info_name, quest, reply):
 
 
 # ---- The faction stores (docs/mods/bear-store.md; user, 2026-12-11/13) ----
-# Major Knight (NCR, Triumph of the Bear) and Dale Barton (Legion, Wrath of the Bull) have no merchant container of
-# their own, so each store is a stock box in CoreOut's own interior cell; Store.gek makes it the vendor's merchant
-# container, restocks it weekly and opens the trade (75% off with the perk, full price after the Speech 100 check).
+# Major Knight (NCR, Triumph of the Bear) has no merchant container; Dale Barton (Legion, Wrath of the Bull) has his
+# own on his placed reference (his everyday trade). Each store is a stock box in CoreOut's own interior cell:
+# Store.gek makes it the vendor's merchant container for the store's trade only (StoreClose.gek gives Dale his own
+# back), restocks it weekly and opens the trade (75% off with the perk, full price after the Speech 100 check).
 KNIGHT, DALE = 0x13D6A4, 0x11FBC3                 # vMOMajorKnight, FortDaleBarton (base NPCs)
 KNIGHT_QUEST, DALE_QUEST = 0x144122, 0x11F9CF     # vMojave, VFreeformTheFort: their lines' quests
 STORE_SPEECH = 100
@@ -2020,7 +2035,7 @@ def check(dst):
                                                 ID["CODaleRepair"]} | ({ID["COChetRepair"]} if TEST_STOCK else set())
     assert {r.form_id for r in by[b"REFR"]} == {ID["COBearStockRef"], ID["COBullStockRef"]}
     assert all(r.flags & 0x400 for r in by[b"REFR"]) and [r.form_id for r in by[b"CELL"]] == [ID["COStoreCell"]]
-    assert {r.form_id for r in by[b"NPC_"]} == {GIBSON} | ({GS_CHET} if TEST_STOCK else set())
+    assert {r.form_id for r in by[b"NPC_"]} == {GIBSON, DALE} | ({GS_CHET} if TEST_STOCK else set())
     assert all(sum(1 for s in info[ID[n]].subrecords if s.type == b"CTDA") == len(DOCTORS) + 1 for n in CURE_INFOS)
     assert sum(1 for s in info[ID["COMailRumorInfo"]].subrecords if s.type == b"CTDA") == 2
     assert all(any(s.type == b"CNTO" and struct.unpack_from("<I", s.data)[0] == ID["COAntibiotics"]

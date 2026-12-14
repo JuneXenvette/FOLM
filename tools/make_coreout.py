@@ -119,15 +119,15 @@ SetGameMainLoopCallback (CompileScript "CoreOut\VaultBooks.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\Goodsprings.gek") 1 300 1
 SetGameMainLoopCallback (CompileScript "CoreOut\CritChain.gek") 1 120 1
 SetOnCriticalHitEventHandler (CompileScript "CoreOut\SneakCrit.gek") 1 XMarker PlayerREF
-SetJohnnyOnChallengeCompleteEventHandler 1 (CompileScript "CoreOut\ChalCount.gek")
+SetJohnnyOnChallengeCompleteEventHandler 1 (CompileScript "CoreOut\ChalCount.gek") 0
 SetGameMainLoopCallback (CompileScript "CoreOut\Ranks.gek") 1 120 1
-SetOnDialogTopicEventHandler (CompileScript "CoreOut\SkillCheck.gek") 1 (GetFormFromMod "CoreOut.esp" "{checks}")
+Call (CompileScript "CoreOut\RegTopics.gek")
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1055
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1014
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1055
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\Haggle.gek") 1 1053
-SetOnDialogTopicEventHandler (CompileScript "CoreOut\Store.gek") 1 (GetFormFromMod "CoreOut.esp" "{stores}")
+SetOnMenuCloseEventHandler (CompileScript "CoreOut\StoreClose.gek") 1 1053
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\RepairOpen.gek") 1 1058
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\RepairClose.gek") 1 1058
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
@@ -166,6 +166,29 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\Purify.gek") 1 (GetFormFromM
     "{pointbook}", f"{esp.ID['COPerkPointBook'] & 0xFFFFFF:06X}").replace(
     "{checks}", f"{esp.ID['COSkillCheckInfos'] & 0xFFFFFF:06X}").replace(
     "{stores}", f"{esp.ID['COStoreInfos'] & 0xFFFFFF:06X}")
+
+
+def regtopics_gek():
+    """Register the dialog-topic handlers once per response. The handler's filter is documented as a topic or a
+    response (INFO); a form list of them isn't, so it isn't relied on (audit, 2026-12-13)."""
+    out = ["""; Register SkillCheck.gek and Store.gek on each of their responses (CoreOut.esp's form lists).
+int iI
+int iN
+ref rL
+ref rI
+
+Begin Function {}"""]
+    for lst, udf in (("COSkillCheckInfos", "SkillCheck.gek"), ("COStoreInfos", "Store.gek")):
+        out.append(f"""    let rL := {esp_form(lst)}
+    let iN := ListGetCount rL
+    let iI := 0
+    while iI < iN
+        let rI := ListGetNthForm rL iI
+        SetOnDialogTopicEventHandler (CompileScript "CoreOut\\{udf}") 1 rI
+        let iI += 1
+    loop""")
+    out.append("End\n")
+    return "\n".join(out)
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
 Call (CompileScript "CoreOut\DeathReset.gek")
@@ -1098,10 +1121,9 @@ Begin Function {{}}
             MessageEx "{name} rank {top} of {top}: +1 skill point every level-up."
         endif
     endif
-    if eval (iRank >= {top}) && ((player.AuxVarGetFlt "{aux}Max") == 0)
+    if iRank >= {top}               ; every run: whether the game saves the change isn't known (audit, 2026-12-13)
         let rChal := GetFormFromMod "FalloutNV.esm" "{chal}"
         RemoveRecurringFromChallenge rChal
-        player.AuxVarSetFlt "{aux}Max" 1
     endif
     if eval (iRank != (player.AuxVarGetFlt "{aux}Seen"))
         player.AuxVarSetFlt "{aux}Seen" iRank
@@ -1128,7 +1150,9 @@ Begin Function {{}}
             player.RestoreAV RightMobilityCondition 1
         endif
     endif
-    if eval (player.AuxVarGetFlt "COSpeechOpen") == 0             ; only your sex's two speech challenges show
+    ; only your sex's two speech challenges show, once the sex is final: a new character is male until the mirror
+    ; closes (RaceClose.gek sets COFaceDone); past level 1 counts too, for a start without the face menu
+    if eval (player.AuxVarGetFlt "COSpeechOpen") == 0 && ((player.AuxVarGetFlt "COFaceDone") == 1 || (player.GetLevel) >= 2)
         player.AuxVarSetFlt "COSpeechOpen" 1
         if player.GetIsSex Female
             let rChal := {esp_form("COChalBlackWidow")}
@@ -1169,7 +1193,9 @@ Begin Function {{}}
         if eval (GetChallengeCompleted rChal)
             player.AuxVarSetFlt "{chal}" 1
             let rPerk := {perk}
-            player.AddPerk rPerk""" + (f"""
+            if eval (IsFormValid rPerk)            ; no Fallout3.esm in an NV-only game
+                player.AddPerk rPerk
+            endif""" + (f"""
             let rChal := {esp_form(nxt)}
             UnlockChallenge rChal""" if nxt else "") + f"""
             MessageEx "Haggling pays off: {msg}."
@@ -1262,6 +1288,7 @@ ref rInfo
 ref rV
 ref rB
 ref rBox
+ref rOld
 int iLvl
 int iSide
 
@@ -1290,6 +1317,11 @@ Begin Function {rInfo}
             Call (CompileScript "CoreOut\\{udf}") rBox""")
     out.append(f"""        endif
     endif
+    let rOld := rV.GetMerchantContainer         ; Dale's own (his everyday trade): StoreClose.gek gives it back
+    if eval (IsFormValid rOld) && rOld != rBox
+        AuxVarSetRef "COOwnStock" rOld 0 rV
+    endif
+    player.AuxVarSetRef "*COStoreV" rV
     rV.SetMerchantContainer rBox
     if iLvl >= 2
         rV.ShowBarterMenu {STORE_DISCOUNT}
@@ -1316,6 +1348,7 @@ def stock_gek(tsv):
 ; loaded are skipped.
 ref rBox
 ref rI
+int iN
 
 Begin Function {{rBox}}"""]
     for mod, fid, name, count in items:
@@ -1327,14 +1360,37 @@ Begin Function {{rBox}}"""]
             continue
         out.append(f"""    let rI := GetFormFromMod "{mod}" "{fid}"      ; {name}
     if eval (IsFormValid rI)
-        if eval (GetWeaponType rI) >= 10
-            rBox.AddItem rI {STORE_THROWN} 1
-        else
-            rBox.AddItem rI 1 1
+        let iN := 1
+        if eval (GetType rI) == 40                   ; a weapon (armor has no weapon type)
+            if eval (GetWeaponType rI) >= 10
+                let iN := {STORE_THROWN}
+            endif
         endif
+        rBox.AddItem rI iN 1
     endif""")
     out.append("End\n")
     return "\n".join(out)
+
+
+def store_close_gek():
+    return """; Trade screen closed (faction stores): a vendor whose trade was the store gets his own stock back (Dale
+; Barton keeps his everyday trade; Major Knight has none, so nothing to give back).
+int iMenuID
+ref rV
+ref rOld
+
+Begin Function {iMenuID}
+    let rV := player.AuxVarGetRef "*COStoreV"
+    if eval (IsFormValid rV) == 0
+        return
+    endif
+    player.AuxVarSetRef "*COStoreV" 0
+    let rOld := AuxVarGetRef "COOwnStock" 0 rV
+    if eval (IsFormValid rOld)
+        rV.SetMerchantContainer rOld
+    endif
+End
+"""
 
 
 def repair_open_gek():
@@ -1662,6 +1718,7 @@ UDF["RaceClose.gek"] = """; The face menu (1036: Doc Mitchell's mirror, a barber
 int iMenuID
 
 Begin Function {iMenuID}
+    player.AuxVarSetFlt "COFaceDone" 1            ; the sex is chosen: Ranks.gek may open the speech challenges
     Call (CompileScript "CoreOut\\Sex.gek")
     Call (CompileScript "CoreOut\\Pace.gek")
     Call (CompileScript "CoreOut\\Glob.gek")
@@ -3515,6 +3572,8 @@ def main():
     UDF["Haggle.gek"] = haggle_gek()
     UDF["HagglePick.gek"] = hagglepick_gek()
     UDF["Store.gek"] = store_gek()
+    UDF["RegTopics.gek"] = regtopics_gek()
+    UDF["StoreClose.gek"] = store_close_gek()
     UDF["RepairOpen.gek"] = repair_open_gek()
     UDF["RepairClose.gek"] = repair_close_gek()
     for side, npc, ok, box, udf, tsv in STORE_SIDES:
