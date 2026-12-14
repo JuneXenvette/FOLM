@@ -258,8 +258,7 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - NVForever: the trade screen ignores "Calculate Buy Price" perk entries and SetBarterPriceMult (bug list).
 
 ## CoreOut: later design items (user, 2026-12-11)
-- Triumph of the Bear store and free repairs: decided, not built (docs/mods/bear-store.md, bear-store.tsv).
-- Wrath of the Bull: the Legion twin of the NCR store (everything Legion + grey + extra uniques; list to generate).
+- Faction stores built 2026-12-13 (bear-store.md), not yet tested in game. Open: no ammo stocked.
 - Vendors refusing the other side's money (faction vendor lists), and the fake Sunset Sarsaparilla caps raider hole.
 - NCR bills 500/2,000/10,000 caps, Legion coins matching (mangled 500, denarius 2,000, aureus 10,000), a Strip currency later, NCR and Legion quests paying 50-500 in their money, the Sunset Sarsaparilla plant
   as the endgame hook (docs/mods/currency.md).

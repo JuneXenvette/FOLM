@@ -35,9 +35,25 @@ NCR max-reputation reward (perk-rework.md). Major Knight is at the Mojave Outpos
 Not NCR or Legion, but both stores sell them too: Lucky, La Longue Carabine, Paciencia, Medicine Stick, Big Boomer,
 Old Glory, the Mysterious Stranger's gear (.44 Magnum, outfit, hat), the DamWar Enclave and Khan outfits.
 
-## How it will be built (plan)
-- A CoreOut.esp container (Major Knight's extra stock) holding the list; a script swaps it in as his merchant
-  container (or adds the items to his) while the player has the perk, and refills it every 7 days.
-- 75% off: the trade with him reopens with `ShowBarterMenu 75` (the haggle code's route); `Haggle.gek` skips
-  these two vendors.
-- Free repairs: while his repair menu is open, the repair price setting goes to 0, then back.
+## Speech 100 route (user, 2026-12-13)
+Without the faction perk: a **[SPEECH 100]** line with Major Knight or Dale Barton opens his store **at full price**
+(no discount; Dale's repairs too, at his own skill). Below 100 he turns you down, and you can ask again later. The
+perk later upgrades the same store to 75% off with free repairs. A passed check is a skill check like the others
+(25 XP, counts toward the speech-check perks).
+
+## How it's built (2026-12-13; not yet tested in game)
+- **Lists:** `tools/make_store_lists.py` writes `bear-store.tsv` (NCR, 121 items) and `legion-store.tsv` (Legion,
+  101 items) from the TTW masters. Rerun it when the rules change; `make_coreout.py` turns each list into a stock
+  script (`BearStock.gek`, `BullStock.gek`): one of each item, 10 of each grenade/mine, DLC items skipped when that
+  DLC isn't loaded. No ammo is stocked.
+- **Stock boxes:** neither NPC has a merchant container, so CoreOut.esp has its own interior cell (`COStoreCell`)
+  with two persistent boxes (`COBearStockRef`, `COBullStockRef`).
+- **Access:** globals `COBearOK` / `COBullOK`: 0 none, 1 Speech 100 (full price), 2 the faction perk (`Ranks.gek`:
+  TTW Perks Expanded's Triumph of the Bear 02578F / Wrath of the Bull 02578D; also sets his Repair to 100).
+- **Lines** (in vMojave / VFreeformTheFort): `COStoreSpeech` (pass/fail per NPC, shown until access),
+  `COStoreTrade` "Let me see the full stock." (shown with access), `CODaleRepair` (Dale's repair line, with access).
+- **Store.gek** (dialog-topic event on `COStoreInfos`): sets access 1 on a pass, restocks the box if 7 days have
+  passed (empties it first), makes it his merchant container, and opens the trade with `ShowBarterMenu 75` or `0`.
+  `Haggle.gek` skips both vendors.
+- **Free repairs:** the repair menu always charges at least a cap, so `RepairOpen.gek` / `RepairClose.gek`
+  (menu 1058) give back what the repairs took, from the vendor's caps, when the perk is owned.

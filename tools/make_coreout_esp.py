@@ -140,7 +140,13 @@ ID = {name: FIRST_ID + i for i, name in enumerate(
      "COCamelRank",
      # the Economy package (2026-12-11): the haggle chain (Scoundrel I-III, Master Trader) and Scoundrel's Barter
      "COChalHaggle1", "COChalHaggle2", "COChalHaggle3", "COChalHaggle4", "COScoundrel1", "COScoundrel2",
-     "COScoundrel3"])}
+     "COScoundrel3",
+     # the faction stores (bear-store.md, 2026-12-13): access (0 none, 1 Speech 100, 2 the faction perk), the two
+     # stock boxes in CoreOut's own cell, the Speech 100 line, the store line, Dale Barton's repair line
+     "COBearOK", "COBullOK", "COBearStock", "COBullStock", "COStoreCell", "COBearStockRef", "COBullStockRef",
+     "COStoreSpeech", "COStoreSpeechBearPass", "COStoreSpeechBearFail", "COStoreSpeechBullPass",
+     "COStoreSpeechBullFail", "COStoreTrade", "COStoreTradeBear", "COStoreTradeBull", "COStoreInfos",
+     "CODaleRepair", "CODaleRepairInfo"])}
 # (new ids go at the end only, so existing saves keep pointing at the right records)
 NEW_MGEF = [("COReduceMeleeDamage", "CO Reduce Melee Damage", INC_MELEE),
             ("COReduceUnarmedDamage", "CO Reduce Unarmed Damage", INC_UNARMED),
@@ -405,7 +411,9 @@ def build(nv_path, ttw_path, dst):
     crit_chals, crit_perks = crit_chain()
     chal, perk = chal + crit_chals, perk + crit_perks
     checks, speech = skill_check_infos(os.path.dirname(os.path.abspath(nv_path)))
-    lists = lists + [formlist("COSkillCheckInfos", checks), formlist("COSpeechCheckInfos", speech)]
+    stores = faction_stores(next(x for x in win[SCHOOL_SAFE][0].subrecords if x.type == b"MODL"))
+    checks, speech = checks + stores["passed"], speech + stores["passed"]
+    lists = lists + [formlist("COSkillCheckInfos", checks), formlist("COSpeechCheckInfos", speech)] + stores["FLST"]
     chal = chal + speech_chals() + haggle_chals()
     if NVF:
         perk += nvf_perks(NVF_XP, NVF_SKILL_POINTS)
@@ -418,12 +426,13 @@ def build(nv_path, ttw_path, dst):
     del win
     eggs = easter_eggs(src)
     g = next(x for x in groups if x.label == b"GLOB")
-    g.children += [glob("COSick"), glob("COMailRumor")]
+    g.children += [glob("COSick"), glob("COMailRumor")] + stores["GLOB"]
     g = next(x for x in groups if x.label == b"SPEL")
     g.children += sick["SPEL"] + [r for r in camel if r.type == b"SPEL"] + scoundrel_spells()
-    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"], b"SPEL"),
+    for typ, recs, after in ((b"SCPT", scpt, b"MGEF"), (b"CONT", cont + sick["CONT"] + stores["CONT"], b"SPEL"),
                              (b"MISC", eggs["MISC"], b"CONT"),
-                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"] + radaway + [r for r in camel if r.type == b"ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial, b"ALCH"), (b"NPC_", npcs, b"MISC"),
+                             (b"ALCH", books + sick["ALCH"] + eggs["ALCH"] + radaway + [r for r in camel if r.type == b"ALCH"], b"CONT"), (b"DIAL", sick["DIAL"] + eggs["DIAL"] + repair_dial + stores["DIAL"], b"ALCH"),
+                             (b"CELL", stores["CELL"], b"ALCH"), (b"NPC_", npcs, b"MISC"),
                              (b"QUST", start_qust, b"DIAL"), (b"FLST", lists + sick["FLST"], b"QUST"), (b"PERK", perk, b"FLST"),
                              (b"RCPE", sick["RCPE"], b"MESG"), (b"CHAL", chal, b"RCPE"),
                              (b"SOUN", [muted(src[LEVEL_UP_SOUNDS[1]])], b"RACE"),
@@ -1526,6 +1535,98 @@ def npc_repairs(npc, topic_name, info_name, quest, reply):
     return c, [dial, topic]
 
 
+# ---- The faction stores (docs/mods/bear-store.md; user, 2026-12-11/13) ----
+# Major Knight (NCR, Triumph of the Bear) and Dale Barton (Legion, Wrath of the Bull) have no merchant container of
+# their own, so each store is a stock box in CoreOut's own interior cell; Store.gek makes it the vendor's merchant
+# container, restocks it weekly and opens the trade (75% off with the perk, full price after the Speech 100 check).
+KNIGHT, DALE = 0x13D6A4, 0x11FBC3                 # vMOMajorKnight, FortDaleBarton (base NPCs)
+KNIGHT_QUEST, DALE_QUEST = 0x144122, 0x11F9CF     # vMojave, VFreeformTheFort: their lines' quests
+STORE_SPEECH = 100
+STORE_SPEECH_PROMPT = "[SPEECH 100] You keep the good stuff in back. Sell it to me."
+STORE_TRADE_PROMPT = "Let me see the full stock."
+STORE_LINES = {  # side: (NPC, quest, access global, pass reply, fail reply, trade reply)
+    "Bear": (KNIGHT, KNIGHT_QUEST, "COBearOK",
+             "You know how to make a case. All right, the full stock's open to you. You pay what it's worth, though.",
+             "Nice try. That stock's for people the Republic trusts.",
+             "Here's everything we've got. Take your time."),
+    "Bull": (DALE, DALE_QUEST, "COBullOK",
+             "Bold. The quartermasters will allow it. You pay full price, profligate.",
+             "The Legion's stores are not opened for every profligate who asks.",
+             "Look, then. Do not waste my time."),
+}
+DALE_REPAIR_REPLY = "Give it here. Legion work is done right."
+
+
+def plain_info(name, quest, reply, conds, script=()):
+    empty_script = Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 0, 0, 0, 1))
+    return rec(b"INFO", ID[name],
+               [Subrecord(b"DATA", bytes(4)), Subrecord(b"QSTI", struct.pack("<I", quest)),
+                Subrecord(b"PNAM", struct.pack("<I", 0)),
+                Subrecord(b"TRDT", struct.pack("<IiI4sIB3s", 0, 50, 0, b"\1\0\0\0", 0, 1, b"\0\0\0")),
+                Subrecord(b"NAM1", z(reply)), Subrecord(b"NAM2", b"\0"), Subrecord(b"NAM3", b"\0")] +
+               conds + [empty_script, Subrecord(b"NEXT", b"")] + (list(script) or [empty_script]))
+
+
+def plain_topic(name, quests, prompt, infos):
+    dial = rec(b"DIAL", ID[name], [Subrecord(b"EDID", z(name))] +
+               [Subrecord(b"QSTI", struct.pack("<I", q)) for q in quests] +
+               [Subrecord(b"FULL", z(prompt)), Subrecord(b"PNAM", struct.pack("<f", 50.0)),
+                Subrecord(b"DATA", bytes([0, 2]))])                 # topic, top-level
+    topic = Group(struct.pack("<I", ID[name]), 7, 0, 0, 0, 0)
+    for prev, info in zip([None] + infos, infos):     # PNAM chains the lines, so a pass is tried before its fail
+        if prev is not None:
+            blank = b"PNAM\x04\x00" + bytes(4)
+            assert info.raw.count(blank) == 1
+            info.raw = info.raw.replace(blank, b"PNAM\x04\x00" + struct.pack("<I", prev.form_id))
+            info._subs = None
+    topic.children += infos
+    return [dial, topic]
+
+
+def faction_stores(box_model):
+    """-> dict: GLOB, CONT, CELL (the top group's children), DIAL, FLST, and the Speech checks' pass responses."""
+    out = {"GLOB": [glob("COBearOK"), glob("COBullOK")], "DIAL": []}
+    out["CONT"] = [rec(b"CONT", ID[n], [Subrecord(b"EDID", z(n)), Subrecord(b"FULL", z(full)), box_model,
+                                         Subrecord(b"DATA", struct.pack("<Bf", 0, 0.0))])       # no respawn
+                   for n, full in (("COBearStock", "Major Knight's stock"), ("COBullStock", "Dale Barton's stock"))]
+    cell_id = ID["COStoreCell"] & 0xFFFFFF
+    cell = rec(b"CELL", ID["COStoreCell"], [Subrecord(b"EDID", z("COStoreCell")),
+                                             Subrecord(b"FULL", z("CoreOut stores")), Subrecord(b"DATA", b"\1")])
+    persistent = Group(struct.pack("<I", ID["COStoreCell"]), 8, 0, 0, 0, 0)
+    for n, (ref, base) in enumerate((("COBearStockRef", "COBearStock"), ("COBullStockRef", "COBullStock"))):
+        persistent.children.append(rec(b"REFR", ID[ref], [
+            Subrecord(b"EDID", z(ref)), Subrecord(b"NAME", struct.pack("<I", ID[base])),
+            Subrecord(b"DATA", struct.pack("<6f", 100.0 * n, 0, 0, 0, 0, 0))], flags=0x400))     # persistent
+    children = Group(struct.pack("<I", ID["COStoreCell"]), 6, 0, 0, 0, 0)
+    children.children.append(persistent)
+    sub = Group(struct.pack("<i", (cell_id // 10) % 10), 3, 0, 0, 0, 0)
+    sub.children += [cell, children]
+    block = Group(struct.pack("<i", cell_id % 10), 2, 0, 0, 0, 0)
+    block.children.append(sub)
+    out["CELL"] = [block]
+
+    speech, trade, passed = [], [], []
+    for side, (npc, quest, ok, yes, no, here) in STORE_LINES.items():
+        who = cond(GET_IS_ID, 1, npc)
+        locked = cond(GET_GLOBAL, 0, ID[ok])
+        speech += [plain_info(f"COStoreSpeech{side}Pass", quest, yes,
+                              [who, locked, cond(GET_AV, STORE_SPEECH, AV_SPEECH, GE, run=RUN_REF, ref=PLAYER_REF)]),
+                   plain_info(f"COStoreSpeech{side}Fail", quest, no, [who, locked])]
+        trade.append(plain_info(f"COStoreTrade{side}", quest, here, [who, cond(GET_GLOBAL, 1, ID[ok], GE)]))
+        passed.append(ID[f"COStoreSpeech{side}Pass"])
+    quests = [KNIGHT_QUEST, DALE_QUEST]
+    out["DIAL"] += plain_topic("COStoreSpeech", quests, STORE_SPEECH_PROMPT, speech)
+    out["DIAL"] += plain_topic("COStoreTrade", quests, STORE_TRADE_PROMPT, trade)
+    repair = [Subrecord(b"SCHR", struct.pack("<IIIIHH", 0, 0, 4, 0, 0, 1)),
+              Subrecord(b"SCDA", struct.pack("<HH", SHOW_REPAIR_MENU, 0)), Subrecord(b"SCTX", b"ShowRepairMenu")]
+    out["DIAL"] += plain_topic("CODaleRepair", [DALE_QUEST], REPAIR_PROMPT, [
+        plain_info("CODaleRepairInfo", DALE_QUEST, DALE_REPAIR_REPLY,
+                   [cond(GET_IS_ID, 1, DALE), cond(GET_GLOBAL, 1, ID["COBullOK"], GE)], repair)])
+    out["FLST"] = [formlist("COStoreInfos", passed + [ID["COStoreTradeBear"], ID["COStoreTradeBull"]])]
+    out["passed"] = passed
+    return out
+
+
 def chet_test_stock(chet):
     c, subs = copy(chet)
     at = max(i for i, s in enumerate(subs) if s.type in (b"CNTO", b"COED")) + 1
@@ -1912,8 +2013,13 @@ def check(dst):
     assert struct.unpack("<IIII", next(s.data for s in boil if s.type == b"DATA"))[:2] == (AV_SURVIVAL, BOIL_SKILL)
     info = {r.form_id: r for r in by[b"INFO"]}
     test = {ID["COChetRepairInfo"]} if TEST_STOCK else set()
-    assert set(info) == {ID[n] for n in CURE_INFOS} | {ID["COMailRumorInfo"]} | test, info
-    assert {r.form_id for r in by[b"DIAL"]} == {ID["COSickCure"], NASH_NEWS} | ({ID["COChetRepair"]} if TEST_STOCK else set())
+    store_infos = {ID[f"COStore{k}{side}{r}"] for side in STORE_LINES for k, r in (("Speech", "Pass"), ("Speech", "Fail"),
+                                                                                 ("Trade", ""))} | {ID["CODaleRepairInfo"]}
+    assert set(info) == {ID[n] for n in CURE_INFOS} | {ID["COMailRumorInfo"]} | test | store_infos, info
+    assert {r.form_id for r in by[b"DIAL"]} == {ID["COSickCure"], NASH_NEWS, ID["COStoreSpeech"], ID["COStoreTrade"],
+                                                ID["CODaleRepair"]} | ({ID["COChetRepair"]} if TEST_STOCK else set())
+    assert {r.form_id for r in by[b"REFR"]} == {ID["COBearStockRef"], ID["COBullStockRef"]}
+    assert all(r.flags & 0x400 for r in by[b"REFR"]) and [r.form_id for r in by[b"CELL"]] == [ID["COStoreCell"]]
     assert {r.form_id for r in by[b"NPC_"]} == {GIBSON} | ({GS_CHET} if TEST_STOCK else set())
     assert all(sum(1 for s in info[ID[n]].subrecords if s.type == b"CTDA") == len(DOCTORS) + 1 for n in CURE_INFOS)
     assert sum(1 for s in info[ID["COMailRumorInfo"]].subrecords if s.type == b"CTDA") == 2

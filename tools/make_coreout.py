@@ -127,6 +127,9 @@ SetOnMenuOpenEventHandler (CompileScript "CoreOut\CheckOpen.gek") 1 1055
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1014
 SetOnMenuCloseEventHandler (CompileScript "CoreOut\CheckClose.gek") 1 1055
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\Haggle.gek") 1 1053
+SetOnDialogTopicEventHandler (CompileScript "CoreOut\Store.gek") 1 (GetFormFromMod "CoreOut.esp" "{stores}")
+SetOnMenuOpenEventHandler (CompileScript "CoreOut\RepairOpen.gek") 1 1058
+SetOnMenuCloseEventHandler (CompileScript "CoreOut\RepairClose.gek") 1 1058
 SetGameMainLoopCallback (CompileScript "CoreOut\Death.gek") 1 1 1
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\LockGate.gek") 1 1014
 SetOnMenuOpenEventHandler (CompileScript "CoreOut\HackGate.gek") 1 1055
@@ -161,7 +164,8 @@ SetOnUseAidItemEventHandler (CompileScript "CoreOut\Package.gek") 1 (GetFormFrom
 SetOnUseAidItemEventHandler (CompileScript "CoreOut\Purify.gek") 1 (GetFormFromMod "CoreOut.esp" "{pur}")
 """.replace("{pkg}", f"{esp.ID['COMailPackage'] & 0xFFFFFF:06X}").replace("{pur}", f"{esp.ID['COWaterPurifier'] & 0xFFFFFF:06X}").replace(
     "{pointbook}", f"{esp.ID['COPerkPointBook'] & 0xFFFFFF:06X}").replace(
-    "{checks}", f"{esp.ID['COSkillCheckInfos'] & 0xFFFFFF:06X}")
+    "{checks}", f"{esp.ID['COSkillCheckInfos'] & 0xFFFFFF:06X}").replace(
+    "{stores}", f"{esp.ID['COStoreInfos'] & 0xFFFFFF:06X}")
 LN = r"""; CoreOut: apply this save's lethality on every load and new game.
 Call (CompileScript "CoreOut\Apply.gek")
 Call (CompileScript "CoreOut\DeathReset.gek")
@@ -1142,9 +1146,20 @@ Begin Function {{}}
         let rPerk := GetFormFromMod "TTW Perks Expanded.esp" "02578D"
         if eval (player.HasPerk rPerk)
             player.AuxVarSetFlt "COBull" 1
+            let COBullOK := 2
             let rChal := GetFormFromMod "FalloutNV.esm" "11FBC4"        ; Dale Barton, the Fort's trader
             rChal.SetAV Repair 100
-            MessageEx "Wrath of the Bull: Dale Barton at the Fort now repairs your gear to full."
+            MessageEx "Wrath of the Bull: Dale Barton at the Fort sells you the Legion's full stock at 75%% off, and repairs your gear to full for free."
+        endif
+    endif
+    if eval (player.AuxVarGetFlt "COBear") == 0 && (IsModLoaded "TTW Perks Expanded.esp")   ; Triumph of the Bear
+        let rPerk := GetFormFromMod "TTW Perks Expanded.esp" "02578F"
+        if eval (player.HasPerk rPerk)
+            player.AuxVarSetFlt "COBear" 1
+            let COBearOK := 2
+            let rChal := GetFormFromMod "FalloutNV.esm" "140DA7"        ; Major Knight, the Mojave Outpost
+            rChal.SetAV Repair 100
+            MessageEx "Triumph of the Bear: Major Knight at the Mojave Outpost sells you the NCR's full stock at 75%% off, and repairs your gear to full for free."
         endif
     endif""")
     for n, (chal, perk, msg) in enumerate(HAGGLE_REWARDS):
@@ -1230,6 +1245,142 @@ End
 """
 
 
+# ---- The faction stores (docs/mods/bear-store.md): Major Knight (NCR) and Dale Barton (Legion) ----
+STORE_SIDES = (  # (side, base NPC, access global, stock box ref, stock UDF, item list)
+    ("Bear", "13D6A4", "COBearOK", "COBearStockRef", "BearStock.gek", "bear-store.tsv"),
+    ("Bull", "11FBC3", "COBullOK", "COBullStockRef", "BullStock.gek", "legion-store.tsv"),
+)
+STORE_DISCOUNT, STORE_DAYS, STORE_THROWN = 75, 7, 10   # % off with the perk; restock; grenades/mines per restock
+
+
+def store_gek():
+    out = ["""; Faction stores (bear-store.md): JIP dialog-topic event, filtered to the Speech 100 passes and the store lines of
+; Major Knight and Dale Barton. A pass opens the store at full price (access 1; the faction perk makes it 2, Ranks.gek).
+; The side's stock box becomes his merchant container, restocked every %d days, and the trade opens: %d%% off with the
+; perk, full price otherwise. No haggling here (Haggle.gek skips both).
+ref rInfo
+ref rV
+ref rB
+ref rBox
+int iLvl
+int iSide
+
+Begin Function {rInfo}
+    let rV := GetSelf
+    if eval (IsFormValid rV) == 0
+        return
+    endif
+    let rB := rV.GetBaseObject""" % (STORE_DAYS, STORE_DISCOUNT)]
+    for n, (side, npc, ok, box, udf, _) in enumerate(STORE_SIDES):
+        out.append(f"""    {"if" if n == 0 else "elseif"} eval rB == (GetFormFromMod "FalloutNV.esm" "{npc}")
+        if {ok} == 0
+            let {ok} := 1
+        endif
+        let iLvl := {ok}
+        let rBox := {esp_form(box)}
+        let iSide := {n}""")
+    out.append(f"""    else
+        return
+    endif
+    if eval GameDaysPassed >= (AuxVarGetFlt "COStoreDay" 0 rBox)
+        AuxVarSetFlt "COStoreDay" (GameDaysPassed + {STORE_DAYS}) 0 rBox
+        rBox.RemoveAllItems""")
+    for n, (side, npc, ok, box, udf, _) in enumerate(STORE_SIDES):
+        out.append(f"""        {"if" if n == 0 else "elseif"} iSide == {n}
+            Call (CompileScript "CoreOut\\{udf}") rBox""")
+    out.append(f"""        endif
+    endif
+    rV.SetMerchantContainer rBox
+    if iLvl >= 2
+        rV.ShowBarterMenu {STORE_DISCOUNT}
+    else
+        rV.ShowBarterMenu 0
+    endif
+End
+""")
+    return "\n".join(out)
+
+
+def stock_gek(tsv):
+    """One of each item on the store's list (docs/mods/*-store.tsv); grenades and mines {STORE_THROWN} each."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "mods", tsv)
+    items = []
+    for line in open(path):
+        f = line.rstrip("\n").split("\t")
+        if len(f) >= 3 and not line.startswith(("#", "section")):
+            items.append((f[1] + ".esm", f[2], f[4]))
+    out = [f"""; The weekly stock of a faction store, from docs/mods/{tsv} ({len(items)} items): one of each, grenades and mines
+; {STORE_THROWN}. Items from a DLC that isn't loaded are skipped.
+ref rBox
+ref rI
+
+Begin Function {{rBox}}"""]
+    for mod, fid, name in items:
+        out.append(f"""    let rI := GetFormFromMod "{mod}" "{fid}"      ; {name}
+    if eval (IsFormValid rI)
+        if eval (GetWeaponType rI) >= 10
+            rBox.AddItem rI {STORE_THROWN} 1
+        else
+            rBox.AddItem rI 1 1
+        endif
+    endif""")
+    out.append("End\n")
+    return "\n".join(out)
+
+
+def repair_open_gek():
+    conds = " || ".join(f'(rB == (GetFormFromMod "FalloutNV.esm" "{npc}") && {ok} == 2)'
+                        for _, npc, ok, *_ in STORE_SIDES)
+    return f"""; Repair menu opened (faction stores): with the faction perk, Major Knight's and Dale Barton's repairs are free. The
+; menu still charges (always at least a cap), so the caps you hold now are remembered and RepairClose.gek gives back
+; what the repairs took.
+int iMenuID
+ref rV
+ref rB
+
+Begin Function {{iMenuID}}
+    player.AuxVarSetFlt "*CORepCaps" -1
+    let rV := GetMenuTargetRef 1058
+    if eval (IsFormValid rV) == 0
+        return
+    endif
+    let rB := rV.GetBaseObject
+    if eval {conds}
+        player.AuxVarSetRef "*CORepV" rV
+        player.AuxVarSetFlt "*CORepCaps" (player.GetItemCount (GetFormFromMod "FalloutNV.esm" "00000F"))
+    endif
+End
+"""
+
+
+def repair_close_gek():
+    return """; Repair menu closed (faction stores): give back what free repairs cost (RepairOpen.gek), from the vendor's caps.
+int iMenuID
+ref rV
+ref rCaps
+int iPaid
+float fHad
+
+Begin Function {iMenuID}
+    let fHad := player.AuxVarGetFlt "*CORepCaps"
+    if fHad < 0
+        return
+    endif
+    player.AuxVarSetFlt "*CORepCaps" -1
+    let rCaps := GetFormFromMod "FalloutNV.esm" "00000F"
+    let iPaid := fHad - (player.GetItemCount rCaps)
+    if iPaid > 0
+        player.AddItem rCaps iPaid 1
+        let rV := player.AuxVarGetRef "*CORepV"
+        if eval (IsFormValid rV)
+            rV.RemoveItem rCaps iPaid
+        endif
+        MessageEx "Repairs on the house: %.0f caps back." iPaid
+    endif
+End
+"""
+
+
 HAGGLE_TEXT = ("Ask for a better price?%rHaggling is a Barter check. A good roll takes 3-5%% off this vendor's prices "
                "for today, a bad one adds 5-10%%. Once a day per vendor.|Haggle|Just trade")
 
@@ -1240,6 +1391,7 @@ def haggle_gek():
 ; hook both the original game and NVForever honour. Our own reopen is let through (*COReopen).
 int iMenuID
 ref rV
+ref rB
 int iDay
 
 Begin Function {{iMenuID}}
@@ -1250,6 +1402,10 @@ Begin Function {{iMenuID}}
     let rV := GetMenuTargetRef 1053
     if eval (IsFormValid rV) == 0
         return
+    endif
+    let rB := rV.GetBaseObject
+    if eval rB == (GetFormFromMod "FalloutNV.esm" "13D6A4") || rB == (GetFormFromMod "FalloutNV.esm" "11FBC3")
+        return                                  ; the faction stores: no haggling (user, 2026-12-11)
     endif
     let iDay := GameDaysPassed + 1
     player.AuxVarSetRef "*COHaggleV" rV
@@ -3349,6 +3505,11 @@ def main():
     UDF["SkillCheck.gek"] = skillcheck_gek()
     UDF["Haggle.gek"] = haggle_gek()
     UDF["HagglePick.gek"] = hagglepick_gek()
+    UDF["Store.gek"] = store_gek()
+    UDF["RepairOpen.gek"] = repair_open_gek()
+    UDF["RepairClose.gek"] = repair_close_gek()
+    for side, npc, ok, box, udf, tsv in STORE_SIDES:
+        UDF[udf] = stock_gek(tsv)
     UDF["TrapHit.gek"] = traphit_gek()
     UDF["TrapNear.gek"] = trapnear_gek()
     UDF["TrapAdd.gek"] = trapadd_gek()
