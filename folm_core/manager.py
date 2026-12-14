@@ -333,14 +333,14 @@ class Manager:
                     break
         if not game_dir or not os.path.isdir(game_dir):
             raise FolmError(f"Couldn't find {g['game']}. Give its folder.")
-        prefix = prefix or os.path.join(lib or os.path.dirname(os.path.dirname(game_dir)),
+        prefix = prefix or wineprefix.containing_prefix(game_dir) or os.path.join(  # Lutris/Wine: the game's own
+            lib or os.path.dirname(os.path.dirname(game_dir)),
                                         "compatdata", str(g["steam_app_id"]))
-        app = os.path.basename(g["prefix_appdata"])
         self.data.update({
             "edition": self.edition, "game": g["game"], "game_dir": game_dir,
             "data_dir": g["data_dir"], "prefix": prefix, "steam_app_id": g["steam_app_id"],
-            "plugins_txt": f"pfx/drive_c/users/steamuser/AppData/Local/{app}/plugins.txt",
         })
+        self.data.pop("plugins_txt", None)      # was a Proton-only path; plugins_txt works it out now
         self.data.setdefault("profiles", {"Default": empty_profile()})
         self.data.setdefault("active", "Default")
         self.data.setdefault("library_folders", [])
@@ -364,7 +364,10 @@ class Manager:
                 raise FolmError("The game (or another Wine program) is still running. Close it, then try again.")
             log("Taking the mods out of the old game folder first…")
             self.undeploy(log)
-        r = self.init(game_dir=game_dir)
+        old = self.data.get("prefix") or ""
+        in_steam = os.path.basename(os.path.dirname(game_dir)).lower() == "common"   # steamapps/common: Steam's
+        kept = None if in_steam or os.path.basename(os.path.dirname(old)) == "compatdata" else old  # else a hand-set one stays
+        r = self.init(game_dir=game_dir, prefix=wineprefix.containing_prefix(game_dir) or kept)
         log(f"Game folder is now {game_dir}.")
         if not r["prefix_exists"]:
             log(f"⚠ No Proton files next to it yet ({r['prefix']}): start the game once from Steam.")
@@ -1465,6 +1468,10 @@ class Manager:
         lc = self.loot_check(log=log)
         rules = (lc[0], lc[1]) if lc else None
         invalidate = self.setting("archive_invalidation")
+        if not self.data.get("plugins_txt_override") and not os.path.isdir(wineprefix.user_dir(self.data["prefix"])):
+            log(f"  ! The game's Wine prefix isn't at {self.data['prefix']} yet, so the game may not read the plugins.txt "
+                "written there. Start the game once from Steam; if it runs from Lutris or another launcher, tell FOLM "
+                "where its plugins.txt is: folm.py plugins-txt <file or folder>")
         order, active, problems = loadorder.apply(self.data_dir, self.plugins_txt, self.cur["plugin_order"],
                                                   self.cur["disabled_plugins"], self.game, self.lo_state,
                                                   log=log, rules=rules, redate_bsas=invalidate,

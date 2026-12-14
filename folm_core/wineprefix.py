@@ -49,6 +49,21 @@ def user_dir(prefix):
     return os.path.join(users, "steamuser" if wine_dir(prefix) != prefix else me)   # not made yet: the usual name
 
 
+def containing_prefix(path):
+    """The Wine prefix a folder is inside, or None. Lutris, Bottles and plain Wine install the game in the prefix
+    (<prefix>/drive_c/...), so the game folder tells where the prefix is. A Proton prefix found this way is
+    returned as its compatdata folder (the one holding pfx), the form FOLM keeps."""
+    d = os.path.abspath(path)
+    while True:
+        if os.path.isdir(os.path.join(d, "drive_c")) and any(
+                os.path.exists(os.path.join(d, f)) for f in ("system.reg", "user.reg")):
+            return os.path.dirname(d) if os.path.basename(d) == "pfx" else d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
 def user_reg(prefix):
     return os.path.join(wine_dir(prefix), "user.reg")
 

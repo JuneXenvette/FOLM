@@ -72,6 +72,18 @@ class Layouts(unittest.TestCase):
         os.makedirs(os.path.join(prefix, "drive_c", "users", "someone"))     # made on another machine
         self.assertEqual(wineprefix.user_dir(prefix), os.path.join(prefix, "drive_c", "users", "someone"))
 
+    def test_game_inside_a_lutris_prefix(self):
+        prefix = os.path.join(self.tmp, "lutris", "fallout-3")
+        game = os.path.join(prefix, "drive_c", "Games", "Fallout 3")
+        os.makedirs(os.path.join(game, "Data"))
+        open(os.path.join(game, "Fallout3.exe"), "w").close()
+        open(os.path.join(game, "Data", "Fallout3.esm"), "w").close()
+        open(os.path.join(prefix, "system.reg"), "w").close()
+        m = Manager("wanderer")
+        m.init(game_dir=game)                                       # no prefix given: the game's own
+        self.assertEqual(m.data["prefix"], prefix)
+        self.assertEqual(wineprefix.containing_prefix(self.game), None)      # a Steam game isn't in one
+
     def test_set_by_hand(self):
         prefix = os.path.join(self.tmp, "compatdata", "22370")
         m = self.manager(prefix)
@@ -83,6 +95,39 @@ class Layouts(unittest.TestCase):
             m.set_plugins_txt(os.path.join(self.tmp, "nowhere", "plugins.txt"))
         m.set_plugins_txt("auto")
         self.assertIn("steamuser", m.plugins_txt)
+
+
+
+class NoHardCodedLayout(unittest.TestCase):
+    """Where things live in a Wine prefix is worked out in one place, folm_core/wineprefix.py (wine_dir, user_dir).
+    A path written out by hand ("pfx/drive_c/users/steamuser/...") works for Proton only and breaks Lutris, Bottles
+    and plain Wine, which is how the plugins.txt bug of 2026-12-12 happened. This test keeps it from coming back."""
+    ALLOWED = {
+        # Steam's own variable: the game runs under Proton there, so its prefix is <compatdata>/pfx by definition
+        ("memwatch.py", 'prefix = env.get("WINEPREFIX") or (os.path.join(data, "pfx") if data else None)'),
+        ("memwatch.py", 'prefix = os.path.join(data, "pfx")                  # the container\'s path differs from ours'),
+        # FOLM's own installer prefix, which FOLM makes with Proton itself
+        ("manager.py", 'os.path.join(home(), "prefixes", "installer", "pfx"), os.path.join(home(), "work"))'),
+        ("manager.py", 'os.path.join(home(), "prefixes", "installer", "pfx"), wine, proton,'),
+    }
+
+    def test_prefix_paths_only_in_wineprefix(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        files = [os.path.join(root, "folm.py"), os.path.join(root, "folm_gui.py")] + [
+            os.path.join(root, "folm_core", f) for f in os.listdir(os.path.join(root, "folm_core")) if f.endswith(".py")]
+        bad = []
+        for path in files:
+            name = os.path.basename(path)
+            if name == "wineprefix.py":
+                continue
+            with open(path, encoding="utf-8") as fh:
+                lines = fh.readlines()
+            for n, line in enumerate(lines, 1):
+                code = line.split("#", 1)[0] if not line.lstrip().startswith(("\"", "'")) else line
+                if ("steamuser" in code or '"pfx' in code or "pfx/" in code) and \
+                        (name, line.strip()) not in self.ALLOWED:
+                    bad.append(f"{name}:{n}: {line.strip()}")
+        self.assertEqual(bad, [], "use wineprefix.wine_dir()/user_dir() instead of a hand-written prefix path")
 
 
 if __name__ == "__main__":
