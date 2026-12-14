@@ -5,6 +5,7 @@ GUI can call it directly and show results however it likes.
 """
 
 import contextlib
+import functools
 import json
 import os
 import re
@@ -2970,7 +2971,7 @@ def _journaled():
             except Exception:            # the journal must never break the change it records
                 pass
             return r
-        w.__name__, w.__doc__ = orig.__name__, orig.__doc__
+        functools.update_wrapper(w, orig)    # keeps the signature visible: the GUI checks for a log argument
         setattr(Manager, meth, w)
 
     def _snapshot(self):

@@ -67,7 +67,13 @@ class Job(QThread):
             self.done.emit(None, traceback.format_exc())
 
     def _wants_log(self):
-        return "log" in getattr(self.fn, "__code__", type("x", (), {"co_varnames": ()})).co_varnames
+        """Whether fn takes a log argument, looking through wrappers (the change journal wraps deploy and
+        switch_profile; their output never reached the Log tab, audit 2026-12-13)."""
+        import inspect
+        try:
+            return "log" in inspect.signature(inspect.unwrap(self.fn)).parameters
+        except (TypeError, ValueError):
+            return False
 
 
 class FomodDialog(QDialog):
@@ -169,9 +175,12 @@ class ChoiceBridge(QObject):
 
     @Slot(str, object, object)
     def _ask(self, step, group, box):
-        d = FomodDialog(self.win, step, group)
-        box["answer"] = d.picked() if d.exec() == QDialog.Accepted else None
-        box["event"].set()
+        box["answer"] = None                     # an error in the dialog cancels; the install must not wait forever
+        try:
+            d = FomodDialog(self.win, step, group)
+            box["answer"] = d.picked() if d.exec() == QDialog.Accepted else None
+        finally:
+            box["event"].set()
 
     def chooser(self, step, group):              # called from the worker thread
         box = {"event": threading.Event()}
@@ -1097,6 +1106,14 @@ class Main(QMainWindow):
         self.game_dir_label.setText(f"<b>Game folder</b> ({html.escape(g)}): "
                                     + (html.escape(gd) if gd else "<i>not set up yet</i>"))
         self.game_dir_btn.setEnabled(bool(gd))
+        show = bool(gd) and not self.m.nvf                    # NVForever keeps its own plugins.txt
+        self.plugins_label.setVisible(show)
+        self.plugins_btn.setVisible(show)
+        if show:
+            pt = self.m.plugins_txt
+            how = "chosen by you" if self.m.data.get("plugins_txt_override") else "found in the game's Wine prefix"
+            self.plugins_label.setText(f"<b>plugins.txt</b> ({how}): {html.escape(pt)}"
+                                       + ("" if os.path.exists(pt) else " <i>(not there yet)</i>"))
         self.home_label.setText(f"<b>FOLM's folder</b> (mods, profiles, downloads, tools): "
                                 f"{html.escape(self.m_home())}")
         try:
@@ -1168,6 +1185,24 @@ class Main(QMainWindow):
                 "Press Play afterwards to put them in again.\n\nGo ahead?") != QMessageBox.Yes:
             return
         self.run(self.m.change_game_dir, d, then=lambda r: self.say(f"Game folder: {r['game_dir']}"))
+
+    def choose_plugins_txt(self):
+        cur = os.path.dirname(self.m.plugins_txt)
+        d = QFileDialog.getExistingDirectory(self, "Choose the folder that holds the game's plugins.txt",
+                                             cur if os.path.isdir(cur) else os.path.expanduser("~"))
+        if not d:
+            if self.m.data.get("plugins_txt_override") and QMessageBox.question(
+                    self, APP_NAME, "Let FOLM find plugins.txt in the game's Wine prefix again?") == QMessageBox.Yes:
+                self.m.set_plugins_txt("auto")
+                self.refresh()
+            return
+        try:
+            path = self.m.set_plugins_txt(d)
+        except FolmError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return
+        self.say(f"plugins.txt: {path}" + (" Press Play to write your load order there." if self.m.deployed else ""))
+        self.refresh()
 
     def move_folm_folder(self):
         from folm_core import location
@@ -1415,6 +1450,18 @@ class Main(QMainWindow):
         fg.addWidget(lb, 3, 0)
         fg.addWidget(b, 3, 1)
         fg.setColumnStretch(0, 1)
+        # plugins.txt by hand: for Lutris, Bottles or another Wine prefix FOLM doesn't find (Nexus, 2026-12-12)
+        self.plugins_label = QLabel()
+        self.plugins_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.plugins_label.setWordWrap(True)
+        b = QPushButton("Choose plugins.txt…")
+        b.setToolTip("Where the game reads its active plugins. FOLM finds it in the game's Wine prefix (Steam, "
+                     "Lutris, Bottles, Wine); if your setup keeps it elsewhere, choose its folder here.")
+        b.clicked.connect(self.choose_plugins_txt)
+        self.plugins_btn = b
+        row = fg.rowCount()
+        fg.addWidget(self.plugins_label, row, 0)
+        fg.addWidget(b, row, 1)
         v.addWidget(folders)
         app = QGroupBox("FOLM")
         ah = QHBoxLayout(app)
@@ -1563,6 +1610,16 @@ class Main(QMainWindow):
         thens, self._ref_then = self._ref_then, []
         for fn in thens:
             fn()
+
+    def closeEvent(self, e):
+        """Not while a job runs: closing then killed FOLM half-way through a deploy or install (audit,
+        2026-12-13), which can leave the game folder half changed."""
+        if self.jobs:
+            QMessageBox.information(self, APP_NAME, "FOLM is still working on the last step (see the Log tab). "
+                                                    "Close it when that's done, so nothing is left half-finished.")
+            e.ignore()
+            return
+        super().closeEvent(e)
 
     def wait_for_refresh(self):
         """For closing the window: let a background read finish (a running thread can't be thrown away)."""
@@ -2259,6 +2316,8 @@ class Main(QMainWindow):
         self.dl_notice.show()
 
     def install_new_download(self):
+        if self._still_working():
+            return
         if self.dl_queue:
             self.install(self.dl_queue.pop(0))
         self.show_new_download()
@@ -2275,6 +2334,9 @@ class Main(QMainWindow):
         self.refresh()
 
     def sort_mods(self):
+        if not self.m.ready:
+            self.offer_setup()
+            return
         old = [x["name"] for x in self.m.mods()]
         new = self.m.sorted_order()
         if new == old:
@@ -2380,8 +2442,15 @@ class Main(QMainWindow):
         if f:
             self.install(f)
 
+    def _still_working(self):
+        """A job (deploy, install, a folder move) is running: don't start another on top of it."""
+        if self.jobs:
+            self.say("FOLM is still working on the last step. Try again when it's done.")
+            return True
+        return False
+
     def install(self, path):
-        if not path:
+        if not path or self._still_working():
             return
         from folm_core import detect
         try:
@@ -2481,6 +2550,9 @@ class Main(QMainWindow):
 
     def optimize(self):
         if not self.m:
+            return
+        if not self.m.ready:
+            self.offer_setup()
             return
         d = OptimizeDialog(self)
         if not d.exec():
@@ -2697,6 +2769,8 @@ class Main(QMainWindow):
 
     def play(self):
         """Play: first make sure the game has everything ticked in FOLM (deploy if not), then check, then launch."""
+        if self._still_working():
+            return
         if not self.m.ready:
             self.offer_setup()
             return
