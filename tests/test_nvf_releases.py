@@ -60,5 +60,28 @@ class Releases(unittest.TestCase):
         self.assertEqual(nvforever.staged_update(None), [])
 
 
+class StartFailure(unittest.TestCase):
+    GL = "Error: NoGlutinConfigs(ConfigTemplate { ... }, Error { kind: BadConfig })"
+
+    def test_stale_drivers_in_flatpak_say_restart(self):
+        self.assertIn("Close FOLM completely", nvforever.start_failure(self.GL, flatpak=True))
+
+    def test_outside_flatpak_shows_output(self):
+        m = nvforever.start_failure(self.GL, flatpak=False)
+        self.assertIn("NoGlutinConfigs", m)
+        self.assertNotIn("Close FOLM", m)
+
+    def test_early_exit(self):
+        import subprocess, sys
+        ok = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
+        try:
+            self.assertIsNone(nvforever.early_exit(ok, wait=1))
+        finally:
+            ok.kill(); ok.wait()
+        bad = subprocess.Popen([sys.executable, "-c", "raise SystemExit(3)"])
+        self.assertIsNotNone(nvforever.early_exit(bad, wait=5))
+        self.assertIsNone(nvforever.early_exit(None))
+
+
 if __name__ == "__main__":
     unittest.main()

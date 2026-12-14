@@ -2642,6 +2642,10 @@ class Manager:
         from . import crash
         if self.nvf:
             r = self.launch()
+            from . import nvforever
+            err = nvforever.early_exit(r.get("proc"))
+            if err is not None:
+                raise FolmError(nvforever.start_failure(err, in_flatpak()))
             log(f"NVForever started with {len(r['layers'])} mod folder(s). Its logs are in {r['home']}/logs.")
             from . import nvforever
             for line in nvforever.info_lines(r["dlls"]):
@@ -2953,10 +2957,10 @@ class Manager:
         layers = self._nvf_layers()
         app = nvforever.launcher_app(launcher) if appprefs.get(home(), "nvforever_open_launcher") else None
         if app:            # NVForever's own launcher: Play there takes the mod list FOLM just wrote (mod-order.txt)
-            nvforever.launch(app)
+            proc = nvforever.launch(app)
         else:
-            nvforever.launch(launcher, [a for layer in layers for a in ("--mod-layer", layer)])
-        return {"launcher": app or launcher, "layers": layers, "home": nvforever.home(),
+            proc = nvforever.launch(launcher, [a for layer in layers for a in ("--mod-layer", layer)])
+        return {"launcher": app or launcher, "layers": layers, "home": nvforever.home(), "proc": proc,
                 "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
 
 

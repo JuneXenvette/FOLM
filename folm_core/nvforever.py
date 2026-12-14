@@ -660,6 +660,41 @@ def script_lines(r):
             "A function NVForever doesn't have yet does nothing there, so that part of the mod won't work."]
 
 
+def early_exit(proc, wait=8.0):
+    """None while NVForever keeps running for `wait` seconds (it started); else what it printed before it stopped
+    with an error (folm-launch.log). A clean exit (code 0) within that time counts as started."""
+    import time
+    if proc is None:
+        return None
+    end = time.monotonic() + wait
+    while time.monotonic() < end:
+        code = proc.poll()
+        if code is not None:
+            if code == 0:
+                return None
+            try:
+                with open(os.path.join(home(), "folm-launch.log"), encoding="utf-8", errors="replace") as fh:
+                    return fh.read()[-1500:].strip() or f"exit code {code}"
+            except OSError:
+                return f"exit code {code}"
+        time.sleep(0.25)
+    return None
+
+
+def start_failure(output, flatpak=False):
+    """The message for NVForever stopping right after Play. 2026-12-14: a FOLM Flatpak left open for days kept
+    the graphics drivers it started with; Flatpak updated them meanwhile, and NVForever's window then got no
+    OpenGL setup (NoGlutinConfigs)."""
+    gl = any(k in output for k in ("NoGlutinConfigs", "Glutin", "BadConfig", "EGL", "GLX", "OpenGL"))
+    if gl and flatpak:
+        return ("NVForever couldn't open its window: the graphics drivers FOLM was started with are out of date "
+                "(Flatpak updates them while apps stay open). Close FOLM completely and open it again, then Play.")
+    msg = "NVForever stopped right after it started. What it printed:\n" + output
+    if gl:
+        msg += "\nIt couldn't set up OpenGL for its window: check the graphics drivers (folm.py doctor)."
+    return msg
+
+
 def launch(launcher, extra=(), guard=True):
     """Start NVForever from its own folder (nvforever.sh finds its schemas beside itself). Returns the
     process. With no arguments NVForever opens on its main menu and reads its own plugins.txt. FOLM's memory
