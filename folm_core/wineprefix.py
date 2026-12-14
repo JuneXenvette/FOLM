@@ -12,6 +12,7 @@ already handles d3d9/dxgi/d3d11 itself (that's DXVK), so those are left alone.
 user.reg is only edited while nothing is running in the prefix (Wine rewrites the file on exit).
 """
 
+import getpass
 import os
 import re
 import subprocess
@@ -23,13 +24,38 @@ SECTION = "[Software\\\\Wine\\\\DllOverrides]"
 NATIVE_FIRST = "native,builtin"
 
 
+def wine_dir(prefix):
+    """The Wine prefix proper. Proton keeps it in <compatdata>/pfx; Lutris, Bottles and plain Wine prefixes are the
+    folder itself (drive_c at the top)."""
+    if not os.path.isdir(os.path.join(prefix, "pfx", "drive_c")) and os.path.isdir(os.path.join(prefix, "drive_c")):
+        return prefix
+    return os.path.join(prefix, "pfx")
+
+
+def user_dir(prefix):
+    """The Windows user's folder in the prefix (AppData, Documents). Proton's user is steamuser; Lutris and plain
+    Wine name it after the Linux user."""
+    users = os.path.join(wine_dir(prefix), "drive_c", "users")
+    me = getpass.getuser()
+    for name in ("steamuser", me):
+        if os.path.isdir(os.path.join(users, name)):
+            return os.path.join(users, name)
+    try:
+        others = sorted(d for d in os.listdir(users) if d.lower() != "public" and os.path.isdir(os.path.join(users, d)))
+    except OSError:
+        others = []
+    if others:
+        return os.path.join(users, others[0])
+    return os.path.join(users, "steamuser" if wine_dir(prefix) != prefix else me)   # not made yet: the usual name
+
+
 def user_reg(prefix):
-    return os.path.join(prefix, "pfx", "user.reg")
+    return os.path.join(wine_dir(prefix), "user.reg")
 
 
 def prefix_busy(prefix):
     """True if Wine is running in this prefix (then user.reg must not be edited)."""
-    pfx = os.path.realpath(os.path.join(prefix, "pfx"))
+    pfx = os.path.realpath(wine_dir(prefix))
     r = subprocess.run(["pgrep", "-a", "wineserver"], capture_output=True, text=True)
     if r.returncode != 0:
         return False

@@ -596,6 +596,21 @@ def cmd_set(a, m):
         m.deploy(log=print)
 
 
+def cmd_plugins_txt(a, m):
+    """Show the plugins.txt FOLM writes, or set it by hand (a Lutris or other Wine prefix FOLM doesn't find)."""
+    m.need()
+    if a.path:
+        path = m.set_plugins_txt(a.path)
+        print(f"plugins.txt is now {path}" + (" (found automatically)." if a.path == "auto" else "."))
+        if m.deployed:
+            m.deploy(log=print)
+    else:
+        path = m.plugins_txt
+        how = "set by hand" if m.data.get("plugins_txt_override") else "found in the game's Wine prefix"
+        print(f"plugins.txt: {path}  ({how}{'' if os.path.exists(path) else '; not there yet'})")
+        print("  Set it with: folm.py plugins-txt <file or folder>    Back to automatic: folm.py plugins-txt auto")
+
+
 def cmd_crash_report(a, m):
     path, crashed, findings = m.crash_report()
     print(f"{'Crash / abnormal exit' if crashed else 'No crash detected'} in the last session.")
@@ -708,6 +723,8 @@ def main(argv=None):
     s.add_argument("path", nargs="?")
     sub.add_parser("settings")
     s = sub.add_parser("set"); s.add_argument("key"); s.add_argument("value")
+    s = sub.add_parser("plugins-txt", help="show or set the plugins.txt FOLM writes (for Lutris/other Wine prefixes)")
+    s.add_argument("path", nargs="?", help="the plugins.txt file or its folder; 'auto' to find it again")
     s = sub.add_parser("geck"); s.add_argument("--edit", metavar="MOD")
     s = sub.add_parser("keep"); s.add_argument("name")
     s = sub.add_parser("loot"); s.add_argument("--update", action="store_true")
@@ -746,7 +763,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "import-mo2": cmd_import_mo2, "settings": cmd_settings, "set": cmd_set, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "import-mo2": cmd_import_mo2, "settings": cmd_settings, "set": cmd_set, "plugins-txt": cmd_plugins_txt, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

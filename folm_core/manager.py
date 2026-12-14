@@ -15,7 +15,7 @@ import tempfile
 import threading
 import time
 
-from . import archive as archive_mod, deploy as dep, detect, fomod, loadorder
+from . import archive as archive_mod, deploy as dep, detect, fomod, loadorder, wineprefix
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEAM = os.path.expanduser("~/.local/share/Steam")
@@ -271,7 +271,30 @@ class Manager:
     overwrite_name = property(lambda s: f"{OVERWRITE} [{s.data['active']}]")
     overwrite_dir = property(lambda s: os.path.join(s.mods_dir, s.overwrite_name))
     data_dir = property(lambda s: os.path.join(s.data["game_dir"], s.data["data_dir"]))
-    plugins_txt = property(lambda s: os.path.join(s.data["prefix"], s.data["plugins_txt"]))
+    @property
+    def plugins_txt(self):
+        """The game's plugins.txt: the path set with `folm.py plugins-txt` if any, else the prefix's
+        AppData/Local/<game>/plugins.txt (Proton, Lutris or plain Wine layout, see wineprefix.user_dir)."""
+        if self.data.get("plugins_txt_override"):
+            return self.data["plugins_txt_override"]
+        app = os.path.basename(game_info(self.game)["prefix_appdata"])
+        return os.path.join(wineprefix.user_dir(self.data["prefix"]), "AppData", "Local", app, "plugins.txt")
+
+    def set_plugins_txt(self, path):
+        """Use this plugins.txt (a file, or the folder holding it) instead of the one FOLM finds in the prefix;
+        None or "auto" goes back to finding it. Returns the path now used."""
+        self.need()
+        if path in (None, "", "auto"):
+            self.data.pop("plugins_txt_override", None)
+        else:
+            path = os.path.abspath(os.path.expanduser(path))
+            if os.path.isdir(path):
+                path = os.path.join(path, "plugins.txt")
+            if not os.path.isdir(os.path.dirname(path)):
+                raise FolmError(f"There's no folder {os.path.dirname(path)}. Give the plugins.txt file or its folder.")
+            self.data["plugins_txt_override"] = path
+        self.save()
+        return self.plugins_txt
 
     @property
     def deployed(self):
@@ -721,8 +744,7 @@ class Manager:
             root = os.path.join(tmp, r["data_root"]) if r["data_root"] else tmp
             os.makedirs(dest)
             plugins, _ = loadorder.scan_plugins(self.data_dir) if os.path.isdir(self.data_dir) else ({}, [])
-            ini_dir = os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
-                                   os.path.basename(game_info(self.game)["ini_dir"]))
+            ini_dir = self._my_games()
             wine_ctx = None
             if not legacy.host_mono():                    # no Mono here (FOLM's Flatpak): Wine's own Mono
                 from . import wintool
@@ -1573,7 +1595,11 @@ class Manager:
     ini_state = property(lambda s: os.path.join(s.dir, "ini-state.json"))
 
     def ini_dir(self):
-        return os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
+        return self._my_games()
+
+    def _my_games(self):
+        """Documents/My Games/<game> in the prefix (Proton, Lutris or plain Wine layout)."""
+        return os.path.join(wineprefix.user_dir(self.data["prefix"]), "Documents", "My Games",
                             os.path.basename(game_info(self.game)["ini_dir"]))
 
     def _profile_save_folder(self):
@@ -2147,8 +2173,7 @@ class Manager:
 
     def _geck_ini(self):
         """Make GECK accept several master files (needed to build anything that uses a DLC or another mod's ESM)."""
-        d = os.path.join(self.data["prefix"], "pfx/drive_c/users/steamuser/Documents/My Games",
-                         os.path.basename(game_info(self.game)["ini_dir"]))
+        d = self._my_games()
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, "GECKCustom.ini")
         lines = open(path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(path) else []
@@ -2197,7 +2222,7 @@ class Manager:
             except wintool.ToolError as e:
                 raise FolmError(f"to run GECK: {e}")
             cmd = [wine, name, "-editor"] if name else [wine, os.path.basename(exe)]   # with xNVSE / FOSE
-            env = dict(os.environ, WINEPREFIX=os.path.join(self.data["prefix"], "pfx"), WINEDEBUG="-all")
+            env = dict(os.environ, WINEPREFIX=wineprefix.wine_dir(self.data["prefix"]), WINEDEBUG="-all")
             log("Opening GECK (close it when you're done; FOLM will collect what you saved)...")
             subprocess.Popen(cmd, cwd=g, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
             time.sleep(3)
@@ -2514,7 +2539,7 @@ class Manager:
             else:
                 cmd = [wine, os.path.basename(exe)] + tools.args_for(tool_id, self.game, self.data_dir, out) \
                     + list(extra_args)
-                env = dict(os.environ, WINEPREFIX=os.path.join(self.data["prefix"], "pfx"), WINEDEBUG="-all")
+                env = dict(os.environ, WINEPREFIX=wineprefix.wine_dir(self.data["prefix"]), WINEDEBUG="-all")
                 log(f"Opening {info['name']} (close it when you're done; FOLM collects what it saved)...")
                 subprocess.Popen(cmd, cwd=os.path.dirname(exe), env=env, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
