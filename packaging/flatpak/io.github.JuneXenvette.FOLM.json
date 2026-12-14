@@ -13,6 +13,7 @@
         "--device=dri",
         "--allow=multiarch",
         "--filesystem=home",
+        "--filesystem=~/.var/app/com.valvesoftware.Steam",
         "--filesystem=xdg-download",
         "--filesystem=/media",
         "--filesystem=/run/media",

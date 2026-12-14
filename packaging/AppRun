@@ -1,7 +1,6 @@
 #!/bin/sh
 # Starts FOLM from inside the AppImage.
 #   FOLM-x86_64.AppImage                 the app
-#   FOLM-x86_64.AppImage --nxm URL       install a Nexus "Mod Manager Download" link
 #   FOLM-x86_64.AppImage --cli ARGS...   the command-line tool (folm.py), e.g. --cli deploy
 # Nothing here changes PATH or library paths, so the game, Steam and Wine that FOLM starts
 # see the system exactly as they would without FOLM.
