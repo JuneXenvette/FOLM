@@ -1,10 +1,14 @@
-NEXUS STICKY POST (Posts tab, pinned). BBCode: paste everything under the line.
-Update "New in", "Coming soon" and the help links when a version ships.
------------------------------------------------------------------------------------------------
 
 [size=4][b]Welcome to FOLM: read this first[/b][/size]
 
 FOLM (Fallout Linux Manager) is a free, open-source mod manager for Fallout: New Vegas (with or without Tale of Two Wastelands), Fallout 3 and NVForever on Linux. Thanks for trying it!
+
+[b]Fixed in 1.4.1[/b]
+[list]
+[*][b]NVForever from the Flatpak now loads your mod list.[/b] (It started the plain game before.) After updating the Flatpak, close FOLM completely and open it again.
+[*][b]Lutris, Bottles or plain Wine instead of Steam?[/b] FOLM finds plugins.txt in your prefix now, and Settings → Folders → Choose plugins.txt… sets it by hand.
+[*]A newer NVForever release unpacked next to the old one is picked up by itself, and FOLM tells you when NVForever stops right after Play.
+[/list]
 
 [b]New in 1.4.0[/b]
 [list]

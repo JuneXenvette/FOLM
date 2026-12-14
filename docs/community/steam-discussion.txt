@@ -49,3 +49,14 @@ REPLY FOR 1.4.0 (post in the thread, so it comes back to the top):
 [*]Plus a lot of fixes; the full list is on GitHub.
 [/list]
 Download: [url=https://github.com/JuneXenvette/FOLM/releases]GitHub releases[/url] or [url=https://www.nexusmods.com/newvegas/mods/100583]Nexus[/url].
+
+-----------------------------------------------------------------------------------------------
+REPLY FOR 1.4.1 (post in the thread, so it comes back to the top):
+
+[b]FOLM 1.4.1 is out, a fixes update.[/b]
+[list]
+[*][b]Lutris, Bottles or plain Wine instead of Steam?[/b] FOLM now finds plugins.txt and the game's INIs in your Wine prefix, and Settings → Folders → Choose plugins.txt… sets it by hand.
+[*][b]NVForever from the Flatpak now loads your mod list[/b] (it started the plain game before). After updating, close FOLM and open it again.
+[*]Safer FOMOD installs, closing FOLM mid-deploy is refused instead of stopping halfway, and a dozen smaller fixes.
+[/list]
+Download: [url=https://www.nexusmods.com/newvegas/mods/100583]Nexus[/url] or [url=https://github.com/JuneXenvette/FOLM/releases/latest]GitHub[/url]. Replace the old AppImage (or install the new .flatpak); your mods and profiles stay.

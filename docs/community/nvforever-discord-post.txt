@@ -19,3 +19,13 @@ No FOLM Discord invite here (their rule 5): GitHub and Nexus links only. Type th
 Free and open source (GPL-3.0), AppImage or Flatpak.
 GitHub: <https://github.com/JuneXenvette/FOLM>
 Nexus: <https://www.nexusmods.com/newvegas/mods/100583>
+
+
+-----------------------------------------------------------------------------------------------
+1.4.1 FOLLOW-UP (#nv-linux-support, plain text; no FOLM Discord invite there, rule 5):
+
+**FOLM 1.4.1** fixes a bug where the FOLM **Flatpak** started NVForever without your mod list (NVForever made an empty home inside the Flatpak's sandbox and loaded the plain game). FOLM now tells NVForever where its home is every time it starts it.
+Also: a newer NVForever release unpacked next to the old one is picked up by itself, a half-finished NVForever update gets a warning, and if NVForever stops right after Play, FOLM shows why.
+Flatpak users: after updating, close FOLM completely and open it again.
+GitHub: <https://github.com/JuneXenvette/FOLM/releases/latest>
+Nexus: <https://www.nexusmods.com/newvegas/mods/100583>
