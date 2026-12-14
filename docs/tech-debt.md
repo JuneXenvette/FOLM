@@ -263,3 +263,17 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 - NCR bills 500/2,000/10,000 caps, Legion coins matching (mangled 500, denarius 2,000, aureus 10,000), a Strip currency later, NCR and Legion quests paying 50-500 in their money, the Sunset Sarsaparilla plant
   as the endgame hook (docs/mods/currency.md).
 
+
+## Audit 2026-12-13: open items (confirmed bugs were fixed; these weren't confirmed or are small)
+- FOLM core: Fallout.ini read as UTF-8 (cp1252 bytes could be changed on rewrite); `folm.py install --name ../x`
+  not checked; undeploy's folder tidy may remove empty folders that existed before; no warning past 255 active
+  plugins; non-FolmError errors end the CLI in a traceback; BAIN `RenameEspm` new name not checked for `..`.
+- GUI: `_refresh_done`'s fallback read runs on the window's thread and loses queued callbacks if it fails; the
+  download Install button looks enabled during a job (it now refuses).
+- Packaging: PySide6/shiboken6 6.8.1 wheels say Python < 3.14, runtime 26.08 has 3.14 (local build unpacks them;
+  Flathub's pip may refuse); PyYAML 6.0.3 in the Flatpak vs 6.0.2 in requirements.txt.
+- NVForever edition: FOLM ranks releases by folder name and never reads `update/installed.json`; a half-staged
+  update (`*.nvf-new` files) isn't noticed. The user's release folder had one (0.9.2 staging stopped part-way,
+  2026-12-12). The old sandbox home `~/.var/app/io.github.JuneXenvette.FOLM/data/nvforever` is unused now.
+- CoreOut: haggling also offers at casino cashiers (barter menu); `ShowBarterMenu` with a negative value (markup)
+  is untested in the original game; if HaggleOpen's reopen fails, `*COReopen` skips one haggle box.
