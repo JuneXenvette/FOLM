@@ -34,7 +34,8 @@ HEADER = ("; NVForever's plugins, in load order (top loads first). A * in front 
 BUILTIN_DLLS = {"nvse_1_4.dll", "nvse_steam_loader.dll", "nvse_editor_1_4.dll", "jip_nvse.dll",
                 "johnnyguitar.dll", "johnnyguitarnvse.dll", "showoffnvse.dll", "knvse.dll", "supnvse.dll",
                 "nvse_extender.dll", "ttw_nvse.dll"}
-DOCS = (".txt", ".md", ".pdf", ".html", ".htm", ".rtf", ".png", ".jpg", ".url")
+DOCS = (".txt", ".md", ".pdf", ".html", ".htm", ".rtf", ".png", ".jpg", ".url",
+        ".pdb", ".lib", ".exp")      # a DLL's debug/link files: not game content either
 
 
 def home(env=None):
@@ -42,7 +43,8 @@ def home(env=None):
     env = os.environ if env is None else env
     if env.get("NVFOREVER_HOME"):
         return os.path.expanduser(env["NVFOREVER_HOME"])
-    # Inside FOLM's Flatpak, XDG_DATA_HOME is the sandbox's own folder; NVForever runs outside it.
+    # Inside FOLM's Flatpak, XDG_DATA_HOME is the sandbox's own folder. NVForever is started from inside the
+    # sandbox too, so FOLM tells it this home (nvf_env), or it would use a second, empty one there.
     flatpak = env.get("FLATPAK_ID") or (env is os.environ and os.path.exists("/.flatpak-info"))
     xdg = (env.get("HOST_XDG_DATA_HOME") if flatpak else env.get("XDG_DATA_HOME")) \
         or os.path.join(os.path.expanduser(env.get("HOME") or "~"), ".local/share")
@@ -496,9 +498,16 @@ def fnvtool_for(launcher):
     return None
 
 
+def nvf_env():
+    """The environment to start NVForever's programs in: told where its home is. FOLM's Flatpak runs them inside
+    its sandbox, where NVForever's own default would be ~/.var/app/<FOLM>/data/nvforever, an empty second home
+    without the mod list FOLM wrote (the mod list that "didn't load", 2026-12-12)."""
+    return dict(os.environ, NVFOREVER_HOME=home())
+
+
 def _run_json(cmd, timeout=600):
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=nvf_env())
     except (OSError, subprocess.TimeoutExpired) as e:
         raise ToolError(f"fnvtool didn't run: {e}")
     if p.returncode != 0:
@@ -607,7 +616,7 @@ def launch(launcher, extra=(), guard=True):
     except OSError:
         pass
     try:
-        proc = subprocess.Popen([launcher, *extra], cwd=folder, stdout=out, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen([launcher, *extra], cwd=folder, stdout=out, stderr=subprocess.STDOUT, env=nvf_env(),
                                 start_new_session=True)
         if guard:               # closes the game before a runaway one freezes the PC (folm_core/memguard.py)
             from . import memguard, memwatch

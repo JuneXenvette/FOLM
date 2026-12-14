@@ -2851,8 +2851,13 @@ class Manager:
         return out
 
     def _nvf_layers(self):
-        """The enabled mod folders, lowest priority first (a later folder's file wins), Overwrite last."""
-        out = [os.path.join(self.mods_dir, n) for n in self.enabled() if os.path.isdir(os.path.join(self.mods_dir, n))]
+        """The enabled mod folders, lowest priority first (a later folder's file wins), Overwrite last. Mods
+        installed with NVForever's own launcher and ticked there come first: given any --mod-layer, NVForever
+        loads only the layers it's given (audit, 2026-12-13: the launcher's ticked mods didn't load)."""
+        from . import nvforever
+        theirs = [os.path.join(nvforever.home(), "mods", n) for n, on in nvforever.launcher_mod_rows(self.mods_dir) if on]
+        out = [p for p in theirs if os.path.isdir(p)]
+        out += [os.path.join(self.mods_dir, n) for n in self.enabled() if os.path.isdir(os.path.join(self.mods_dir, n))]
         return out + ([self.overwrite_dir] if os.path.isdir(self.overwrite_dir) else [])
 
     def _nvf_preflight(self):

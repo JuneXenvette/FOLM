@@ -81,5 +81,26 @@ class Mo2Plugins(Tmp):
         self.assertEqual(mo2import._plugins(os.path.join(self.tmp, "p")), (["A.esp"], ["B.esp"]))
 
 
+
+class NvfHome(Tmp):
+    """NVForever's programs are told FOLM's idea of its home, so a Flatpak FOLM doesn't start it on an empty one."""
+
+    def test_launch_and_tools_get_nvforever_home(self):
+        from unittest import mock
+        from folm_core import nvforever
+        seen = []
+        with mock.patch.dict(os.environ, {"NVFOREVER_HOME": os.path.join(self.tmp, "nvf")}), \
+                mock.patch("subprocess.Popen", side_effect=lambda *a, **k: seen.append(k) or mock.Mock()), \
+                mock.patch("subprocess.run", side_effect=lambda *a, **k: seen.append(k) or
+                           mock.Mock(returncode=0, stdout="{}", stderr="")):
+            nvforever.launch(self.write("nvf/bin/nvforever.sh"), guard=False)
+            nvforever._run_json(["fnvtool", "paths"])
+        self.assertEqual([k["env"]["NVFOREVER_HOME"] for k in seen], [os.path.join(self.tmp, "nvf")] * 2)
+
+    def test_debug_files_are_not_content(self):
+        from folm_core import nvforever
+        self.assertIn(".pdb", nvforever.DOCS)
+
+
 if __name__ == "__main__":
     unittest.main()
