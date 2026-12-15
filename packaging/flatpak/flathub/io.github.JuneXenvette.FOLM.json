@@ -133,8 +133,8 @@
         {
           "type": "git",
           "url": "https://github.com/JuneXenvette/FOLM.git",
-          "tag": "v1.4.0",
-          "commit": "c071970f8f6051b7f7e8f1851b6c2352357c1a60"
+          "tag": "v1.4.1",
+          "commit": "96bcf39e51466f7353a8d35a16b96222e0a6fe28"
         }
       ]
     }
