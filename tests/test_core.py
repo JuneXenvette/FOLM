@@ -2092,6 +2092,17 @@ class NVForever(Temp):
         self.assertNotIn("Off.esp", self.m.cur["disabled_plugins"])
         self.assertEqual(self.m.nvf_import_launcher(), [])                # taken once
 
+    def test_the_memory_guard_follows_its_setting(self):
+        from unittest import mock
+        from folm_core import nvforever
+        self.m.set_nvforever_launcher(os.path.dirname(self.sh))
+        self.m.deploy()
+        for on in (True, False):
+            self.m.set_setting("memory_guard", on)
+            with mock.patch.object(nvforever, "launch", return_value=None) as launch:
+                self.m._nvf_launch()
+            self.assertIs(launch.call_args.kwargs["guard"], on)
+
     def test_play_opens_the_launcher(self):
         app = self.write("NVForever-0.9/nvforever-launcher",
                          f"#!/bin/sh\nprintf '%s\\n' app \"$@\" > '{self.tmp}/launched'\n")

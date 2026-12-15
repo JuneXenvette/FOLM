@@ -1566,6 +1566,7 @@ class Manager:
         "sound_fix": (True, "Fix crackling sound: a bigger sound buffer, set in the game's Steam launch options"),
         "nvtf_texture_pool": (True, "NVTF: keep one copy of each texture, not two (saves memory; New Vegas, windowed)"),
         "gamemode": (False, "GameMode: full CPU speed while the game runs (needs GameMode installed)"),
+        "memory_guard": (True, "NVForever memory guard: close the game before RAM and swap run out and freeze the PC"),
     }
 
     def setting(self, key):
@@ -2957,9 +2958,10 @@ class Manager:
         layers = self._nvf_layers()
         app = nvforever.launcher_app(launcher) if appprefs.get(home(), "nvforever_open_launcher") else None
         if app:            # NVForever's own launcher: Play there takes the mod list FOLM just wrote (mod-order.txt)
-            proc = nvforever.launch(app)
+            proc = nvforever.launch(app, guard=bool(self.setting("memory_guard")))
         else:
-            proc = nvforever.launch(launcher, [a for layer in layers for a in ("--mod-layer", layer)])
+            proc = nvforever.launch(launcher, [a for layer in layers for a in ("--mod-layer", layer)],
+                                    guard=bool(self.setting("memory_guard")))
         return {"launcher": app or launcher, "layers": layers, "home": nvforever.home(), "proc": proc,
                 "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
 
