@@ -102,6 +102,46 @@ def cmd_install(a, m):
     print(f"  staged as {name!r} ({state} in profile {m.active!r}). Run 'folm.py deploy'.")
 
 
+def cmd_nexus_login(a, m):
+    import webbrowser
+    from folm_core import nexus_oauth as oauth
+    from folm_core.manager import home
+    try:
+        server = oauth.listener()
+        start = oauth.begin(server.server_address[1])
+    except oauth.OAuthError as e:
+        server.server_close()
+        raise FolmError(str(e))
+    print("Opening Nexus's sign-in page in your browser. If it doesn't open, visit:\n  " + start["url"])
+    webbrowser.open(start["url"])
+    try:
+        oauth.save(home(), oauth.exchange(oauth.catch_redirect(server, start["state"]), start))
+    except oauth.OAuthError as e:
+        raise FolmError(str(e))
+    print("Signed in to Nexus. The sign-in is stored only on this PC ('folm.py nexus-logout' removes it).")
+
+
+def cmd_nexus_logout(a, m):
+    from folm_core import nexus_oauth
+    from folm_core.manager import home
+    nexus_oauth.sign_out(home())
+    print("Signed out of Nexus: FOLM's sign-in was removed from this PC.")
+
+
+def cmd_nxm(a, m):
+    from folm_core import nexus
+    try:
+        link = nexus.parse(a.url)
+    except nexus.NexusError as e:
+        raise FolmError(str(e))
+    if link["edition"] != m.edition:
+        m = Manager(link["edition"])
+    path, name, source = m.nexus_download(a.url, log=print)
+    name, r = m.install(path, name, chooser=None if a.auto else terminal_chooser, log=print)
+    m.set_source(name, source)
+    print(f"Installed {name!r} ({r['type']}) in profile {m.active!r}. Run 'folm.py deploy'.")
+
+
 def cmd_add(a, m):
     m.add_folder(a.name)
     print(f"Added {a.name!r} to profile {m.active!r} (enabled).")
@@ -701,6 +741,10 @@ def main(argv=None):
     sub.add_parser("preflight", help="run the pre-Play checks")
     sub.add_parser("doctor", help="check this PC has the system tools FOLM uses")
     sub.add_parser("health", help="are mods really working? (deployed files, plugins, what loaded last time)")
+    sub.add_parser("nexus-login", help="sign in to Nexus Mods in your browser (for Mod Manager Download links)")
+    sub.add_parser("nexus-logout", help="remove FOLM's Nexus sign-in from this PC")
+    s = sub.add_parser("nxm", help="download + install a Nexus 'Mod Manager Download' link")
+    s.add_argument("url"); s.add_argument("--auto", action="store_true", help="FOMOD: take the defaults")
     rq = sub.add_parser("requires", help="what mods need that isn't installed (plugin checks + Nexus requirement lists)")
     rq.add_argument("mod", nargs="?", help="only this mod")
     rq.add_argument("--offline", action="store_true", help="don't ask Nexus; use the saved lists")
@@ -764,7 +808,7 @@ def main(argv=None):
             "move": cmd_move, "note": cmd_note, "tag": cmd_tag, "profile": cmd_profile,
             "sort": cmd_sort, "category": cmd_category,
             "deploy": cmd_deploy, "undeploy": cmd_undeploy, "order": cmd_order, "conflicts": cmd_conflicts,
-            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "import-mo2": cmd_import_mo2, "settings": cmd_settings, "set": cmd_set, "plugins-txt": cmd_plugins_txt, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
+            "catch": cmd_catch, "overwrite": cmd_overwrite, "play": cmd_play, "nvforever": cmd_nvforever, "preflight": cmd_preflight, "doctor": cmd_doctor, "health": cmd_health, "requires": cmd_requires, "nexus-login": cmd_nexus_login, "nexus-logout": cmd_nexus_logout, "nxm": cmd_nxm, "updates": cmd_updates, "loot": cmd_loot, "handled": cmd_handled, "folders": cmd_folders, "import-mo2": cmd_import_mo2, "settings": cmd_settings, "set": cmd_set, "plugins-txt": cmd_plugins_txt, "crash-report": cmd_crash_report, "geck": cmd_geck, "keep": cmd_keep, "convert-check": cmd_convert_check, "modlist": cmd_modlist, "journal": cmd_journal}
     try:
         sys.exit(cmds[a.cmd](a, m) or 0)
     except FolmError as e:

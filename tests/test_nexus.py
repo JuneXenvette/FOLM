@@ -168,5 +168,54 @@ class Tokens(unittest.TestCase):
         self.assertIn("Sign in", str(e.exception))
 
 
+class ManagerDownload(unittest.TestCase):
+    """A Mod Manager Download link, end to end through the Manager, with Nexus faked."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        os.environ["FOLM_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["FOLM_OFFLINE"] = "1"
+        from folm_core.manager import Manager, home
+        game = os.path.join(self.tmp, "game")
+        os.makedirs(os.path.join(game, "Data"))
+        self.m = Manager("wanderer")
+        self.m.init(game_dir=game, prefix=os.path.join(self.tmp, "pfx"))
+        self.home = home()
+
+    def tearDown(self):
+        import shutil
+        os.environ.pop("FOLM_HOME", None)
+        os.environ.pop("FOLM_OFFLINE", None)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_not_signed_in_says_how(self):
+        from folm_core.manager import FolmError
+        with self.assertRaises(FolmError) as e:
+            self.m.nexus_download("nxm://fallout3/mods/7/files/8?key=k&expires=9999999999", opener=Opener())
+        self.assertIn("Sign in", str(e.exception))
+
+    def test_a_link_for_the_other_game_is_refused(self):
+        from folm_core.manager import FolmError
+        with self.assertRaises(FolmError):
+            self.m.nexus_download("nxm://newvegas/mods/7/files/8", opener=Opener())
+
+    def test_the_file_lands_in_the_library_with_its_nexus_record(self):
+        oauth.save(self.home, {"access_token": "A", "refresh_token": "R", "expires_at": time.time() + 3600})
+        data = b"archive bytes"
+        op = Opener(Reply({"file_name": "Cool Mod-7-1-0.7z", "version": "1.0", "size_in_bytes": len(data),
+                           "md5": hashlib.md5(data).hexdigest()}),
+                    Reply({"name": "Cool Mod"}),
+                    Reply([{"URI": "https://cdn.example/Cool Mod-7-1-0.7z"}]),
+                    Reply(data, {"Content-Length": str(len(data))}))
+        path, name, source = self.m.nexus_download("nxm://fallout3/mods/7/files/8?key=k&expires=9999999999",
+                                                   opener=op)
+        with open(path, "rb") as fh:
+            self.assertEqual(fh.read(), data)
+        self.assertEqual(name, "Cool Mod 1.0")
+        self.assertEqual((source["mod_id"], source["file_id"], source["game"]), (7, 8, "fallout3"))
+        self.assertIn(os.path.dirname(path), self.m.library_folders())
+        self.assertTrue(all(r.get_header("Authorization") == "Bearer A" for r in op.requests[:3]))
+
+
 if __name__ == "__main__":
     unittest.main()

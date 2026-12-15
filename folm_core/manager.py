@@ -2162,6 +2162,42 @@ class Manager:
         d = self.overwrite_dir
         return sorted(dep.walk_rel(d)) if os.path.isdir(d) else []
 
+    # ------------------------------------------------------------ Nexus downloads (1.5)
+    def nexus_download(self, url, log=_quiet, opener=None):
+        """Download a Nexus 'Mod Manager Download' link into the library. Returns (path, suggested name, source)."""
+        import urllib.request
+        from . import nexus, nexus_oauth
+        opener = opener or urllib.request.urlopen
+        self.need()
+        try:
+            link = nexus.parse(url)
+        except nexus.NexusError as e:
+            raise FolmError(str(e))
+        if link["edition"] != self.edition:
+            raise FolmError(f"That link is for {game_info(link['edition'])['game']}; switch FOLM to that edition first.")
+        try:
+            token = nexus_oauth.access_token(home(), opener=opener)
+            info = nexus.file_info(link, token, opener=opener)
+            log(f"Nexus: {info['mod_name']} {info['version'] or ''} ({info['file_name']})")
+            dest = os.path.join(home(), "downloads", "nexus", link["game"])
+            path = nexus.download(nexus.download_url(link, token, opener=opener), dest,
+                                  info["file_name"] or f"{link['file_id']}.7z", info["size"], log=log,
+                                  opener=opener, md5=info.get("md5"))
+        except (nexus.NexusError, nexus_oauth.OAuthError) as e:
+            raise FolmError(str(e))
+        self.add_library_folder(dest)
+        name = (info["mod_name"] or self.guess_name(path)).strip()
+        if info.get("version") and info["version"] not in name:
+            name = f"{name} {info['version']}"
+        source = {"site": "nexus", "game": link["game"], "mod_id": link["mod_id"], "file_id": link["file_id"],
+                  "version": info.get("version"), "file_name": info.get("file_name")}
+        return path, re.sub(r'[\\/:*?"<>|]', "-", name), source
+
+    def set_source(self, name, source):
+        """Remember a mod's Nexus page and version (requirement and update checks read it)."""
+        self.mod(name)["nexus"] = source
+        self.save()
+
     # ------------------------------------------------------------ library + launch
     def library_folders(self):
         return self.data.setdefault("library_folders", [])
