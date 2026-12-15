@@ -130,8 +130,10 @@ class Guard:
         procs = session_memory(self.sid, self.proc_root)
         if not procs:
             return None
-        why, low_checks = verdict(sum(b for _, b in procs), meminfo(os.path.join(self.proc_root, "meminfo")),
-                                  low_checks)
+        # the biggest process, not the sum: on a save load NVForever hands over to a new run of itself, and for a
+        # moment both runs are up and share their game files, so a sum counts the game twice. Real RAM trouble
+        # with two runs still shows up in the PC's own free RAM, which the low-RAM rule watches.
+        why, low_checks = verdict(procs[0][1], meminfo(os.path.join(self.proc_root, "meminfo")), low_checks)
         if why:
             self._close(procs, why)
             return None

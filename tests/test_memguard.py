@@ -86,6 +86,25 @@ class FakeProc(unittest.TestCase):
             self.assertIn("FOLM closed the game", fh.read())
         self.assertEqual(len(notes), 1)
 
+    def test_a_save_load_handover_is_not_counted_twice(self):
+        # NVForever loads a save by starting a new run of itself: for a moment the old run (4 GB) and the new one
+        # (3 GB) are both up. Together 7 GB, more than 7.6 GB less the desktop's 1.5 GB, but neither is a runaway.
+        root = tempfile.mkdtemp()
+        for pid, ppid, rss in ((300, 1, 4_000_000), (301, 300, 3_000_000)):
+            os.makedirs(os.path.join(root, str(pid)))
+            with open(os.path.join(root, str(pid), "stat"), "w") as fh:
+                fh.write(f"{pid} (nvforever) S {ppid} 300 300 0 0\n")
+            with open(os.path.join(root, str(pid), "status"), "w") as fh:
+                fh.write(f"VmRSS:\t{rss} kB\nVmSwap:\t0 kB\n")
+        with open(os.path.join(root, "meminfo"), "w") as fh:
+            fh.write(f"MemTotal:        {int(7.6 * 2**20)} kB\nMemAvailable:     3000000 kB\n")
+
+        class P:
+            pid = 300
+        g = memguard.Guard(P(), proc_root=root, kill=lambda *a: self.fail("killed"))
+        self.assertEqual(g.check(), 0)
+        self.assertIsNone(g.closed)
+
     def test_a_session_that_ended_stops_the_guard(self):
         class P:
             pid = 999
