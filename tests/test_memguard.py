@@ -12,17 +12,27 @@ from folm_core import memguard
 GB = 2**30
 
 
-def info(total_gb, avail_gb):
-    return {"MemTotal": int(total_gb * GB), "MemAvailable": int(avail_gb * GB)}
+def info(total_gb, avail_gb, swap_free_gb=0):
+    return {"MemTotal": int(total_gb * GB), "MemAvailable": int(avail_gb * GB), "SwapFree": int(swap_free_gb * GB)}
 
 
 class Verdict(unittest.TestCase):
     def test_a_normal_game_is_left_alone(self):
         self.assertEqual(memguard.verdict(3 * GB, info(7.6, 3), 0), (None, 0))
 
-    def test_a_game_past_the_ram_less_the_desktop_is_closed(self):
-        why, _ = memguard.verdict(int(6.5 * GB), info(7.6, 1), 0)
+    def test_a_big_game_with_swap_to_spare_is_left_alone(self):
+        # 2026-12-14: 6.2 GB on a 7.6 GB PC with 8 GB of swap free was closed by the old size limit. It was fine.
+        low = 0
+        for _ in range(10):
+            why, low = memguard.verdict(int(6.2 * GB), info(7.6, 0.1, 8), low)
+            self.assertIsNone(why)
+
+    def test_ram_and_swap_both_full_closes_the_game(self):
+        low = 0
+        for _ in range(memguard.SUSTAIN):
+            why, low = memguard.verdict(int(6.5 * GB), info(7.6, 0.1, 0.05), low)
         self.assertIn("6.5 GB", why)
+        self.assertIn("swap", why)
 
     def test_low_ram_closes_the_game_only_after_three_seconds_in_a_row(self):
         low = 0
@@ -79,7 +89,11 @@ class FakeProc(unittest.TestCase):
             pid = 100
         g = memguard.Guard(P(), log_dir=self.root, notify=lambda *a, **k: notes.append(a), proc_root=self.root,
                            kill=lambda pid, sig: killed.append((pid, sig)))
-        self.assertIsNone(g.check())
+        low = 0
+        for _ in range(memguard.SUSTAIN - 1):          # the PC is out of RAM and has no swap: 3 seconds of that
+            low = g.check(low)
+            self.assertEqual(killed, [])
+        self.assertIsNone(g.check(low))
         self.assertEqual(killed, [(101, signal.SIGKILL), (100, signal.SIGKILL)])
         self.assertIn("6.7 GB", g.closed)
         with open(os.path.join(self.root, memguard.GUARD_LOG)) as fh:

@@ -313,8 +313,8 @@ checks for a mod, install it in FOLM instead.
 
 ## NVForever closed by itself, and FOLM said "memory guard"
 NVForever is 64-bit, so a game stuck taking memory can fill all of the PC's RAM and swap until the whole PC
-freezes. While FOLM is open, it watches NVForever and closes it first: when the game takes more than the PC's
-RAM less 1.5 GB (kept for the desktop), or when the PC is nearly out of RAM for 3 seconds. You lose what you did
+freezes. While FOLM is open, it watches NVForever and closes it first, but only when the PC is nearly out of
+both RAM and swap for 3 seconds. A big game on its own is fine: its memory rises and falls, and swap takes the rest. You lose what you did
 since your last save, not the PC. The reason is in a desktop notification and in `folm-memory-guard.log` in
 NVForever's folder. If it happens again at the same place, a mod or NVForever itself is leaking memory there:
 report it with that log. The original game can't do this (it stops at about 4 GB), so it has no guard.
