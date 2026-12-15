@@ -695,10 +695,11 @@ def start_failure(output, flatpak=False):
     return msg
 
 
-def launch(launcher, extra=(), guard=True):
+def launch(launcher, extra=(), guard=True, layer=None):
     """Start NVForever from its own folder (nvforever.sh finds its schemas beside itself). Returns the
     process. With no arguments NVForever opens on its main menu and reads its own plugins.txt. FOLM's memory
-    guard watches it while FOLM runs (guard=False: not)."""
+    guard watches it while FOLM runs (guard=False: not); `layer` is FOLM's in-game layer (memguard.prepare_layer),
+    where the guard leaves its notes for the game's corner messages."""
     folder = os.path.dirname(os.path.abspath(launcher))
     out = subprocess.DEVNULL
     try:                                    # what NVForever prints, for when it stops before its own log
@@ -711,7 +712,7 @@ def launch(launcher, extra=(), guard=True):
                                 start_new_session=True)
         if guard:               # closes the game before a runaway one freezes the PC (folm_core/memguard.py)
             from . import memguard, memwatch
-            memguard.Guard(proc, log_dir=home(), notify=memwatch.notify).start()
+            memguard.Guard(proc, log_dir=home(), notify=memwatch.notify, layer=layer).start()
         return proc
     finally:
         if out is not subprocess.DEVNULL:

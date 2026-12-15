@@ -2957,11 +2957,14 @@ class Manager:
                             "(folm.py nvforever --set-path FOLDER, or ▶ Play in the app asks).")
         layers = self._nvf_layers()
         app = nvforever.launcher_app(launcher) if appprefs.get(home(), "nvforever_open_launcher") else None
+        guard = bool(self.setting("memory_guard"))
         if app:            # NVForever's own launcher: Play there takes the mod list FOLM just wrote (mod-order.txt)
-            proc = nvforever.launch(app, guard=bool(self.setting("memory_guard")))
-        else:
-            proc = nvforever.launch(launcher, [a for layer in layers for a in ("--mod-layer", layer)],
-                                    guard=bool(self.setting("memory_guard")))
+            proc = nvforever.launch(app, guard=guard)
+        else:              # with the guard, FOLM's own layer last: the game's corner messages about memory
+            from . import memguard
+            ingame = memguard.prepare_layer(os.path.join(nvforever.home(), memguard.LAYER)) if guard else None
+            args = [a for layer in layers + ([ingame] if ingame else []) for a in ("--mod-layer", layer)]
+            proc = nvforever.launch(launcher, args, guard=guard, layer=ingame)
         return {"launcher": app or launcher, "layers": layers, "home": nvforever.home(), "proc": proc,
                 "dlls": nvforever.dll_report(self.mods_dir, self.enabled())}
 

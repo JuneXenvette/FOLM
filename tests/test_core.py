@@ -2041,7 +2041,10 @@ class NVForever(Temp):
         got = open(out).read().split("\n")
         self.assertEqual(got[0], os.path.dirname(self.sh))             # run from its own folder
         layers = [got[i + 1] for i, a in enumerate(got) if a == "--mod-layer"]
-        self.assertEqual([os.path.basename(x) for x in layers], [n for n in self.m.enabled()])   # lowest first
+        from folm_core import memguard
+        self.assertEqual([os.path.basename(x) for x in layers],               # lowest first, FOLM's own last
+                         [n for n in self.m.enabled()] + [memguard.LAYER])
+        self.assertTrue(layers[-1].startswith(self.tmp))                      # in the test's NVForever home
         self.assertFalse(any(p[1] for p in self.m.preflight() if "isn't written" in p[1]))
 
     def test_launcher_mod_order_forms(self):
@@ -2102,6 +2105,9 @@ class NVForever(Temp):
             with mock.patch.object(nvforever, "launch", return_value=None) as launch:
                 self.m._nvf_launch()
             self.assertIs(launch.call_args.kwargs["guard"], on)
+            ingame = launch.call_args.kwargs["layer"]
+            self.assertEqual(bool(ingame), on)                     # FOLM's in-game layer only with the guard
+            self.assertEqual(ingame in launch.call_args.args[1], on)
 
     def test_play_opens_the_launcher(self):
         app = self.write("NVForever-0.9/nvforever-launcher",

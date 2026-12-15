@@ -143,3 +143,66 @@ class RealProcess(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InGame(unittest.TestCase):
+    """The corner messages: FOLM's own mod layer with a script, and the notes the guard leaves for it."""
+
+    def setUp(self):
+        self.layer = memguard.prepare_layer(os.path.join(tempfile.mkdtemp(), memguard.LAYER))
+        self.root = tempfile.mkdtemp()
+        d = os.path.join(self.root, "300")
+        os.makedirs(d)
+        with open(os.path.join(d, "stat"), "w") as fh:
+            fh.write("300 (nvforever) S 1 300 300 0 0\n")
+        with open(os.path.join(d, "status"), "w") as fh:
+            fh.write("VmRSS:\t5000000 kB\nVmSwap:\t0 kB\n")
+
+    def meminfo(self, avail_kb, swap_free_kb):
+        with open(os.path.join(self.root, "meminfo"), "w") as fh:
+            fh.write(f"MemTotal: {8 * 2**20} kB\nMemAvailable: {avail_kb} kB\nSwapFree: {swap_free_kb} kB\n")
+
+    def has(self, rel):
+        return os.path.exists(os.path.join(self.layer, rel))
+
+    def guard(self, killed=None):
+        class P:
+            pid = 300
+        return memguard.Guard(P(), proc_root=self.root, layer=self.layer,
+                              kill=lambda pid, sig: (killed if killed is not None else []).append(pid))
+
+    def test_the_layer_holds_the_script(self):
+        with open(os.path.join(self.layer, memguard.SCRIPT_FILE)) as fh:
+            text = fh.read()
+        self.assertIn('FileExists "FOLM\\memory-low.txt"', text)
+        self.assertIn(memguard.LOW_MESSAGE, text)
+        self.assertNotIn("%", memguard.LOW_MESSAGE + memguard.CLOSED_MESSAGE)   # MessageEx format codes
+
+    def test_running_low_for_three_seconds_tells_the_game_and_fine_again_takes_it_back(self):
+        g = self.guard()
+        self.meminfo(300_000, 400_000)              # 0.7 GB of 8 left: low, not yet out
+        low = 0
+        for i in range(memguard.SUSTAIN):
+            self.assertFalse(self.has(memguard.LOW_FILE), i)
+            low = g.check(low)
+        self.assertTrue(self.has(memguard.LOW_FILE))
+        self.meminfo(3_000_000, 4_000_000)
+        g.check(low)
+        self.assertFalse(self.has(memguard.LOW_FILE))
+
+    def test_a_closed_game_is_told_next_run_and_the_note_goes_after_that_run(self):
+        killed = []
+        g = self.guard(killed)
+        self.meminfo(10_000, 0)                     # out of RAM and swap
+        low = 0
+        while low is not None:
+            low = g.check(low)
+        self.assertEqual(killed, [300])
+        self.assertTrue(self.has(memguard.CLOSED_FILE))
+        self.assertFalse(self.has(memguard.LOW_FILE))
+        memguard.prepare_layer(self.layer)          # the next Play
+        self.assertTrue(self.has(memguard.CLOSED_FILE))
+        g2 = self.guard()
+        os.remove(os.path.join(self.root, "300", "stat"))   # that run ends by itself
+        self.assertIsNone(g2.check())
+        self.assertFalse(self.has(memguard.CLOSED_FILE))

@@ -27,6 +27,70 @@ SUSTAIN = 3                           # checks in a row (seconds) before the low
 MIN_GAME = 1024 * 1024 * 1024         # the low-RAM rule only blames a game that takes at least this
 INTERVAL = 1.0
 GUARD_LOG = "folm-memory-guard.log"
+WARN_AVAILABLE = 0.12                 # below this share of RAM left (free RAM + free swap): tell the player to save
+
+# The in-game messages. NVForever runs JIP Script Runner files, so FOLM gives it one more mod folder, LAYER in
+# NVForever's home, given last with --mod-layer. It holds a script that every 5 seconds of play looks for two files
+# FOLM writes next to it, and shows a message in the corner of the screen (like "Autosaved") once per file:
+# LOW_FILE while memory is running low, CLOSED_FILE in the run after the guard closed the game.
+LAYER = "folm-ingame"
+LOW_FILE = "FOLM/memory-low.txt"
+CLOSED_FILE = "FOLM/memory-closed.txt"
+SCRIPT_FILE = "NVSE/plugins/scripts/gr_folm_memory.txt"
+LOW_MESSAGE = "FOLM: memory is running low. Save your game now."
+CLOSED_MESSAGE = "FOLM closed the game last time: the PC ran out of RAM and swap."
+SCRIPT = f"""; FOLM: memory messages in the corner of the screen. Written by FOLM, which also writes the files this checks.
+SetGameMainLoopCallback (begin function {{}}
+    if player.GetDead == 0
+        if FileExists "FOLM\\memory-low.txt"
+            if player.AuxVarGetFlt "*FOLMMemLow" == 0
+                player.AuxVarSetFlt "*FOLMMemLow" 1
+                MessageEx "{LOW_MESSAGE}"
+            endif
+        else
+            player.AuxVarSetFlt "*FOLMMemLow" 0
+        endif
+        if FileExists "FOLM\\memory-closed.txt"
+            if player.AuxVarGetFlt "*FOLMMemClosed" == 0
+                player.AuxVarSetFlt "*FOLMMemClosed" 1
+                MessageEx "{CLOSED_MESSAGE}"
+            endif
+        endif
+    endif
+end) 1 300 1
+"""
+
+
+def prepare_layer(folder):
+    """Write the in-game script into `folder` (FOLM's own mod layer), clear a stale low-memory note, and return
+    the folder. A closed-game note stays: this run shows it."""
+    path = os.path.join(folder, SCRIPT_FILE)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(SCRIPT)
+    _flag(folder, LOW_FILE, False)
+    return folder
+
+
+def _flag(folder, rel, on):
+    if not folder:
+        return
+    path = os.path.join(folder, rel)
+    try:
+        if on:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(time.strftime("%Y-%m-%d %H:%M:%S\n"))
+        elif os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
+def running_low(info):
+    """True when free RAM plus free swap is under WARN_AVAILABLE of the PC's RAM."""
+    total, avail = info.get("MemTotal", 0), info.get("MemAvailable")
+    return bool(total) and avail is not None and avail + info.get("SwapFree", 0) < total * WARN_AVAILABLE
 
 
 def meminfo(path="/proc/meminfo"):
@@ -108,8 +172,12 @@ def verdict(game, info, low_checks):
 class Guard:
     """Watches the session of `proc` (a Popen started with start_new_session=True) until it ends."""
 
-    def __init__(self, proc, log_dir=None, notify=None, interval=INTERVAL, proc_root="/proc", kill=os.kill):
+    def __init__(self, proc, log_dir=None, notify=None, interval=INTERVAL, proc_root="/proc", kill=os.kill,
+                 layer=None):
         self.proc, self.log_dir, self.interval, self.proc_root, self.kill = proc, log_dir, interval, proc_root, kill
+        self.layer = layer                     # FOLM's in-game layer (prepare_layer), or None: no in-game messages
+        self._low_seen = 0                     # checks in a row with memory running low
+        self._shown_closed = bool(layer) and os.path.exists(os.path.join(layer, CLOSED_FILE))
         self.notify = notify
         self.sid = proc.pid                    # a new session's id is its leader's pid
         self.closed = None                     # the reason, once the guard closed the game
@@ -126,11 +194,16 @@ class Guard:
         """One check. Returns the new low_checks, or None when the session has ended or the game was closed."""
         procs = session_memory(self.sid, self.proc_root)
         if not procs:
+            self._ended()
             return None
         # the biggest process, not the sum: on a save load NVForever hands over to a new run of itself, and for a
         # moment both runs are up and share their game files, so a sum counts the game twice. Real trouble with
         # two runs still shows up in the PC's own free RAM and swap, which is what the verdict goes by.
-        why, low_checks = verdict(procs[0][1], meminfo(os.path.join(self.proc_root, "meminfo")), low_checks)
+        info = meminfo(os.path.join(self.proc_root, "meminfo"))
+        why, low_checks = verdict(procs[0][1], info, low_checks)
+        self._low_seen = self._low_seen + 1 if running_low(info) else 0
+        if self.layer and self._low_seen in (0, SUSTAIN):    # tell the game: memory low (3 s in a row), or fine again
+            _flag(self.layer, LOW_FILE, bool(self._low_seen))
         if why:
             self._close(procs, why)
             return None
@@ -143,6 +216,8 @@ class Guard:
             except OSError:
                 pass
         self.closed = why
+        _flag(self.layer, LOW_FILE, False)
+        _flag(self.layer, CLOSED_FILE, True)           # the next run says so in the game
         text = f"FOLM closed the game: {why}. Your last save is safe."
         if self.log_dir:
             try:
@@ -155,6 +230,12 @@ class Guard:
                 self.notify("FOLM: game closed to save the PC", text, critical=True)
             except Exception:                  # a notification must never stop the guard's work
                 pass
+
+    def _ended(self):
+        """The game ended by itself: its low-memory note goes, and a closed-game note it has shown too."""
+        _flag(self.layer, LOW_FILE, False)
+        if self._shown_closed:
+            _flag(self.layer, CLOSED_FILE, False)
 
     def _run(self):
         low = 0
