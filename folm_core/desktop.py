@@ -12,6 +12,10 @@ import subprocess
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MARK = "X-FOLM-Launcher"
 MAIN, NXM = "folm.desktop", "folm-nxm.desktop"      # NXM: the Nexus link handler of FOLM 1.0
+# 1.5's link handler and its note of the previous handler: new names, because retire_nexus_links
+# removes 1.0's file names on every start.
+LINKS, PREVIOUS = "folm-nexus.desktop", "nexus-previous-handler.txt"
+NXM_MIME = "x-scheme-handler/nxm"
 ICON_SIZES = (48, 64, 128, 256, 512)
 
 
@@ -47,7 +51,18 @@ def _entries(exe):
     main = ("[Desktop Entry]\nType=Application\nName=FOLM\nGenericName=Fallout Linux Manager\n"
             "Comment=Mod manager for Fallout: New Vegas and Fallout 3 on Linux\n"
             f"Exec={q}\nCategories=Game;Utility;\n" + common)
-    return {MAIN: main}
+    links = ("[Desktop Entry]\nType=Application\nName=FOLM (Nexus downloads)\n"
+             "Comment=Install Nexus Mods \"Mod Manager Download\" links with FOLM\n"
+             f"Exec={q} --nxm %u\nNoDisplay=true\nMimeType={NXM_MIME};\n" + common)
+    return {MAIN: main, LINKS: links}
+
+
+def _write_entry(name, text):
+    path = os.path.join(apps_dir(), name)
+    with open(path + ".tmp", "w") as fh:
+        fh.write(text)
+    os.chmod(path + ".tmp", 0o755)
+    os.replace(path + ".tmp", path)
 
 
 def _quiet(cmd):
@@ -86,15 +101,52 @@ def write_entries(exe=None):
             os.makedirs(d, exist_ok=True)
             shutil.copyfile(src, os.path.join(d, "folm.png"))
     os.makedirs(apps_dir(), exist_ok=True)
-    for name, text in _entries(exe).items():
-        path = os.path.join(apps_dir(), name)
-        with open(path + ".tmp", "w") as fh:
-            fh.write(text)
-        os.chmod(path + ".tmp", 0o755)
-        os.replace(path + ".tmp", path)
+    entries = _entries(exe)
+    _write_entry(MAIN, entries[MAIN])
+    if os.path.isfile(os.path.join(apps_dir(), LINKS)):    # the link handler follows FOLM when it moves
+        _write_entry(LINKS, entries[LINKS])
     _quiet(["gtk-update-icon-cache", "-q", "-t", icons])
     _quiet(["update-desktop-database", apps_dir()])
     return exe
+
+
+def handles_nexus():
+    """Do Nexus 'Mod Manager Download' links open in FOLM?"""
+    return _quiet(["xdg-mime", "query", "default", NXM_MIME]) == LINKS
+
+
+def take_nexus_links(home, exe=None):
+    """Make Nexus 'Mod Manager Download' links open in FOLM. Remembers the app that had them, for
+    give_back_nexus_links. Returns that app's name, or None."""
+    exe = exe or launcher()
+    os.makedirs(apps_dir(), exist_ok=True)
+    _write_entry(LINKS, _entries(exe)[LINKS])
+    _quiet(["update-desktop-database", apps_dir()])
+    cur = _quiet(["xdg-mime", "query", "default", NXM_MIME])
+    if cur and cur not in (LINKS, NXM):
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, PREVIOUS), "w") as fh:
+            fh.write(cur + "\n")
+    _quiet(["xdg-mime", "default", LINKS, NXM_MIME])
+    return cur if cur and cur not in (LINKS, NXM) else None
+
+
+def give_back_nexus_links(home):
+    """Links open where they did before FOLM took them; FOLM's handler is removed.
+    Returns the app they open in now, or None."""
+    old = None
+    try:
+        with open(os.path.join(home, PREVIOUS)) as fh:
+            old = fh.read().strip() or None
+    except OSError:
+        pass
+    if handles_nexus() and old:
+        _quiet(["xdg-mime", "default", old, NXM_MIME])
+    for p in (os.path.join(apps_dir(), LINKS), os.path.join(home, PREVIOUS)):
+        if os.path.isfile(p):
+            os.remove(p)
+    _quiet(["update-desktop-database", apps_dir()])
+    return old
 
 
 def retire_nexus_links(home):

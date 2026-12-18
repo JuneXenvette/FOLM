@@ -217,5 +217,66 @@ class ManagerDownload(unittest.TestCase):
         self.assertTrue(all(r.get_header("Authorization") == "Bearer A" for r in op.requests[:3]))
 
 
+class LinkHandler(unittest.TestCase):
+    """nxm:// links open in FOLM through folm-nexus.desktop; a fake xdg-mime keeps the default in a file."""
+
+    def setUp(self):
+        from folm_core import desktop
+        self.desktop = desktop
+        self.tmp = tempfile.mkdtemp()
+        self.home = os.path.join(self.tmp, "home")
+        self.state = os.path.join(self.tmp, "nxm-default")
+        bin_dir = os.path.join(self.tmp, "bin")
+        os.makedirs(bin_dir)
+        with open(os.path.join(bin_dir, "xdg-mime"), "w") as fh:
+            fh.write('#!/bin/sh\nS="%s"\n'
+                     'if [ "$1" = query ]; then cat "$S" 2>/dev/null; else printf "%%s\\n" "$2" > "$S"; fi\n'
+                     % self.state)
+        os.chmod(os.path.join(bin_dir, "xdg-mime"), 0o755)
+        with open(self.state, "w") as fh:
+            fh.write("other-manager.desktop\n")
+        self.old_env = dict(os.environ)
+        os.environ.update(XDG_DATA_HOME=os.path.join(self.tmp, "share"),
+                          PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self.old_env)
+
+    def entry(self):
+        with open(os.path.join(self.desktop.apps_dir(), self.desktop.LINKS)) as fh:
+            return fh.read()
+
+    def test_take_remembers_the_previous_handler_and_give_back_restores_it(self):
+        d = self.desktop
+        self.assertEqual(d.take_nexus_links(self.home, exe="/apps/FOLM.AppImage"), "other-manager.desktop")
+        self.assertTrue(d.handles_nexus())
+        self.assertIn('Exec="/apps/FOLM.AppImage" --nxm %u', self.entry())
+        self.assertIn("MimeType=x-scheme-handler/nxm;", self.entry())
+        self.assertIsNone(d.take_nexus_links(self.home, exe="/apps/FOLM.AppImage"))  # again: keeps the note
+        self.assertEqual(d.give_back_nexus_links(self.home), "other-manager.desktop")
+        self.assertFalse(d.handles_nexus())
+        self.assertFalse(os.path.exists(os.path.join(d.apps_dir(), d.LINKS)))
+        self.assertFalse(os.path.exists(os.path.join(self.home, d.PREVIOUS)))
+
+    def test_the_1_0_clean_up_on_every_start_leaves_the_new_handler_alone(self):
+        d = self.desktop
+        d.take_nexus_links(self.home, exe="/apps/FOLM.AppImage")
+        d.retire_nexus_links(self.home)
+        self.assertTrue(d.handles_nexus())
+        self.assertTrue(os.path.exists(os.path.join(self.home, d.PREVIOUS)))
+
+    def test_the_handler_follows_a_moved_appimage(self):
+        d = self.desktop
+        d.take_nexus_links(self.home, exe="/apps/FOLM-1.5.AppImage")
+        d.write_entries("/apps/FOLM-1.5.1.AppImage")
+        self.assertIn('Exec="/apps/FOLM-1.5.1.AppImage" --nxm %u', self.entry())
+
+    def test_no_handler_is_written_unless_links_were_taken(self):
+        d = self.desktop
+        d.write_entries("/apps/FOLM.AppImage")
+        self.assertFalse(os.path.exists(os.path.join(d.apps_dir(), d.LINKS)))
+
+
 if __name__ == "__main__":
     unittest.main()
