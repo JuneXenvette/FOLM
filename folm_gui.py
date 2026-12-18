@@ -1463,6 +1463,23 @@ class Main(QMainWindow):
         fg.addWidget(self.plugins_label, row, 0)
         fg.addWidget(b, row, 1)
         v.addWidget(folders)
+        nx = QGroupBox("Nexus Mods account")
+        nv = QVBoxLayout(nx)
+        row = QHBoxLayout()
+        self.nexus_label = QLabel()
+        self.nexus_label.setWordWrap(True)
+        row.addWidget(self.nexus_label, 1)
+        self.nexus_btn = QPushButton()
+        self.nexus_btn.clicked.connect(self.nexus_sign_in_or_out)
+        row.addWidget(self.nexus_btn)
+        nv.addLayout(row)
+        self.nxm_box = QCheckBox("Open Nexus \"Mod Manager Download\" links in FOLM")
+        self.nxm_box.setToolTip("The 'Mod Manager Download' button on Nexus sends the mod straight to FOLM. "
+                                "Turning it off gives the links back to the app that had them before.")
+        self.nxm_box.toggled.connect(self.toggle_nexus_links)
+        self.nxm_box.setVisible(not os.path.exists("/.flatpak-info"))   # the Flatpak's own entry takes the links
+        nv.addWidget(self.nxm_box)
+        v.addWidget(nx)
         app = QGroupBox("FOLM")
         ah = QHBoxLayout(app)
         b = QPushButton("Personalize… (colors and font)")
@@ -1483,6 +1500,7 @@ class Main(QMainWindow):
         v.addWidget(self.watch_box)
         v.addStretch(1)
         self.refresh_desktop_actions()
+        self.refresh_nexus()
         return w
 
     def refresh_tools(self):
@@ -2619,6 +2637,146 @@ class Main(QMainWindow):
             return QMessageBox.warning(self, APP_NAME, f"Couldn't add FOLM to the app menu: {e}")
         self.say(f"FOLM is in your app menu (it starts {exe}).")
 
+    # ---------------------------------------------------------------- Nexus downloads (FOLM 1.5)
+    def refresh_nexus(self):
+        from folm_core import desktop, nexus_oauth as oauth
+        from folm_core.manager import home as folm_home
+        on = oauth.signed_in(folm_home())
+        self.nexus_label.setText(
+            "Signed in. The sign-in is stored only on this PC." if on else
+            "Not signed in. Signing in lets FOLM download mods from Nexus's \"Mod Manager Download\" button.")
+        self.nexus_btn.setText("Sign out" if on else "Sign in with Nexus…")
+        self.nxm_box.blockSignals(True)
+        self.nxm_box.setChecked(desktop.handles_nexus())
+        self.nxm_box.blockSignals(False)
+
+    def nexus_sign_in_or_out(self):
+        from folm_core import nexus_oauth as oauth
+        from folm_core.manager import home as folm_home
+        if oauth.signed_in(folm_home()):
+            oauth.sign_out(folm_home())
+            self.say("Signed out of Nexus: FOLM's sign-in was removed from this PC.")
+            return self.refresh_nexus()
+        self.nexus_sign_in()
+
+    def nexus_sign_in(self, then=None):
+        """Nexus's sign-in page opens in the browser; FOLM waits (in the background) for it to send
+        the player back, then keeps the sign-in on this PC."""
+        from folm_core import desktop, nexus_oauth as oauth
+        from folm_core.manager import home as folm_home
+        server = None
+        try:
+            server = oauth.listener()
+            start = oauth.begin(server.server_address[1])
+        except (oauth.OAuthError, OSError) as e:
+            if server:
+                server.server_close()
+            return QMessageBox.warning(self, APP_NAME, str(e))
+        QDesktopServices.openUrl(QUrl(start["url"]))
+        self.say("Nexus's sign-in page is open in your browser. If it didn't open, visit:\n  " + start["url"])
+
+        def wait():
+            try:
+                oauth.save(folm_home(), oauth.exchange(oauth.catch_redirect(server, start["state"]), start))
+            except oauth.OAuthError as e:
+                raise FolmError(str(e))
+            finally:
+                server.server_close()
+
+        def done(_):
+            self.say("Signed in to Nexus. The sign-in is stored only on this PC.")
+            self.refresh_nexus()
+            if (self.nxm_box.isVisible() and not desktop.handles_nexus() and QMessageBox.question(
+                    self, APP_NAME, "Make the \"Mod Manager Download\" button on Nexus send mods to FOLM?\n\n"
+                    "You can change this later in the Settings tab.") == QMessageBox.Yes):
+                self.nxm_box.setChecked(True)
+            if then:
+                then()
+        self.run(wait, then=done)
+
+    def toggle_nexus_links(self, on):
+        from folm_core import desktop
+        from folm_core.manager import home as folm_home
+        try:
+            if on:
+                desktop.take_nexus_links(folm_home())
+                self.say("Nexus \"Mod Manager Download\" links now open in FOLM." if desktop.handles_nexus() else
+                         "Couldn't make FOLM open Nexus links (xdg-mime is missing or failed).")
+            else:
+                old = desktop.give_back_nexus_links(folm_home())
+                self.say(f"Nexus links open in {old} again." if old else
+                         "FOLM no longer opens Nexus links.")
+        except OSError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+        self.refresh_nexus()
+
+    def listen_for_links(self):
+        """A FOLM started by a Nexus link hands it to this window (folm_core.nexus.send_to_running_app)."""
+        from PySide6.QtNetwork import QLocalServer
+        from folm_core import nexus
+        from folm_core.manager import home as folm_home
+        path = nexus.socket_path(folm_home())
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        QLocalServer.removeServer(path)                    # a stale socket from a crash
+        self.link_server = QLocalServer(self)
+        self.link_server.setSocketOptions(QLocalServer.UserAccessOption)
+        if self.link_server.listen(path):
+            self.link_server.newConnection.connect(self._on_link_connection)
+
+    def _on_link_connection(self):
+        conn = self.link_server.nextPendingConnection()
+        buf = bytearray()
+
+        def read():
+            buf.extend(bytes(conn.readAll()))
+            if b"\n" in buf:
+                url = buf.split(b"\n")[0].decode("utf-8", "replace").strip()
+                conn.disconnectFromServer()
+                self.handle_nxm(url)
+        conn.readyRead.connect(read)
+        if conn.bytesAvailable():
+            read()
+
+    def handle_nxm(self, url):
+        """A 'Mod Manager Download' link: download it from Nexus, then install it as usual."""
+        from folm_core import nexus, nexus_oauth as oauth
+        from folm_core.manager import home as folm_home
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        try:
+            link = nexus.parse(url)
+        except nexus.NexusError as e:
+            return QMessageBox.warning(self, APP_NAME, str(e))
+        if self.jobs:
+            return QMessageBox.information(self, APP_NAME, "FOLM is busy. Click the Nexus button again when "
+                                           "it's done.")
+        if link["edition"] != self.m.edition:
+            i = self.edition.findData(link["edition"])
+            if i >= 0:
+                self.edition.setCurrentIndex(i)            # switches self.m via on_edition
+        if not self.m.ready:
+            return QMessageBox.warning(self, APP_NAME, "Set up this game in FOLM first, then click the Nexus "
+                                       "button again.")
+        if not oauth.signed_in(folm_home()):
+            if QMessageBox.question(self, APP_NAME, "Sign in with Nexus to download this mod?") == QMessageBox.Yes:
+                self.nexus_sign_in(then=lambda: self.handle_nxm(url))
+            return
+        self.tabs.setCurrentIndex(self.tabs.count() - 1)  # Log tab, to show download progress
+
+        def downloaded(r):
+            path, name, source = r
+            name, ok = QInputDialog.getText(self, "Install mod", "Downloaded from Nexus. Name for this mod:",
+                                            text=name)
+            if not ok or not name.strip():
+                return self.say(f"Kept the download in your library: {path}")
+
+            def installed(res):
+                self.m.set_source(res[0], source)
+                self.say(f"Installed {res[0]} ({res[1]['type']}) from Nexus. Deploy to put it in the game.")
+            self.run(self.m.install, path, name.strip(), self.bridge.chooser, then=installed)
+        self.run(self.m.nexus_download, url, then=downloaded)
+
     # ---------------------------------------------------------------- "Mark as handled" (LOOT messages)
     def plugin_menu(self, pos):
         it = self.plugins.itemAt(pos)
@@ -2889,7 +3047,7 @@ def self_test():
     """For the AppImage build: Qt starts, FOLM's code loads, the bundled 7-Zip runs. Prints and exits."""
     import importlib
     import subprocess
-    for mod in ("manager", "desktop", "detect", "fomod", "wintool", "tools"):
+    for mod in ("manager", "desktop", "detect", "fomod", "wintool", "tools", "nexus", "nexus_oauth"):
         importlib.import_module("folm_core." + mod)
     from folm_core import archive
     app = QApplication(sys.argv[:1])
@@ -2905,6 +3063,12 @@ def main():
     if "--self-test" in sys.argv:
         return self_test()
     install_error_reporter()
+    nxm = sys.argv[sys.argv.index("--nxm") + 1] if "--nxm" in sys.argv[:-1] else None
+    if nxm:                                # started by a Nexus 'Mod Manager Download' link
+        from folm_core import nexus
+        from folm_core.manager import home as folm_home
+        if nexus.send_to_running_app(folm_home(), nxm):
+            return                         # the open FOLM window takes it from here
     try:
         from folm_core import desktop
         from folm_core.manager import home as folm_home
@@ -2934,7 +3098,10 @@ def main():
     w = Main()
     app.aboutToQuit.connect(w.wait_for_refresh)    # a background read must end before the app does
     w.show()
+    w.listen_for_links()
     QTimer.singleShot(0, w.welcome)
+    if nxm:
+        QTimer.singleShot(300, lambda: w.handle_nxm(nxm))
     sys.exit(app.exec())
 
 
