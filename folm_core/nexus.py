@@ -165,6 +165,8 @@ def socket_path(home):
     """A short path (sockets are limited to 108 characters): $XDG_RUNTIME_DIR/folm-<id>.sock."""
     import hashlib
     run = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/folm-{os.getuid()}"
+    if os.environ.get("FLATPAK_ID"):       # each Flatpak instance has its own runtime folder; this one is shared
+        run = os.path.join(run, "app", os.environ["FLATPAK_ID"])
     os.makedirs(run, mode=0o700, exist_ok=True)
     return os.path.join(run, f"folm-{hashlib.sha1(os.path.abspath(home).encode()).hexdigest()[:10]}.sock")
 

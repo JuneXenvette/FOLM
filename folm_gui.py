@@ -3063,7 +3063,8 @@ def main():
     if "--self-test" in sys.argv:
         return self_test()
     install_error_reporter()
-    nxm = sys.argv[sys.argv.index("--nxm") + 1] if "--nxm" in sys.argv[:-1] else None
+    nxm = sys.argv[sys.argv.index("--nxm") + 1] if "--nxm" in sys.argv[:-1] else \
+        next((a for a in sys.argv[1:] if a.lower().startswith("nxm://")), None)   # the Flatpak entry's %U
     if nxm:                                # started by a Nexus 'Mod Manager Download' link
         from folm_core import nexus
         from folm_core.manager import home as folm_home

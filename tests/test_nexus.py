@@ -217,6 +217,21 @@ class ManagerDownload(unittest.TestCase):
         self.assertTrue(all(r.get_header("Authorization") == "Bearer A" for r in op.requests[:3]))
 
 
+class Socket(unittest.TestCase):
+    def test_inside_the_flatpak_the_socket_is_in_the_folder_all_instances_share(self):
+        run = tempfile.mkdtemp()
+        old = dict(os.environ)
+        try:
+            os.environ.update(XDG_RUNTIME_DIR=run, FLATPAK_ID="io.github.JuneXenvette.FOLM")
+            self.assertEqual(os.path.dirname(nexus.socket_path("/h")),
+                             os.path.join(run, "app", "io.github.JuneXenvette.FOLM"))
+            del os.environ["FLATPAK_ID"]
+            self.assertEqual(os.path.dirname(nexus.socket_path("/h")), run)
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+
+
 class LinkHandler(unittest.TestCase):
     """nxm:// links open in FOLM through folm-nexus.desktop; a fake xdg-mime keeps the default in a file."""
 
