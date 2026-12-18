@@ -108,7 +108,9 @@ number change after all:
 - **XP per step (user, 2026-12-11):** 250 / 375 / 500 / 750 / 500, raw `RewardXP` like the vanilla challenges after
   A2's x5, so CoreOut's quest-XP rate applies to them the same way.
 - **Test:** 25 crits -> Desperate Measures with a message, Critical Path II appears in the Pip-Boy.
-- Still open from A3: the Cheat Terminal's "complete a challenge" button can now be built on this.
+- A3's "complete a challenge" button: **built 2026-12-18, untested**: Cheat Terminal → Challenges (open / every
+  challenge, Click adds: Finish it / +1 / +10; `ModChallenge`, so the game pays the reward). Needs itr-nvse on the
+  original game; NVForever has it. Compiles in NVF's fnvtool. Test: `coreout-nvf-test-list.md` row 0.
 
 ## B. System packages (system + its perks together)
 

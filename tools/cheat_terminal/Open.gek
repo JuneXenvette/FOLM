@@ -14,6 +14,7 @@ Begin Function {iMenuID}
     Call (CompileScript "FOLMCheat\RefChar.gek")
     Call (CompileScript "FOLMCheat\RefItems.gek")
     Call (CompileScript "FOLMCheat\RefPerks.gek")
+    Call (CompileScript "FOLMCheat\RefChal.gek")
     Call (CompileScript "FOLMCheat\RefRep.gek")
     player.AuxVarSetFlt "*FCQMode" 0
     Call (CompileScript "FOLMCheat\RefQuests.gek")

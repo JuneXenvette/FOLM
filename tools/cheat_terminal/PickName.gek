@@ -1,11 +1,13 @@
-; What a list shows for one entry. iKind: 4 weather, 5 map marker, 3 reputation, else the name.
+; What a list shows for one entry. iKind: 6 challenge (with progress), 4 weather, 5 map marker, 3 reputation, else the name.
 int iKind
 ref rItem
 string_var sName
 
 Begin Function {iKind, rItem}
     let sName := ""
-    if iKind == 5
+    if iKind == 6
+        let sName := sv_Construct "%n (%g/%g)" rItem (GetChallengeProgress rItem) (GetChallengeThreshold rItem)
+    elseif iKind == 5
         let sName := rItem.GetMapMarkerName
     elseif iKind == 4
         let sName := Call (CompileScript "FOLMCheat\WeatherName.gek") rItem

@@ -1,0 +1,49 @@
+; Challenges page: a click unlocks the challenge if needed and adds progress (finish it, +1 or +10, from "Click
+; adds"). The game then runs its reward as if played (XP, CoreOut's ranks and chains), so a repeating challenge
+; clicked again counts again.
+float fValue
+int iMenu
+int iSubmenu
+int iOption
+array_var aJSON
+int iK
+int iAdd
+int iLeft
+ref rChal
+
+Begin Function {fValue, iMenu, iSubmenu, iOption, aJSON}
+    AuxStringMapSetFlt "FOLMCheatB" "b" 0  ; buttons are MCM toggles: untick it
+    if iOption == 1
+        AuxStringMapSetFlt "FOLMCheat" "chpage" 0
+    elseif iOption == 4
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCH" "chpage" (-1) 30
+    elseif iOption == 5
+        Call (CompileScript "FOLMCheat\Turn.gek") "*FCH" "chpage" 1 30
+    elseif iOption >= 6
+        let iK := (AuxStringMapGetFlt "FOLMCheat" "chpage") * 30 + iOption - 6
+        if iK < (player.AuxVarSize "*FCH")
+            let rChal := player.AuxVarGetRef "*FCH" iK
+            if LogicalAnd (GetChallengeFlags rChal) 1
+                UnlockChallenge rChal
+            endif
+            let iLeft := (GetChallengeThreshold rChal) - (GetChallengeProgress rChal)
+            if iLeft < 1
+                let iLeft := 1
+            endif
+            let iAdd := AuxStringMapGetFlt "FOLMCheat" "chadd"
+            if iAdd == 1
+                let iAdd := 1
+            elseif iAdd == 2
+                let iAdd := 10
+            else
+                let iAdd := iLeft
+            endif
+            if iAdd > iLeft
+                let iAdd := iLeft
+            endif
+            ModChallenge rChal iAdd
+            MessageEx "%n: +%g" rChal iAdd
+        endif
+    endif
+    Call (CompileScript "FOLMCheat\RefChal.gek")
+End

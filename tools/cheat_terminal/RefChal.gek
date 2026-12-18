@@ -1,0 +1,38 @@
+; Challenges page: the open ones (as the Pip-Boy shows them: unlocked, not done or repeating; mode 0) or every
+; challenge (mode 1). Challenge flags: 1 start locked, 2 repeating.
+int iMode
+int iN
+int iI
+int iF
+int iPage
+float fPages
+ref rChal
+array_var aAll
+
+Begin Function {}
+    let iMode := AuxStringMapGetFlt "FOLMCheat" "chmode"
+    player.AuxVarErase "*FCH"
+    let aAll := GetLoadedTypeArray 113
+    let iN := Ar_Size aAll
+    let iI := 0
+    while iI < iN
+        let rChal := aAll[iI]
+        let iI += 1
+        if eval (LNGetName rChal) == ""
+            continue
+        endif
+        if iMode == 0
+            let iF := GetChallengeFlags rChal
+            if LogicalAnd iF 1
+                continue
+            endif
+            if eval (GetChallengeCompleted rChal) && (LogicalAnd iF 2) == 0
+                continue
+            endif
+        endif
+        player.AuxVarSetRef "*FCH" rChal -1
+    loop
+    let iPage := AuxStringMapGetFlt "FOLMCheat" "chpage"
+    let fPages := Call (CompileScript "FOLMCheat\Slots.gek") "*FCH" "h" iPage 30 6
+    Call (CompileScript "FOLMCheat\PageHdr.gek") "chhdr" "Challenges" iPage fPages (player.AuxVarSize "*FCH")
+End

@@ -114,7 +114,7 @@ def call(name):
 
 
 def pages():
-    c = {n: call(n) for n in ["Items", "Char", "Perks", "Rep", "Quests", "World", "Tele", "Comp"]}
+    c = {n: call(n) for n in ["Items", "Char", "Perks", "Chal", "Rep", "Quests", "World", "Tele", "Comp"]}
     p = {}
     p["Items"] = [
         choice("Source", ["Everything", "Fallout 3", "New Vegas", "Other mods"] + ([FAMILY] if FAMILY else []), "src",
@@ -149,6 +149,13 @@ def pages():
         live_head("phdr"),
         *nav("phdr", c["Perks"]),
     ] + slots("p", 32, c["Perks"])
+    p["Challenges"] = [
+        choice("Show", ["Open challenges", "Every challenge (locked ones too)"], "chmode", c["Chal"]),
+        choice("Click adds", ["Finish it", "+1", "+10"], "chadd", c["Chal"],
+               "Progress a click adds. The game pays the reward as if you played it (XP, perks, CoreOut's ranks)."),
+        live_head("chhdr"),
+        *nav("chhdr", c["Chal"]),
+    ] + slots("h", 30, c["Chal"], mouse="Click to add progress; a locked challenge is unlocked first.")
     p["Karma & Reputation"] = [
         slider("Karma", "karma", -1000, 1000, c["Rep"], 50,
                "Very Evil -1000 ... Evil -250 ... Neutral ... Good 250 ... Very Good 750+"),
@@ -278,12 +285,13 @@ README = f"""\
 
 A cheat menu in the pause menu: Esc > Mod Config > {NAME}. Items (by game, section and
 category; one click each), Character (level, S.P.E.C.I.A.L., skills, heal, addictions, Hardcore
-needs), Perks (add any, remove yours), Karma & Reputation, Quests (go to / bring the objective,
+needs), Perks (add any, remove yours), Challenges (finish one or add progress), Karma & Reputation, Quests (go to / bring the objective,
 complete, set stage; risky changes need a switch), World (time, weather), Teleport (map markers,
 mark & return), Companions & Target.
 
 Needs: xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, ShowOff NVSE, UI Organizer, The Mod Configuration
-Menu, MCM Extender. No plugin of its own.
+Menu, MCM Extender. No plugin of its own. The Challenges page also needs itr-nvse (ModChallenge) on
+the original game; NVForever has it built in.
 
 If something doesn't work, send FOLMCheat-compile.txt from the game folder (it lists any handler
 the game couldn't compile) and nvse.log.
