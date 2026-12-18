@@ -21,8 +21,8 @@
    a folder (`bainwizard.c_renameespm`).
 3. Tech-debt list: move the paid-off items.
 
-Done test: unit tests for both path checks; full suite passes; the rebuilt AppImage passes `--self-test`
-and is smaller.
+Done 2026-12-18 (b7a2742): 277 tests pass; the rebuilt AppImage passes `--self-test` and is 4.1 MB smaller
+
 
 ## Later chunks (one each)
 - CLI: errors that aren't FolmError end in a traceback; print one line plus where the full one is.
