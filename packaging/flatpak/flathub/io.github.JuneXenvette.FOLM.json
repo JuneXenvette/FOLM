@@ -120,7 +120,8 @@
       "buildsystem": "simple",
       "build-commands": [
         "mkdir -p /app/share/folm",
-        "cp -r folm.py folm_gui.py folm_core games lists assets LICENSE README.md /app/share/folm/",
+        "cp -r folm.py folm_gui.py folm_core games lists LICENSE README.md /app/share/folm/",
+        "install -Dm644 -t /app/share/folm/assets assets/folm-icon-*.png assets/README.md",
         "find /app/share/folm -name __pycache__ -prune -exec rm -rf {} +",
         "install -Dm755 packaging/flatpak/folm.sh /app/bin/folm",
         "install -Dm644 packaging/flatpak/io.github.JuneXenvette.FOLM.desktop /app/share/applications/io.github.JuneXenvette.FOLM.desktop",

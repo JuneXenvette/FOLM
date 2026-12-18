@@ -94,8 +94,11 @@ install -m 755 "$BUILD/7z/7zzs" "$APPDIR/usr/bin/7zz"
 cp "$BUILD/7z/License.txt" "$BUILD/7z/readme.txt" "$APPDIR/usr/share/doc/7-Zip/"
 
 say "FOLM $VERSION"
-cp -r "$ROOT"/folm.py "$ROOT"/folm_gui.py "$ROOT"/folm_core "$ROOT"/games "$ROOT"/lists "$ROOT"/assets \
+cp -r "$ROOT"/folm.py "$ROOT"/folm_gui.py "$ROOT"/folm_core "$ROOT"/games "$ROOT"/lists \
       "$ROOT"/LICENSE "$ROOT"/README.md "$APPDIR/usr/share/folm/"
+# Only the artwork the app shows (the icons) and its credit; the README logo and screenshots are for GitHub
+mkdir -p "$APPDIR/usr/share/folm/assets"
+cp "$ROOT"/assets/folm-icon-*.png "$ROOT"/assets/README.md "$APPDIR/usr/share/folm/assets/"
 find "$APPDIR/usr/share/folm" -name __pycache__ -prune -exec rm -rf {} +
 # The memory gauge's helper: a tiny Windows program that runs in the game's own Wine (memwatch/memwatch.c)
 command -v i686-w64-mingw32-gcc >/dev/null || { echo "i686-w64-mingw32-gcc is needed to build (MinGW)" >&2; exit 1; }

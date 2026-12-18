@@ -22,6 +22,13 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
   through Catch new files) and rescan only a mod whose folder changed.
 
 
+### Rules that live only in notes, not in checks
+Added 2026-12-16 with the working rules ("corrections become checks"). The no-GECK script rules (512
+characters inside one pair of brackets, real handlers in `.gek` UDFs, `ln_` for items on load) are only
+checked by `check()` in tools/make_cheat_holotape.py. Legion Expedition still has an inline-lambda
+handler. Better: one shared check that every script-mod builder runs (and `folm --check-scripts`), with
+error messages that say the fix.
+
 ### Not tried in the real game yet / first guesses
 
 - **The memory gauge's warning levels are first guesses.** It now runs beside the real game (first
@@ -158,11 +165,18 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
      Deck's Proton paths, SD-card libraries, controller-only use of the window. Needs a Deck or a tester.
      Reports from Deck users only come if FOLM asks for them: an opt-in "send a report" (what was found, no
      personal data) would be its own feature.
-  3. **Nexus "Mod Manager Download" (nxm://) links.** FOLM 1.0 had a handler; today's code only removes it
-     and restores the previous handler. Find out why it was dropped (git log, folm_core/desktop.py) before
-     bringing it back.
+  3. **Nexus "Mod Manager Download" (nxm://) links.** Built for 1.5 (2026-12-18) with OAuth sign-in, waiting
+     for Nexus to register FOLM: docs/nexus/1.5-nexus-downloads-plan.md.
 
 ## Paid off
+
+- **Mod names and BAIN renames could point outside the mods folder (paid off 2026-12-18).** `Manager.install`
+  refuses a name with `/` or `\`, or `.`/`..` (CLI, window and mod lists alike; the same rule as renaming), and a
+  BAIN wizard's `RenameEspm` can't put a folder in the new name. Tests for both.
+- **Builds carried GitHub-only pictures (paid off 2026-12-18).** The AppImage and the Flatpak copied all of
+  `assets/` (README logo 2.3 MB, screenshots ~2 MB); they now take only the icons the app shows and the credit.
+- **NVForever releases ranked by folder name (paid off 2026-12-14, aa4517f).** NVForever's `installed.json` wins
+  over the folder name, and a half-finished update (`*.nvf-new`) gets a Play warning.
 
 - **The refresh ran on the window's own thread (paid off 2026-12-11).** `Main.refresh()` now does the light part at
   once and reads the disk in a background job (`_gather`), then fills the lists (`_fill`). A refresh asked for
@@ -265,15 +279,13 @@ window took about 17 seconds. The worst part is fixed (see "Paid off"), but the 
 
 
 ## Audit 2026-12-13: open items (confirmed bugs were fixed; these weren't confirmed or are small)
-- FOLM core: Fallout.ini read as UTF-8 (cp1252 bytes could be changed on rewrite); `folm.py install --name ../x`
-  not checked; undeploy's folder tidy may remove empty folders that existed before; no warning past 255 active
-  plugins; non-FolmError errors end the CLI in a traceback; BAIN `RenameEspm` new name not checked for `..`.
+- FOLM core: Fallout.ini read as UTF-8 (cp1252 bytes could be changed on rewrite); undeploy's folder tidy may
+  remove empty folders that existed before; no warning past 255 active plugins; non-FolmError errors end the CLI
+  in a traceback. (Order for 1.5: docs/cleanup-1.5.md.)
 - GUI: `_refresh_done`'s fallback read runs on the window's thread and loses queued callbacks if it fails; the
   download Install button looks enabled during a job (it now refuses).
 - Packaging: PySide6/shiboken6 6.8.1 wheels say Python < 3.14, runtime 26.08 has 3.14 (local build unpacks them;
   Flathub's pip may refuse); PyYAML 6.0.3 in the Flatpak vs 6.0.2 in requirements.txt.
-- NVForever edition: FOLM ranks releases by folder name and never reads `update/installed.json`; a half-staged
-  update (`*.nvf-new` files) isn't noticed. The user's release folder had one (0.9.2 staging stopped part-way,
-  2026-12-12). The old sandbox home `~/.var/app/io.github.JuneXenvette.FOLM/data/nvforever` is unused now.
+- NVForever edition: the old sandbox home `~/.var/app/io.github.JuneXenvette.FOLM/data/nvforever` is unused now.
 - CoreOut: haggling also offers at casino cashiers (barter menu); `ShowBarterMenu` with a negative value (markup)
   is untested in the original game; if HaggleOpen's reopen fails, `*COReopen` skips one haggle box.

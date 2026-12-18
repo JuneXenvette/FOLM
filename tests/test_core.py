@@ -687,6 +687,14 @@ class InstallerKinds(Temp):
         bain = self.zip("b.zip", {"00 Core/A.esp": "a", "10 Extra/B.esp": "b"})
         self.assertEqual(detect.detect(bain)["type"], "bain")
 
+    def test_a_mod_name_never_points_outside_the_mods_folder(self):
+        from folm_core.manager import FolmError
+        z = self.zip("ok.zip", {"Data/A.esp": "a"})
+        for bad in ("../escape", "a/b", "..", " ", "x\\y"):
+            with self.assertRaises(FolmError):
+                self.m.install(z, bad)
+        self.assertFalse(os.path.exists(os.path.join(self.m.mods_dir, "..", "escape")))
+
     @unittest.skipUnless(shutil.which("7z"), "7z not installed")
     def test_race_menu_presets_install(self):
         """A pack of presets for Character Preset Menu is a Data folder of its own (mahPresetFemale, 2026-11-28)."""
@@ -2395,6 +2403,11 @@ SelectSubPackage "20 Large"
             with self.assertRaises(bainwizard.WizardError) as cm:
                 self.run_wiz(bad)
             self.assertIn(where, str(cm.exception))
+        for bad in ('RenameEspm "Extra.esp", "../../evil"', 'RenameEspm "Extra.esp", "sub/x.esp"',
+                    'RenameEspm "Extra.esp", ".."'):                        # never outside the mod's folder
+            with self.assertRaises(bainwizard.WizardError) as cm:
+                self.run_wiz('SelectEspm "Extra.esp"\n' + bad)
+            self.assertIn("can't hold a folder", str(cm.exception))
 
     @unittest.skipUnless(shutil.which("7z"), "7z not installed")
     def test_install_through_the_manager(self):

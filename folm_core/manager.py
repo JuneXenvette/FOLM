@@ -47,6 +47,14 @@ class FolmError(Exception):
     pass
 
 
+def _check_mod_name(name):
+    """A mod's name is its folder in FOLM's mods folder: no folders in it, and not '.' or '..'."""
+    name = str(name).strip()
+    if not name or "/" in name or "\\" in name or name in (".", ".."):
+        raise FolmError(f"{name!r} can't be a mod name (no / or \\, and not . or ..).")
+    return name
+
+
 def home():
     """FOLM's own folder: FOLM_HOME, else where the player moved it (Settings → Folders), else ~/Games/FOLM."""
     from . import location
@@ -480,9 +488,7 @@ class Manager:
         self.need()
         entry = self.mod(old)
         old = entry["name"]
-        new = new.strip()
-        if not new or "/" in new or new in (".", ".."):
-            raise FolmError(f"{new!r} can't be a mod name.")
+        new = _check_mod_name(new)
         if new == old:
             return old
         src, dst = os.path.join(self.mods_dir, old), os.path.join(self.mods_dir, new)
@@ -514,6 +520,8 @@ class Manager:
         If the same file (or another version of it) is already installed, asks first via the chooser:
         same file -> don't install again (or reinstall / second copy); other version -> update (or keep both)."""
         self.need()
+        if name is not None:                         # from the CLI, the window or a mod list
+            name = _check_mod_name(name)
         try:
             r = detected or detect.detect(archive)
         except (ValueError, OSError):

@@ -588,7 +588,9 @@ class Wizard:
     def c_renameespm(self, a, n):
         if len(a) != 2:
             raise WizardError(f"line {n}: RenameEspm needs the plugin and its new name")
-        new = str(a[1])
+        new = str(a[1]).strip()
+        if not new or "/" in new or "\\" in new or new in (".", ".."):
+            raise WizardError(f"line {n}: RenameEspm's new name {new!r} can't hold a folder")
         if not new.lower().endswith((".esp", ".esm")):
             new += os.path.splitext(str(a[0]))[1]
         self.r.renames[self.espm(a[0], n)] = new
