@@ -2664,6 +2664,9 @@ class Main(QMainWindow):
         the player back, then keeps the sign-in on this PC."""
         from folm_core import desktop, nexus_oauth as oauth
         from folm_core.manager import home as folm_home
+        if getattr(self, "nexus_wait", None):
+            return QMessageBox.information(self, APP_NAME, "FOLM is already waiting for Nexus's sign-in page "
+                                           "in your browser.")
         server = None
         try:
             server = oauth.listener()
@@ -2675,9 +2678,19 @@ class Main(QMainWindow):
         QDesktopServices.openUrl(QUrl(start["url"]))
         self.say("Nexus's sign-in page is open in your browser. If it didn't open, visit:\n  " + start["url"])
 
+        # The window stays usable while the browser is open; a small box offers Cancel (closing the
+        # browser tab used to leave FOLM locked until the 5-minute timeout).
+        cancel = threading.Event()
+        box = QMessageBox(QMessageBox.Information, APP_NAME, "Finish signing in on Nexus's page in your "
+                          "browser. FOLM carries on as soon as Nexus sends you back.", QMessageBox.Cancel, self)
+        box.setWindowModality(Qt.NonModal)
+        box.rejected.connect(cancel.set)                   # Cancel, Esc or closing the box
+        box.show()
+
         def wait():
             try:
-                oauth.save(folm_home(), oauth.exchange(oauth.catch_redirect(server, start["state"]), start))
+                oauth.save(folm_home(), oauth.exchange(oauth.catch_redirect(server, start["state"],
+                                                                            cancel=cancel), start))
             except oauth.OAuthError as e:
                 raise FolmError(str(e))
             finally:
@@ -2692,7 +2705,23 @@ class Main(QMainWindow):
                 self.nxm_box.setChecked(True)
             if then:
                 then()
-        self.run(wait, then=done)
+
+        job = Job(wait)
+        self.nexus_wait = job                              # handle_nxm and a second sign-in see it
+
+        def finished(_, err):
+            self.nexus_wait = None
+            box.blockSignals(True)
+            box.close()
+            if err == oauth.CANCELLED:
+                self.say(err)
+            elif err:
+                self.say("ERROR: " + err)
+                QMessageBox.warning(self, APP_NAME, err.splitlines()[-1] if "Traceback" in err else err)
+            else:
+                done(None)
+        job.done.connect(finished)
+        job.start()
 
     def toggle_nexus_links(self, on):
         from folm_core import desktop
@@ -2748,7 +2777,7 @@ class Main(QMainWindow):
             link = nexus.parse(url)
         except nexus.NexusError as e:
             return QMessageBox.warning(self, APP_NAME, str(e))
-        if self.jobs:
+        if self.jobs or getattr(self, "nexus_wait", None):
             return QMessageBox.information(self, APP_NAME, "FOLM is busy. Click the Nexus button again when "
                                            "it's done.")
         if link["edition"] != self.m.edition:

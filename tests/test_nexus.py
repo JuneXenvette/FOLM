@@ -115,6 +115,17 @@ class SignIn(unittest.TestCase):
             oauth.catch_redirect(self._redirect("error=access_denied&state=S"), "S", timeout=10)
         self.assertIn("cancelled", str(e.exception))
 
+    def test_the_cancel_button_stops_the_wait_quickly(self):
+        """Closing the browser tab used to leave FOLM waiting 5 minutes; Cancel ends it within a second."""
+        import time
+        stop = threading.Event()
+        threading.Timer(0.3, stop.set).start()
+        t = time.time()
+        with self.assertRaises(oauth.OAuthError) as e:
+            oauth.catch_redirect(oauth.listener(), "S", timeout=60, cancel=stop)
+        self.assertEqual(str(e.exception), oauth.CANCELLED)
+        self.assertLess(time.time() - t, 5)
+
     def test_the_listener_is_on_this_pc_only(self):
         server = oauth.listener()
         self.assertEqual(server.server_address[0], "127.0.0.1")

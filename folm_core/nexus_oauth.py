@@ -97,11 +97,17 @@ def listener(port=0):
     return server
 
 
-def catch_redirect(server, state, timeout=300):
-    """Wait for Nexus to send the browser back; returns the code. Checks state (a forged redirect is refused)."""
+CANCELLED = "Nexus sign-in was cancelled."
+
+
+def catch_redirect(server, state, timeout=300, cancel=None):
+    """Wait for Nexus to send the browser back; returns the code. Checks state (a forged redirect is refused).
+    cancel: a threading.Event; once set, the wait stops within a second (the window's Cancel button)."""
     deadline = time.time() + timeout
     try:
         while server.query is None:
+            if cancel is not None and cancel.is_set():
+                raise OAuthError(CANCELLED)
             left = deadline - time.time()
             if left <= 0:
                 raise OAuthError("Nexus sign-in timed out. Try again.")
@@ -114,7 +120,7 @@ def catch_redirect(server, state, timeout=300):
         raise OAuthError("The sign-in answer didn't match FOLM's request, so FOLM ignored it. Try again.")
     if "error" in q:
         why = (q.get("error_description") or q.get("error"))[0]
-        raise OAuthError("Nexus sign-in was cancelled." if q["error"][0] == "access_denied" else f"Nexus sign-in failed: {why}")
+        raise OAuthError(CANCELLED if q["error"][0] == "access_denied" else f"Nexus sign-in failed: {why}")
     code = (q.get("code") or [None])[0]
     if not code:
         raise OAuthError("Nexus didn't send a sign-in code. Try again.")

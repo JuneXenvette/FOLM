@@ -100,6 +100,11 @@ cp -r "$ROOT"/folm.py "$ROOT"/folm_gui.py "$ROOT"/folm_core "$ROOT"/games "$ROOT
 mkdir -p "$APPDIR/usr/share/folm/assets"
 cp "$ROOT"/assets/folm-icon-*.png "$ROOT"/assets/README.md "$APPDIR/usr/share/folm/assets/"
 find "$APPDIR/usr/share/folm" -name __pycache__ -prune -exec rm -rf {} +
+# A version given on the command line (a test build, e.g. 1.5.0-test) is what the built FOLM reports
+# everywhere (About, Nexus's Application-Version header), not just the file name
+sed -i "s/^VERSION = \".*\"/VERSION = \"$VERSION\"/" "$APPDIR/usr/share/folm/folm_core/version.py"
+grep -qx "VERSION = \"$VERSION\"" "$APPDIR/usr/share/folm/folm_core/version.py" \
+    || { echo "couldn't stamp version $VERSION into the build" >&2; exit 1; }
 # The memory gauge's helper: a tiny Windows program that runs in the game's own Wine (memwatch/memwatch.c)
 command -v i686-w64-mingw32-gcc >/dev/null || { echo "i686-w64-mingw32-gcc is needed to build (MinGW)" >&2; exit 1; }
 mkdir -p "$APPDIR/usr/share/folm/memwatch"
