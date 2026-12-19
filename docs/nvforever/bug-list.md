@@ -56,6 +56,12 @@ let a mod INI win over a default.
   - Should killing an actor who is already fighting the player count as murder?
   Repeat it before sending.
 
+- **Script compiler: two names read as unknown functions (found 2026-12-18, check first).** fnvtool's
+  script-runner reports `e` (Animated Cigarettes.esp) and `arHotkeys` (Delay DLC - TTW.esp) as functions NVF
+  doesn't have. Neither looks like a function: `arHotkeys` reads like an array variable, `e` like part of a
+  number such as `1e5`. Before sending: find the exact lines and confirm the original game's compiler accepts
+  them. General bug only (any mod using that syntax).
+
 ## Our side until these land
 - Our NVForever.ini fixes are made by hand, with a backup in ~/FOLM-personal: no fast travel, no enemies, repair any
   armour, quest marker reach 1, pips only in danger, hardcore tweaks.

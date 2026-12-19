@@ -32,6 +32,17 @@ Same numbers in both: the code mod reads them from the same tables the builder u
    chance raised for the test).
 4. **Damage/hit chance** only for perks whose plain perk entries fail on NVF (test first, build second).
 
+5. **Compatibility pack (later, after CoreOut's own stages).** One fix per function NVF lacks, written once and
+   used by every mod that calls it: a replacement command, a small UDF doing the same job, or a safe "do nothing"
+   stub. FOLM's `--check-scripts` already finds the calls. Before code mods can add script functions: FOLM applies
+   the fixes as a patch layer over the mod (mod files untouched). If 0.10 code mods can register functions: one
+   code mod that gives NVF the missing functions for all mods. Known cases (2026-12-18):
+   - JAM `ySIGetTagTrait` (inventory-sorting plugin): a stub returning "no tag" is likely enough.
+   - Hair Patcher Two `GenericCheckForm`: look at the script first.
+   - Animated Cigarettes `e`, Delay DLC TTW `arHotkeys`: probably NVF compiler gaps, not missing functions
+     (see docs/nvforever/bug-list.md); upstream, not ours to convert.
+   Done: `--check-scripts` no longer flags the fixed functions, and the mod's feature works in game.
+
 ## Not in scope
 - Anything the plugin already does right on NVF (no rewrites for their own sake).
 - API 0.2/0.3 (unstable). No filesystem/network (the sandbox forbids it anyway).
