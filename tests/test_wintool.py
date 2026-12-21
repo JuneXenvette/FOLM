@@ -40,5 +40,32 @@ class GameDrives(unittest.TestCase):
             self.assertEqual(wintool.game_drives(tmp, []), {})
 
 
+class SandboxSound(unittest.TestCase):
+    """Bug report 2026-12-21 (Arch): TTW's installer stopped with "BASS Init error" because FOLM's sandbox had
+    no sound at all. The sound server's socket and /dev/snd must come in; nothing else from /run."""
+
+    def test_the_sound_socket_and_devices_come_in(self):
+        with tempfile.TemporaryDirectory() as run:
+            os.makedirs(os.path.join(run, "pulse"))
+            for s in ("pulse/native", "pipewire-0"):
+                open(os.path.join(run, s), "w").close()
+            old = os.environ.get("XDG_RUNTIME_DIR")
+            os.environ["XDG_RUNTIME_DIR"] = run
+            try:
+                cmd = wintool.bwrap_cmd("x.sh", [], [])
+            finally:
+                if old is None:
+                    os.environ.pop("XDG_RUNTIME_DIR")
+                else:
+                    os.environ["XDG_RUNTIME_DIR"] = old
+        pairs = list(zip(cmd, cmd[1:], cmd[2:]))
+        for s in ("pulse/native", "pipewire-0"):
+            p = os.path.join(run, s)
+            self.assertIn(("--bind", p, p), pairs, f"{s} isn't in the sandbox: installers get no sound")
+        self.assertIn(("--dev-bind-try", "/dev/snd", "/dev/snd"), pairs)
+        self.assertIn(("--setenv", "XDG_RUNTIME_DIR", run), pairs)
+        self.assertNotIn(("--bind", run, run), pairs, "only the sound sockets, not all of /run/user")
+
+
 if __name__ == "__main__":
     unittest.main()

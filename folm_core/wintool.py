@@ -260,6 +260,16 @@ def bwrap_cmd(script, binds_rw, binds_ro):
             bw += ["--ro-bind", d, d]
     if os.path.isdir("/tmp/.X11-unix"):
         bw += ["--ro-bind", "/tmp/.X11-unix", "/tmp/.X11-unix"]
+    # Sound: installers like TTW's use the BASS audio library, which stops with "BASS Init error" when
+    # there's no sound device at all (bug report 2026-12-21, Arch). Only the sound server's socket and
+    # /dev/snd come in; the rest of /run stays empty.
+    run = os.environ.get("XDG_RUNTIME_DIR")
+    if run and os.path.isdir(run):
+        for sock in ("pulse/native", "pipewire-0"):
+            if os.path.exists(os.path.join(run, sock)):
+                bw += ["--bind", os.path.join(run, sock), os.path.join(run, sock)]
+        bw += ["--setenv", "XDG_RUNTIME_DIR", run]
+    bw += ["--dev-bind-try", "/dev/snd", "/dev/snd"]
     xauth = os.environ.get("XAUTHORITY") or os.path.expanduser("~/.Xauthority")
     if os.path.exists(xauth):
         bw += ["--ro-bind", xauth, "/tmp/.Xauthority", "--setenv", "XAUTHORITY", "/tmp/.Xauthority"]
