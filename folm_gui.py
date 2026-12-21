@@ -1915,8 +1915,9 @@ class Main(QMainWindow):
         self.refresh()
 
     # ---------------------------------------------------------------- jobs
-    def run(self, fn, *args, then=None):
-        """Run an engine call in the background with buttons locked."""
+    def run(self, fn, *args, then=None, ready=None):
+        """Run an engine call in the background with buttons locked. ready(job) runs before the job starts
+        (connect to it there: a fast job can finish before anything connected afterwards hears it)."""
         self._busy(True)
         self.status.setText("Working…")
         job = Job(fn, *args)
@@ -1933,6 +1934,8 @@ class Main(QMainWindow):
             self.refresh()
         job.done.connect(finished)
         self.jobs.append(job)
+        if ready:
+            ready(job)
         job.start()
 
     def _busy(self, on):
@@ -2882,12 +2885,13 @@ class Main(QMainWindow):
             box.exec()
             if box.clickedButton() is open_btn:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(r["report"]))
+        def ready(job):
+            self.watch_job = job
+            job.done.connect(lambda *_: self.stop_watch_btn.hide())
+            self.stop_watch_btn.setEnabled(True)
+            self.stop_watch_btn.show()
         self.play_stop.clear()
-        self.run(functools.partial(self.m.play_watched, stop=self.play_stop.is_set), then=done)
-        self.stop_watch_btn.setEnabled(True)
-        self.stop_watch_btn.show()
-        self.watch_job = self.jobs[-1]
-        self.watch_job.done.connect(lambda *_: self.stop_watch_btn.hide())
+        self.run(functools.partial(self.m.play_watched, stop=self.play_stop.is_set), then=done, ready=ready)
 
     def stop_watching(self):
         self.play_stop.set()
