@@ -1826,6 +1826,26 @@ class NVForever(Temp):
         self.assertEqual(nvforever.home({"HOME": "/h", "FLATPAK_ID": "x", "XDG_DATA_HOME": "/h/.var/app/x/data"}),
                          "/h/.local/share/nvforever")                  # FOLM's Flatpak: the real one
 
+    def test_home_follows_a_home_moved_in_nvforevers_launcher(self):
+        """Bug report 2026-12-21: the launcher moved the home (home-location.txt); FOLM kept using the default,
+        so NVForever started from Steam showed none of FOLM's mods."""
+        from folm_core import nvforever
+        d = os.path.join(self.tmp, "xdg")
+        default, moved = os.path.join(d, "nvforever"), os.path.join(self.tmp, "Games", "NVF home")
+        os.makedirs(default)
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": d}), default)             # no file: the default
+        loc = os.path.join(default, "home-location.txt")
+        with open(loc, "w", encoding="utf-8") as fh:
+            fh.write("\ufeff# NVForever's home folder, chosen on the launcher's Game folder page.\n"
+                     "# Delete this file to go back to the default.\n" + moved + "\n")
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": d}), default)             # folder gone: the default
+        os.makedirs(moved)
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": d}), moved)               # the launcher's choice
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": d, "NVFOREVER_HOME": "/x/h"}), "/x/h")  # env still wins
+        with open(loc, "w", encoding="utf-8") as fh:
+            fh.write("relative/path\n")
+        self.assertEqual(nvforever.home({"XDG_DATA_HOME": d}), default)             # not absolute: ignored
+
     def test_own_edition_and_folders(self):
         from folm_core.manager import Manager
         self.assertEqual((self.m.edition, self.m.game), ("nvforever", "courier"))

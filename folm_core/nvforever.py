@@ -5,6 +5,7 @@ hard-links there on deploy are already what it loads. What it does NOT read is t
 the plugin file dates the original engine uses for load order: it keeps its own list in its home folder,
 
     $NVFOREVER_HOME, else $XDG_DATA_HOME/nvforever, else ~/.local/share/nvforever   (Linux)
+    (NVForever 0.10+: a home moved in its launcher is named in home-location.txt there; see moved_home)
 
 one plugin a line, a `*` in front of each one that loads, line order = load order. FOLM writes that list
 from the profile's load order before it starts NVForever. NVForever never writes into the game folder and
@@ -48,7 +49,29 @@ def home(env=None):
     flatpak = env.get("FLATPAK_ID") or (env is os.environ and os.path.exists("/.flatpak-info"))
     xdg = (env.get("HOST_XDG_DATA_HOME") if flatpak else env.get("XDG_DATA_HOME")) \
         or os.path.join(os.path.expanduser(env.get("HOME") or "~"), ".local/share")
-    return os.path.join(xdg, "nvforever")
+    default = os.path.join(xdg, "nvforever")
+    moved = moved_home(default)
+    return moved or default
+
+
+HOME_LOCATION_FILE = "home-location.txt"
+
+
+def moved_home(default):
+    """The home NVForever's launcher moved it to (its "Home folder" setting, NVForever 0.10+), or None.
+    The launcher keeps the choice in home-location.txt in the default home's folder: its first line that is
+    neither empty nor a # comment. NVForever follows it only when it's an absolute path to a folder that
+    exists (an unplugged drive falls back to the default), so FOLM does the same (fnv-install
+    home_location.rs, read 2026-12-21). FOLM used to skip this: it put the mods in the default home and
+    started NVForever there, so starting NVForever any other way showed none of them (bug report 2026-12-21)."""
+    try:
+        with open(os.path.join(default, HOME_LOCATION_FILE), encoding="utf-8-sig", errors="replace") as fh:
+            line = next((l.strip() for l in fh if l.strip() and not l.strip().startswith("#")), None)
+    except OSError:
+        return None
+    if line and os.path.isabs(line) and os.path.isdir(line):
+        return line
+    return None
 
 
 def candidates():
