@@ -4,6 +4,7 @@
 Run:  .venv/bin/python folm_gui.py            (FOLM_HOME env var picks another data folder)
 """
 
+import functools
 import html
 import os
 import re
@@ -1094,6 +1095,14 @@ class Main(QMainWindow):
         dh.addWidget(b)
         self.dl_notice.hide()
         self.dl_queue = []
+        # While FOLM watches the game for crashes its window is locked; this button (outside the locked part)
+        # ends the watch, so FOLM is never stuck waiting for a game it didn't see (bug report 2026-12-21).
+        self.play_stop = threading.Event()
+        self.stop_watch_btn = QPushButton("Stop watching the game")
+        self.stop_watch_btn.setToolTip("FOLM unlocks now. The game keeps running; this session gets no crash report.")
+        self.stop_watch_btn.clicked.connect(self.stop_watching)
+        self.stop_watch_btn.hide()
+        self.statusBar().addPermanentWidget(self.stop_watch_btn)
         self.statusBar().addPermanentWidget(self.dl_notice)
         self.statusBar().addPermanentWidget(QLabel("Drop a mod file anywhere on this window to install it "))
 
@@ -1632,7 +1641,13 @@ class Main(QMainWindow):
     def closeEvent(self, e):
         """Not while a job runs: closing then killed FOLM half-way through a deploy or install (audit,
         2026-12-13), which can leave the game folder half changed."""
-        if self.jobs:
+        watch = getattr(self, "watch_job", None)
+        if watch is not None and self.jobs == [watch]:
+            # Only the crash watch runs: it just reads, so stop it and close (1.4.1 refused, and FOLM looked
+            # stuck after the game closed: bug report 2026-12-21)
+            self.play_stop.set()
+            watch.wait(15000)
+        elif self.jobs:
             QMessageBox.information(self, APP_NAME, "FOLM is still working on the last step (see the Log tab). "
                                                     "Close it when that's done, so nothing is left half-finished.")
             e.ignore()
@@ -1918,8 +1933,9 @@ class Main(QMainWindow):
         self.refresh()
 
     # ---------------------------------------------------------------- jobs
-    def run(self, fn, *args, then=None):
-        """Run an engine call in the background with buttons locked."""
+    def run(self, fn, *args, then=None, ready=None):
+        """Run an engine call in the background with buttons locked. ready(job) runs before the job starts
+        (connect to it there: a fast job can finish before anything connected afterwards hears it)."""
         self._busy(True)
         self.status.setText("Working…")
         job = Job(fn, *args)
@@ -1936,6 +1952,8 @@ class Main(QMainWindow):
             self.refresh()
         job.done.connect(finished)
         self.jobs.append(job)
+        if ready:
+            ready(job)
         job.start()
 
     def _busy(self, on):
@@ -3054,7 +3072,18 @@ class Main(QMainWindow):
             box.exec()
             if box.clickedButton() is open_btn:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(r["report"]))
-        self.run(self.m.play_watched, then=done)
+        def ready(job):
+            self.watch_job = job
+            job.done.connect(lambda *_: self.stop_watch_btn.hide())
+            self.stop_watch_btn.setEnabled(True)
+            self.stop_watch_btn.show()
+        self.play_stop.clear()
+        self.run(functools.partial(self.m.play_watched, stop=self.play_stop.is_set), then=done, ready=ready)
+
+    def stop_watching(self):
+        self.play_stop.set()
+        self.stop_watch_btn.setEnabled(False)
+        self.say("Stopping the crash watch (within a few seconds)...")
 
 
 def install_error_reporter():

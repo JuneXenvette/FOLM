@@ -2707,6 +2707,9 @@ class Manager:
             window.borderless_when_ready(self.game, log=log, stop=stop)
         log("Game launched; FOLM is watching for crashes...")
         seen = crash.watch(session, stop=stop)
+        if stop and stop():
+            log("Stopped watching the game. It keeps running if it was; no crash report for this session.")
+            return {"report": None, "crashed": False, "findings": [], "started": seen}
         if not seen:
             log("The game didn't seem to start within 3 minutes.")
         path, crashed, findings = crash.write_report(session, self.data["game_dir"])

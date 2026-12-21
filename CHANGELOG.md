@@ -4,12 +4,17 @@ What changed in each FOLM release. The newest is on top.
 
 ## 1.4.2
 
-A hotfix for one bug report.
+A hotfix for two bug reports from the FOLM Discord. Thanks for both!
 
 - **The Tale of Two Wastelands installer stopped with "BASS Init error"** when FOLM ran it (AppImage and
   running from source; the Flatpak wasn't affected). FOLM runs Windows installers in a sandbox, and that sandbox
   had no sound at all; TTW's installer needs a sound device to start. The sandbox now gets the sound server's
-  connection and the sound devices, and nothing else. Thanks for the report on the FOLM Discord.
+  connection and the sound devices, and nothing else.
+- **FOLM stayed locked after ▶ Play**, even after the game closed, and couldn't be closed (AppImage). While FOLM
+  watches the game for crashes its window is locked, and if it never spotted the game it kept waiting, up to
+  30 minutes while Steam looked busy; 1.4.1's "don't close FOLM mid-job" guard then refused to close it too.
+  Now a **Stop watching the game** button in the status bar unlocks FOLM at once (the game keeps running), and
+  closing FOLM during the watch just ends the watch.
 
 ## 1.4.1
 
