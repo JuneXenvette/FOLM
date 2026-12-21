@@ -2,6 +2,18 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## 1.4.3
+
+A hotfix for one bug report from the NVForever Discord. Thanks!
+
+- **NVForever: a home folder moved in NVForever's launcher is followed.** NVForever 0.10's launcher can move
+  its home (saves, settings, mods) to another folder. FOLM kept using the old default folder and started
+  NVForever there, so FOLM's mods only showed up when FOLM started it; started from Steam or on its own,
+  NVForever used the moved home and showed none of them. FOLM now finds the home the same way NVForever
+  does: `NVFOREVER_HOME` if set, else the folder the launcher chose (`home-location.txt`) when it exists,
+  else the default. After updating, press ▶ Play in FOLM once so it puts your mod list in the moved home.
+  (The Flatpak can only follow a home inside your home folder, /media or /mnt.)
+
 ## 1.4.2
 
 A hotfix for two bug reports from the FOLM Discord. Thanks for both!
