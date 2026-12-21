@@ -2,6 +2,15 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## 1.4.2
+
+A hotfix for one bug report.
+
+- **The Tale of Two Wastelands installer stopped with "BASS Init error"** when FOLM ran it (AppImage and
+  running from source; the Flatpak wasn't affected). FOLM runs Windows installers in a sandbox, and that sandbox
+  had no sound at all; TTW's installer needs a sound device to start. The sandbox now gets the sound server's
+  connection and the sound devices, and nothing else. Thanks for the report on the FOLM Discord.
+
 ## 1.4.1
 
 Fixes found by reports and a full review of FOLM after 1.4.0.
