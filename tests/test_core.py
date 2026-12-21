@@ -2722,3 +2722,31 @@ class SettingsUndoAfterPurge(Temp):
         self.assertFalse(os.path.exists(bak))
         self.assertFalse(os.path.exists(gone))
         self.assertFalse(os.path.exists(self.m.ini_state))
+
+
+class PlayWatchStop(unittest.TestCase):
+    """Bug report 2026-12-21: after Play, FOLM stayed locked (and couldn't be closed) while its crash watch waited
+    for a game it never saw. Stopping the watch must end play_watched at once, without a misleading report."""
+
+    def test_stopping_the_watch_ends_play_without_a_report(self):
+        from unittest import mock
+        from folm_core import crash, manager
+        fake = mock.Mock(nvf=False, data={"game_dir": "/nowhere"})
+        fake.setting.return_value = False
+        stopped = threading.Event()
+
+        def watch(session, stop=None):
+            while not stop():                      # a game FOLM never sees: only Stop ends this
+                time.sleep(0.01)
+            return False
+        with mock.patch.object(manager, "in_flatpak", return_value=False), \
+                mock.patch.object(crash, "start", return_value="/tmp/x"), \
+                mock.patch.object(crash, "watch", side_effect=watch), \
+                mock.patch.object(crash, "write_report") as report:
+            threading.Timer(0.2, stopped.set).start()
+            said = []
+            r = manager.Manager.play_watched(fake, log=said.append, stop=stopped.is_set)
+        report.assert_not_called()
+        self.assertFalse(r["crashed"])
+        self.assertIsNone(r["report"])
+        self.assertTrue(any("Stopped watching" in s for s in said))
