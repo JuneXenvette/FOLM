@@ -278,14 +278,14 @@ def bwrap_cmd(script, binds_rw, binds_ro):
     for p in binds_rw:
         bw += ["--bind", p, p]
     return bw + ["--setenv", "HOME", "/tmp", "--setenv", "DISPLAY", os.environ.get("DISPLAY", ":0"),
-                 "--setenv", "WINEDEBUG", "-all,err+module", "sh", script]
+                 "--setenv", "WINEDEBUG", "-all,err+module,err+winediag", "sh", script]
 
 
 def flatpak_sandbox_cmd(script, rw, ro, home):
     """Flatpak's sub-sandbox: the same app and runtime, no network, and only the folders given."""
     cmd = ["flatpak-spawn", "--sandbox", "--no-network", "--watch-bus",
            "--sandbox-flag=share-display", "--sandbox-flag=share-gpu", "--sandbox-flag=share-sound",
-           f"--env=HOME={home}", "--env=WINEDEBUG=-all,err+module",
+           f"--env=HOME={home}", "--env=WINEDEBUG=-all,err+module,err+winediag",
            f"--directory={home}"]           # else it keeps FOLM's own folder, which the sub-sandbox doesn't have
     for var in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "LANG"):
         if os.environ.get(var):
@@ -337,8 +337,13 @@ def copy_game(game_dir, dest, log=lambda *a: None):
 def available():
     """None if the sandbox can run here, else why not."""
     if in_flatpak():
-        return None if shutil.which("flatpak-spawn") else \
-            "flatpak-spawn is missing from FOLM's Flatpak runtime, so Windows installers can't run sandboxed"
+        if not shutil.which("flatpak-spawn"):
+            return "flatpak-spawn is missing from FOLM's Flatpak runtime, so Windows installers can't run sandboxed"
+        if not os.environ.get("DISPLAY"):            # Wine opens its windows through X11 (XWayland on Wayland)
+            return ("FOLM's Flatpak has no X11 display here, and Windows installers can't open their window without "
+                    "one. If you changed FOLM's permissions (Flatseal), turn \"X11 windowing system\" on and "
+                    "\"Fallback to X11\" off; on a Wayland desktop, XWayland must be on. Then start FOLM again.")
+        return None
     for t in ("unshare", "bwrap"):
         if not shutil.which(t):
             return f"{t} is needed to run Windows installers safely (packages: util-linux, bubblewrap)"
@@ -467,6 +472,16 @@ def run(exe, tool_dir, job, game_dir, other_games, prefix, wine, proton_dir, arg
         log("  Wine said: " + " | ".join(tail)[:600])
     return {"upper": upper, "output": output, "tool_files": tool_files, "exit": r.returncode, "messages": tail,
             "copy_of": copy_of}
+
+
+def nothing_made(name, cap):
+    """The error for an installer that left no files: what it really said, not a guess, when it failed."""
+    if cap.get("exit"):
+        said = " | ".join(cap.get("messages") or [])[:600]
+        return (f"{name} stopped with exit code {cap['exit']} and made no files. "
+                + (f"Wine said: {said}" if said else "Wine gave no reason."))
+    return (f"{name} finished without changing or adding any files "
+            "(cancelled, or it saved somewhere other than the game folder or drive O:).")
 
 
 def remove_tree(path):

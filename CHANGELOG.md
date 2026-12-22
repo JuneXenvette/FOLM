@@ -2,6 +2,18 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## 1.4.4
+
+A hotfix for the first Steam Deck bug report, from the FOLM Discord. Thanks!
+
+- **Flatpak: Windows installers open on Wayland desktops.** On a Wayland desktop FOLM's Flatpak got no X11
+  display, and Wine can't open a window without one: the TTW installer quit after a few seconds with no window.
+  The Flatpak now always gets X11 access. FNVEdit, xLODGen and the GECK run through Wine too, so this covers
+  them as well. (The AppImage doesn't use this permission.)
+- **An installer that fails says so.** FOLM said "cancelled, or it saved somewhere other than the game folder"
+  even when the installer had stopped with an error. It now shows the exit code and what Wine said, and when
+  the Flatpak has no X11 display it says that before starting the installer.
+
 ## 1.4.3
 
 A hotfix for one bug report from the NVForever Discord. Thanks!

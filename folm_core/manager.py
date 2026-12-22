@@ -1051,8 +1051,7 @@ class Manager:
                         "edition again")
         if not res["files"]:
             shutil.rmtree(dest, ignore_errors=True)
-            raise FolmError(f"{os.path.basename(exe)} finished without changing or adding any files "
-                            "(cancelled, or it saved somewhere other than the game folder or drive O:).")
+            raise FolmError(wintool.nothing_made(os.path.basename(exe), cap))
         log(f"  collected {res['files']} file(s) the installer made into '{name}'"
             + (f"; it also deleted {len(res['deleted'])} game file(s), which FOLM leaves in place" if res["deleted"]
                else ""))

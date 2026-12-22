@@ -35,7 +35,8 @@ through the desktop portal; the game was not started in this check).
 | `--filesystem=~/.var/app/com.valvesoftware.Steam` | Flatpak Steam's games and Proton prefixes. `home` does **not** cover `~/.var/app` (checked 2026-12-13: inside the sandbox only FOLM's own folder is there). It's a mount of its own, so a game in Flatpak Steam gets copies, not hard links. |
 | `--filesystem=xdg-download` | Downloads when it's set outside home. |
 | `--share=network` | Optional checks the user starts: FOLM update check, LOOT masterlists, Nexus requirement lists. |
-| `--socket=wayland`, `--socket=fallback-x11`, `--share=ipc`, `--device=dri` | The Qt window. |
+| `--socket=wayland`, `--share=ipc`, `--device=dri` | The Qt window. |
+| `--socket=x11` | Windows installers and tools FOLM runs under Wine open their windows through X11 (XWayland on a Wayland desktop). Not `fallback-x11`: that gives no X11 on Wayland, and TTW's installer quit with exit code 1 and no window (bug report 2026-12-22, Steam Deck). Flathub's linter may ask why both x11 and wayland are there: this is the reason. |
 | `--socket=pulseaudio` | Windows installers FOLM runs under Wine need a sound device even when they make no sound: TTW's installer stops with "BASS Init error" without one (it uses the BASS audio library). The game itself is started by Steam, outside the Flatpak. Added 2026-12-06. |
 | `--filesystem=/media`, `/run/media`, `/mnt` | Steam libraries on another drive: a Steam Deck's SD card (`/run/media/...`), a second disk mounted by the desktop (`/media/...`, `/run/media/...`) or by hand (`/mnt/...`). The game's Proton prefix lives in the same library, so without these FOLM can't reach the game at all. Lutris and other game launchers on Flathub ask for the same. Added 2026-12-06 (was an override the player had to run). |
 

@@ -2,10 +2,12 @@
 
 Run from the project folder:  .venv/bin/python -m unittest tests.test_wintool
 """
+import json
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -65,6 +67,43 @@ class SandboxSound(unittest.TestCase):
         self.assertIn(("--dev-bind-try", "/dev/snd", "/dev/snd"), pairs)
         self.assertIn(("--setenv", "XDG_RUNTIME_DIR", run), pairs)
         self.assertNotIn(("--bind", run, run), pairs, "only the sound sockets, not all of /run/user")
+
+
+class FlatpakOnWayland(unittest.TestCase):
+    """Bug report 2026-12-22 (Steam Deck, Flatpak): TTW's installer quit after 4 s with exit code 1 and no window.
+    With --socket=fallback-x11 a Wayland desktop gives the Flatpak no X11, and Wine can't open a window without it."""
+    HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "packaging", "flatpak")
+
+    def test_the_flatpak_always_gets_x11(self):
+        for f in ("io.github.JuneXenvette.FOLM.json", "flathub/io.github.JuneXenvette.FOLM.json"):
+            with open(os.path.join(self.HERE, f), encoding="utf-8") as fh:
+                args = json.load(fh)["finish-args"]
+            self.assertIn("--socket=x11", args, f"{f}: Wine needs X11, on Wayland desktops too")
+            self.assertNotIn("--socket=fallback-x11", args, f"{f}: fallback-x11 wins over x11 and takes X11 away on Wayland")
+
+    def test_no_x11_is_said_before_the_installer_runs(self):
+        with mock.patch.object(wintool, "in_flatpak", return_value=True), \
+                mock.patch.object(wintool.shutil, "which", return_value="/usr/bin/flatpak-spawn"):
+            with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-0"}):
+                os.environ.pop("DISPLAY", None)
+                self.assertIn("X11", wintool.available() or "")
+            with mock.patch.dict(os.environ, {"DISPLAY": ":0"}):
+                self.assertIsNone(wintool.available())
+
+
+class NothingInstalled(unittest.TestCase):
+    """The same report: FOLM said "cancelled, or it saved somewhere other than..." though the installer had crashed."""
+
+    def test_a_failed_installer_is_not_called_cancelled(self):
+        text = wintool.nothing_made("TTW Install.exe", {"exit": 1, "messages": ["err:winediag:nodrv_CreateWindow no driver"]})
+        self.assertIn("exit code 1", text)
+        self.assertIn("nodrv_CreateWindow", text)
+        self.assertNotIn("cancelled", text)
+
+    def test_a_clean_exit_still_names_the_output_drive(self):
+        text = wintool.nothing_made("TTW Install.exe", {"exit": 0, "messages": []})
+        self.assertIn("cancelled", text)
+        self.assertIn("O:", text)
 
 
 if __name__ == "__main__":
