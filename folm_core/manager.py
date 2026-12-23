@@ -184,19 +184,22 @@ def _installdir(lib, app):
     return m.group(1) if m else None
 
 
-def steam_app_of(game_dir, usual):
+def steam_app_of(game_dir, usual, unsure=None):
     """The Steam app id of the copy in this folder. Regional copies have their own (New Vegas in Polish, Czech and
     Russian is 22490, not 22380), and Steam starts the game and names its Proton prefix by it. `usual` when
-    Steam's files don't say (or name the folder for both)."""
+    Steam's files name the folder for both; `unsure` (else `usual`) when they don't say."""
     common, name = os.path.split(os.path.normpath(game_dir))
     lib = os.path.dirname(common)
-    if os.path.basename(common).lower() != "common" or (_installdir(lib, usual) or "").lower() == name.lower():
+    if (_installdir(lib, usual) or "").lower() == name.lower():
         return usual
+    unsure = unsure or usual
+    if os.path.basename(common).lower() != "common":
+        return unsure
     try:
         apps = sorted(int(m.group(1)) for m in (re.fullmatch(r"appmanifest_(\d+)\.acf", f) for f in os.listdir(lib)) if m)
     except OSError:
-        return usual
-    return next((a for a in apps if (_installdir(lib, a) or "").lower() == name.lower()), usual)
+        return unsure
+    return next((a for a in apps if (_installdir(lib, a) or "").lower() == name.lower()), unsure)
 
 
 def find_game(g):
@@ -402,7 +405,7 @@ class Manager:
         return {"game_dir": game_dir, "prefix": prefix, "prefix_exists": os.path.isdir(prefix)}
 
     def _true_app_id(self):
-        return steam_app_of(self.data["game_dir"], game_info(self.game)["steam_app_id"])
+        return steam_app_of(self.data["game_dir"], game_info(self.game)["steam_app_id"], self.data.get("steam_app_id"))
 
     def match_steam_copy(self, log=_quiet):
         """Setups made before 1.4.5 saved the usual Steam id for a regional copy too, so the mods' plugin list and INI

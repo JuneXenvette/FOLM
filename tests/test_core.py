@@ -2277,6 +2277,15 @@ class SteamLayouts(Temp):
         self.assertTrue(m.deployed)
         self.assertEqual(m.pending_changes(), [])
 
+    def test_a_saved_id_stays_when_steam_does_not_say(self):
+        from folm_core import manager
+        apps = self._regional()
+        m = manager.Manager("courier")
+        m.init()
+        os.remove(os.path.join(apps, "appmanifest_22490.acf"))
+        m.deploy()
+        self.assertEqual((m.data["steam_app_id"], self._started(m)), (22490, "22490"))
+
     def test_a_hand_picked_prefix_is_kept(self):
         from folm_core import manager
         self._regional()

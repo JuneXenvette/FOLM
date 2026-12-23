@@ -2,6 +2,16 @@
 
 What changed in each FOLM release. The newest is on top.
 
+## 1.4.5
+
+A hotfix for a bug report on the Nexus page. Thanks!
+
+- **Regional Steam copies work, such as the Polish/Czech/Russian New Vegas.** That copy has its own Steam ID
+  (22490, not 22380). FOLM always used the global one, so Play failed with "No licenses", and the load order and
+  INI changes went into Proton files the game never reads. FOLM now reads the ID from Steam's own files, and
+  finds the game when a regional copy uses another folder name. Already set up? Press ▶ Play or Deploy once: FOLM
+  moves everything to the right place.
+
 ## 1.4.4
 
 A hotfix for the first Steam Deck bug report, from the FOLM Discord. Thanks!
