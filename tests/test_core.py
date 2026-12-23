@@ -2217,6 +2217,77 @@ class SteamLayouts(Temp):
         self.assertEqual(setupcheck.steam_kinds(), ["Flatpak Steam"])
         self.assertTrue(setupcheck.steam_present())
 
+    # Bug report 2026-12-22 (Nexus): the Polish/Czech/Russian New Vegas is Steam app 22490, not 22380. FOLM started
+    # 22380 ("No licenses") and wrote plugins.txt and the INI changes into 22380's Proton prefix.
+    def _regional(self, folder="Fallout New Vegas", app=22490):
+        apps = "u/.local/share/Steam/steamapps"
+        self.write(f"{apps}/common/{folder}/Data/FalloutNV.esm", b"TES4")
+        self.write(f"{apps}/common/{folder}/FalloutNV.exe", b"MZ")
+        self.write(f"{apps}/appmanifest_{app}.acf",
+                   f'"AppState"\n{{\n\t"appid"\t\t"{app}"\n\t"installdir"\t\t"{folder}"\n}}\n')
+        os.makedirs(os.path.join(self.tmp, apps, "compatdata", str(app), "pfx/drive_c/users/steamuser"))
+        return os.path.join(self.tmp, apps)
+
+    def _started(self, m):
+        from folm_core import manager
+        with mock.patch.object(manager, "steam_command", side_effect=lambda a: ["true", str(a)]), \
+                mock.patch.object(manager.subprocess, "Popen") as popen, mock.patch.object(m, "steam_fixes"):
+            m.launch()
+        return popen.call_args[0][0][1]
+
+    def test_a_regional_copy_uses_its_own_steam_id(self):
+        from folm_core import manager
+        apps = self._regional()
+        m = manager.Manager("courier")
+        r = m.init()
+        self.assertEqual(r["prefix"], os.path.join(apps, "compatdata", "22490"))
+        self.assertEqual(m.data["steam_app_id"], 22490)
+        self.assertEqual(self._started(m), "22490")
+
+    def test_a_regional_copy_in_its_own_folder_is_found(self):
+        from folm_core import manager
+        apps = self._regional("Fallout New Vegas enplczru")
+        r = manager.Manager("courier").init()
+        self.assertEqual(r["game_dir"], os.path.join(apps, "common", "Fallout New Vegas enplczru"))
+        self.assertEqual(r["prefix"], os.path.join(apps, "compatdata", "22490"))
+
+    def test_the_usual_id_wins_when_both_copies_name_the_folder(self):
+        from folm_core import manager
+        self._regional()
+        self.write("u/.local/share/Steam/steamapps/appmanifest_22380.acf", '"installdir"\t\t"Fallout New Vegas"\n')
+        m = manager.Manager("courier")
+        m.init()
+        self.assertEqual(m.data["steam_app_id"], 22380)
+
+    def test_a_setup_saved_with_the_wrong_steam_id_is_repaired(self):
+        from folm_core import manager
+        apps = self._regional()
+        m = manager.Manager("courier")
+        m.init()
+        m.data.update(steam_app_id=22380, prefix=os.path.join(apps, "compatdata", "22380"))    # as FOLM 1.4.4 saved it
+        m.save()
+        with mock.patch.object(manager.Manager, "_true_app_id", lambda self: 22380):
+            m.deploy()                                                                       # mods in, wrong prefix
+        self.assertIn("22380", m.plugins_txt)
+        self.assertEqual(self._started(m), "22490")                  # Play works even before the next Deploy
+        self.assertTrue(any("22490" in p for p in m.pending_changes()), "Play must offer a Deploy")
+        m.deploy()
+        self.assertIn("/compatdata/22490/", m.plugins_txt)
+        self.assertTrue(os.path.exists(m.plugins_txt))
+        self.assertTrue(m.deployed)
+        self.assertEqual(m.pending_changes(), [])
+
+    def test_a_hand_picked_prefix_is_kept(self):
+        from folm_core import manager
+        self._regional()
+        m = manager.Manager("courier")
+        own = os.path.join(self.tmp, "my-prefix")
+        m.init(prefix=own)
+        m.data["steam_app_id"] = 22380
+        m.save()
+        m.deploy()
+        self.assertEqual((m.data["steam_app_id"], m.data["prefix"]), (22490, own))
+
     def test_debian_layout_and_link_counted_once(self):
         from folm_core import manager, setupcheck
         self.write("u/.steam/debian-installation/steamapps/common/Fallout New Vegas/Data/x", b"")

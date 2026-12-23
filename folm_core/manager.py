@@ -174,6 +174,47 @@ WIZARD_FILES = ("wizard.txt", "wizard images")       # a BAIN wizard's own files
 UNPACK = "folm-unpack-"                 # temporary folders for installs, in the edition folder
 
 
+def _installdir(lib, app):
+    """The folder name (in steamapps/common) Steam keeps for an app in this library, or None."""
+    try:
+        with open(os.path.join(lib, f"appmanifest_{app}.acf"), encoding="utf-8", errors="replace") as fh:
+            m = re.search(r'"installdir"\s+"([^"]+)"', fh.read(20_000))
+    except OSError:
+        return None
+    return m.group(1) if m else None
+
+
+def steam_app_of(game_dir, usual):
+    """The Steam app id of the copy in this folder. Regional copies have their own (New Vegas in Polish, Czech and
+    Russian is 22490, not 22380), and Steam starts the game and names its Proton prefix by it. `usual` when
+    Steam's files don't say (or name the folder for both)."""
+    common, name = os.path.split(os.path.normpath(game_dir))
+    lib = os.path.dirname(common)
+    if os.path.basename(common).lower() != "common" or (_installdir(lib, usual) or "").lower() == name.lower():
+        return usual
+    try:
+        apps = sorted(int(m.group(1)) for m in (re.fullmatch(r"appmanifest_(\d+)\.acf", f) for f in os.listdir(lib)) if m)
+    except OSError:
+        return usual
+    return next((a for a in apps if (_installdir(lib, a) or "").lower() == name.lower()), usual)
+
+
+def find_game(g):
+    """(game folder, its steamapps folder) for a game.json, or (None, None): the usual folder name first, then
+    the folder Steam lists for the game's other app ids (regional copies)."""
+    libs = steam_libraries()
+    for lib in libs:
+        cand = os.path.join(lib, "common", g["install_dir"])
+        if os.path.isdir(cand):
+            return cand, lib
+    for lib in libs:
+        for app in [g["steam_app_id"], *g.get("other_steam_app_ids", [])]:
+            name = _installdir(lib, app)
+            if name and os.path.isdir(os.path.join(lib, "common", name)):
+                return os.path.join(lib, "common", name), lib
+    return None, None
+
+
 class Manager:
     """One edition's setup: game paths, named profiles, staged mods."""
 
@@ -341,19 +382,16 @@ class Manager:
         prefix = os.path.normpath(os.path.abspath(os.path.expanduser(prefix))) if prefix else None
         lib = None
         if not game_dir:
-            for lib in steam_libraries():
-                cand = os.path.join(lib, "common", g["install_dir"])
-                if os.path.isdir(cand):
-                    game_dir = cand
-                    break
+            game_dir, lib = find_game(g)
         if not game_dir or not os.path.isdir(game_dir):
             raise FolmError(f"Couldn't find {g['game']}. Give its folder.")
+        app = steam_app_of(game_dir, g["steam_app_id"])
         prefix = prefix or wineprefix.containing_prefix(game_dir) or os.path.join(  # Lutris/Wine: the game's own
             lib or os.path.dirname(os.path.dirname(game_dir)),
-                                        "compatdata", str(g["steam_app_id"]))
+                                        "compatdata", str(app))
         self.data.update({
             "edition": self.edition, "game": g["game"], "game_dir": game_dir,
-            "data_dir": g["data_dir"], "prefix": prefix, "steam_app_id": g["steam_app_id"],
+            "data_dir": g["data_dir"], "prefix": prefix, "steam_app_id": app,
         })
         self.data.pop("plugins_txt", None)      # was a Proton-only path; plugins_txt works it out now
         self.data.setdefault("profiles", {"Default": empty_profile()})
@@ -362,6 +400,27 @@ class Manager:
         os.makedirs(self.mods_dir, exist_ok=True)
         self.save()
         return {"game_dir": game_dir, "prefix": prefix, "prefix_exists": os.path.isdir(prefix)}
+
+    def _true_app_id(self):
+        return steam_app_of(self.data["game_dir"], game_info(self.game)["steam_app_id"])
+
+    def match_steam_copy(self, log=_quiet):
+        """Setups made before 1.4.5 saved the usual Steam id for a regional copy too, so the mods' plugin list and INI
+        changes went into a Proton prefix the game never reads. Take them out there and use the copy's own id and
+        prefix. A prefix set by hand stays. True if something changed (deploy afterwards)."""
+        old, app = self.data.get("steam_app_id"), self._true_app_id()
+        if old == app:
+            return False
+        if not self.nvf and self.deployed:
+            self.undeploy(log)
+        prefix = self.data.get("prefix") or ""
+        if os.path.basename(os.path.dirname(prefix)) == "compatdata" and os.path.basename(prefix) == str(old):
+            self.data["prefix"] = os.path.join(os.path.dirname(prefix), str(app))
+        self.data["steam_app_id"] = app
+        self.data.pop("steam_fixes", None)           # FOLM's launch options were put on the other id
+        self.save()
+        log(f"Your copy of the game is Steam app {app}: FOLM now starts that one and uses its Proton files.")
+        return True
 
     def change_game_dir(self, game_dir, log=_quiet):
         """Use the game in another folder (moved to another Steam library, or FOLM found the wrong one).
@@ -941,11 +1000,9 @@ class Manager:
         for ed in ("courier", "wanderer"):
             if ed == self.game:
                 continue
-            for lib in steam_libraries():
-                cand = os.path.join(lib, "common", game_info(ed)["install_dir"])
-                if os.path.isdir(cand):
-                    out[ed] = cand
-                    break
+            found = find_game(game_info(ed))[0]
+            if found:
+                out[ed] = found
         return out
 
     def _install_wintool(self, archive, name, r, chooser, log):
@@ -1464,6 +1521,7 @@ class Manager:
         self.need()
         if self.nvf:
             return self._nvf_deploy(log)
+        self.match_steam_copy(log)
         self.finish_interrupted_tool(log)
         self._game_settings(apply=False)          # undo the last run's INI/dxvk changes first (never caught as strays)
         if os.path.exists(self.lo_state):
@@ -1535,6 +1593,9 @@ class Manager:
         self.need()
         if not self.deployed:
             return ["Your mods aren't in the game yet."] if self.enabled() else []
+        if not self.nvf and self.data.get("steam_app_id") != self._true_app_id():
+            return [f"Your copy of the game is Steam app {self._true_app_id()}, and the load order went to another "
+                    "copy's Proton files. Deploying puts it in the right place."]
         try:
             old = json.load(open(self.deploy_state))
         except (OSError, ValueError):
@@ -2675,7 +2736,9 @@ class Manager:
         self.need()
         if self.nvf:
             return self._nvf_launch()
-        app = self.data.get("steam_app_id") or game_info(self.game)["steam_app_id"]
+        if not self.deployed:                               # (deployed: the next Deploy moves it, Play says so)
+            self.match_steam_copy()
+        app = self._true_app_id()
         cmd = steam_command(app)
         if not cmd:
             raise FolmError("Couldn't find Steam: no steam program, no Flatpak Steam, and no xdg-open to "

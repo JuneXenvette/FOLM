@@ -2,6 +2,7 @@
   "edition": "Wanderer",
   "game": "Fallout 3: Game of the Year Edition",
   "steam_app_id": 22370,
+  "other_steam_app_ids": [22300],
   "install_dir": "Fallout 3 goty",
   "exe": "Fallout3.exe",
   "data_dir": "Data",

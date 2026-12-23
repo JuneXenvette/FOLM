@@ -3,6 +3,7 @@
   "game": "Fallout: New Vegas",
   "also_supports": ["Tale of Two Wastelands"],
   "steam_app_id": 22380,
+  "other_steam_app_ids": [22490],
   "install_dir": "Fallout New Vegas",
   "exe": "FalloutNV.exe",
   "data_dir": "Data",
